@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <!-- 1. Private Access Gate -->
@@ -29,26 +29,24 @@
     </div>
   </div>
 
-  <!-- 2. Mandatory Legal & Liability Modal (like in the video) -->
+  <!-- 2. Mandatory Legal & Liability Modal (saved permanently via localStorage) -->
   <div id="disclaimer-modal" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-header">
         <span class="badge-danger" id="modal-step-badge">Schritt 1 von 2</span>
         <h2 id="modal-title">Wichtiger Hinweis zur Nutzung</h2>
       </div>
-      <div class="modal-body" id="modal-body">
-        <!-- Populated dynamically for Step 1 & Step 2 -->
-      </div>
+      <div class="modal-body" id="modal-body"></div>
       <div class="modal-footer">
         <button id="modal-exit-btn" class="btn btn-ghost">App verlassen</button>
         <button id="modal-accept-btn" class="btn btn-primary" disabled>
-          Bitte lesen (<span id="modal-countdown">5</span>)
+          Bitte lesen (5)
         </button>
       </div>
     </div>
   </div>
 
-  <!-- 3. Vehicle Selector Screen (like in the video) -->
+  <!-- 3. Vehicle Selector Screen -->
   <div id="vehicle-screen" class="container hidden">
     <header class="topbar">
       <div>
@@ -76,12 +74,12 @@
     <div id="vehicle-list" class="vehicle-list"></div>
   </div>
 
-  <!-- 4. Main Scooter Dashboard (Beginner-Friendly) -->
+  <!-- 4. Main Scooter Dashboard -->
   <div id="app" class="container hidden">
     <header class="topbar">
       <div>
         <button id="back-to-vehicles-btn" class="btn btn-ghost btn-sm">← Modell wechseln</button>
-        <h1 id="selected-vehicle-title">Ninebot Max G30</h1>
+        <h1 id="selected-vehicle-title">Ninebot Max G3</h1>
       </div>
       <div class="topbar-actions">
         <span id="status-pill" class="status-pill disconnected">Getrennt</span>
@@ -89,139 +87,281 @@
       </div>
     </header>
 
-    <main class="stack">
-      <!-- Step 1: Connect -->
-      <section class="card">
-        <div class="step-head">
-          <span class="step-num">1</span>
-          <div>
-            <h2>Scooter verbinden</h2>
-            <p class="muted" id="connect-hint">
-              Schalte deinen E-Scooter ein, aktiviere Bluetooth auf deinem Gerät und klicke auf „Verbinden“.
-            </p>
-          </div>
+    <!-- Connection Card (always visible at top) -->
+    <section class="card" style="margin-bottom: 18px;">
+      <div class="step-head">
+        <span class="step-num">1</span>
+        <div>
+          <h2>Scooter verbinden</h2>
+          <p class="muted" id="connect-hint">
+            Schalte deinen E-Scooter ein, aktiviere Bluetooth und klicke auf „Verbinden“.
+          </p>
         </div>
+      </div>
 
-        <div class="options-row">
-          <label class="checkbox-label">
-            <input type="checkbox" id="scan-all-checkbox" checked />
-            <span>Alle Bluetooth-Geräte anzeigen (falls dein Scooter nicht direkt erscheint)</span>
+      <div class="options-row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="scan-all-checkbox" checked />
+          <span>Alle Bluetooth-Geräte anzeigen (falls dein Scooter nicht direkt erscheint)</span>
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button id="connect-btn" class="btn btn-primary">Scooter per Bluetooth verbinden</button>
+        <button id="demo-connect-btn" class="btn btn-secondary hidden">Demo-Scooter verbinden</button>
+        <button id="disconnect-btn" class="btn btn-secondary" disabled>Trennen</button>
+        <button id="refresh-btn" class="btn btn-ghost" disabled>Daten neu lesen</button>
+      </div>
+
+      <div id="browser-warning" class="alert warning hidden">
+        Dein Browser unterstützt kein Web Bluetooth. Bitte nutze Google Chrome oder Microsoft Edge oder aktiviere den Demo-Modus.
+      </div>
+    </section>
+
+    <!-- Navigation Tabs (Info / Config / Flash / Tools) -->
+    <nav class="tabs-bar" role="tablist">
+      <button class="tab-btn active" data-tab="info">Info</button>
+      <button class="tab-btn" data-tab="config">Config</button>
+      <button class="tab-btn" data-tab="flash">Flash</button>
+      <button class="tab-btn" data-tab="tools">Tools</button>
+    </nav>
+
+    <!-- TAB 1: INFO -->
+    <section id="tab-info" class="card tab-panel">
+      <h2>Scooter-Daten &amp; Firmware-Stände</h2>
+      <p class="muted" style="margin-bottom: 14px;">
+        Übersicht der ausgelesenen Versionen (beim Max G3: BLE, VCU, MCU, BMS; bei älteren Modellen: BLE, DRV, BMS).
+      </p>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="label">Bluetooth-Name</span>
+          <strong id="dev-name">–</strong>
+        </div>
+        <div class="info-item">
+          <span class="label">Seriennummer (Scooter-ID)</span>
+          <strong id="scooter-id">–</strong>
+        </div>
+        <div class="info-item">
+          <span class="label">BLE Firmware</span>
+          <strong id="ble-version">–</strong>
+        </div>
+        <div class="info-item" id="drv-box">
+          <span class="label">DRV Firmware (ESC)</span>
+          <strong id="drv-version">–</strong>
+        </div>
+        <div class="info-item hidden" id="vcu-box">
+          <span class="label">VCU Firmware</span>
+          <strong id="vcu-version">–</strong>
+        </div>
+        <div class="info-item hidden" id="mcu-box">
+          <span class="label">MCU Firmware</span>
+          <strong id="mcu-version">–</strong>
+        </div>
+        <div class="info-item">
+          <span class="label">BMS Firmware</span>
+          <strong id="bms-version">–</strong>
+        </div>
+        <div class="info-item">
+          <span class="label">Aktive Region</span>
+          <strong id="region-display">–</strong>
+        </div>
+        <div class="info-item">
+          <span class="label">Protokoll-Status</span>
+          <strong id="proto-mode">Warte auf Verbindung</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CONFIG -->
+    <section id="tab-config" class="card tab-panel hidden">
+      <h2>Scooter-Konfiguration (Geschwindigkeit &amp; Modi)</h2>
+      <p class="muted" style="margin-bottom: 16px;">
+        Stelle Sport-Modus, Eco-Modus, Höchstgeschwindigkeit (km/h) und Zero-Start ein.
+      </p>
+
+      <div class="config-grid">
+        <div class="config-row">
+          <div>
+            <strong>Sport-Modus (S)</strong>
+            <div class="muted">Sport-Modus aktivieren &amp; Max-Speed festlegen</div>
+          </div>
+          <label class="switch-label">
+            <input type="checkbox" id="cfg-sport-enabled" checked />
+            <span>Aktiv</span>
           </label>
         </div>
 
-        <div class="btn-row">
-          <button id="connect-btn" class="btn btn-primary">Scooter per Bluetooth verbinden</button>
-          <button id="demo-connect-btn" class="btn btn-secondary hidden">Demo-Scooter verbinden</button>
-          <button id="disconnect-btn" class="btn btn-secondary" disabled>Trennen</button>
-          <button id="refresh-btn" class="btn btn-ghost" disabled>Daten neu lesen</button>
-        </div>
-
-        <div id="browser-warning" class="alert warning hidden">
-          Dein Browser unterstützt kein Web Bluetooth. Bitte nutze Google Chrome oder Microsoft Edge (Desktop/Android) oder aktiviere oben den Demo-Modus.
-        </div>
-      </section>
-
-      <!-- Step 2: Info -->
-      <section class="card">
-        <div class="step-head">
-          <span class="step-num">2</span>
+        <div class="config-row">
           <div>
-            <h2>Scooter-Daten &amp; Firmware-Version</h2>
-            <p class="muted">Hier siehst du deine ausgelesene Scooter-ID und welche Firmware aktuell installiert ist.</p>
+            <strong>Sport Max-Geschwindigkeit: <span id="cfg-sport-speed-val">25</span> km/h</strong>
+            <div class="muted">Bereich: 20 – 35 km/h (nur Privatgelände!)</div>
           </div>
+          <input type="range" id="cfg-sport-speed" min="20" max="35" value="25" />
         </div>
 
-        <div class="info-grid">
-          <div class="info-item">
-            <span class="label">Bluetooth-Name</span>
-            <strong id="dev-name">–</strong>
-          </div>
-          <div class="info-item">
-            <span class="label">Scooter-ID (Seriennummer)</span>
-            <strong id="scooter-id">–</strong>
-          </div>
-          <div class="info-item">
-            <span class="label">DRV Firmware (Motor/ESC)</span>
-            <strong id="drv-version">–</strong>
-          </div>
-          <div class="info-item">
-            <span class="label">BLE Firmware (Dashboard)</span>
-            <strong id="ble-version">–</strong>
-          </div>
-          <div class="info-item">
-            <span class="label">BMS Firmware (Akku)</span>
-            <strong id="bms-version">–</strong>
-          </div>
-          <div class="info-item">
-            <span class="label">Verbindungs-Status</span>
-            <strong id="proto-mode">Warte auf Verbindung</strong>
-          </div>
-        </div>
-      </section>
-
-      <!-- Step 3: Flash CFW -->
-      <section class="card">
-        <div class="step-head">
-          <span class="step-num">3</span>
+        <div class="config-row">
           <div>
-            <h2>Tuning-Datei (CFW) hochladen &amp; flashen</h2>
-            <p class="muted">
-              Wähle eine passende <code>.bin</code>-Datei für deine DRV-Version. Schalte den Scooter währenddessen niemals aus!
-            </p>
+            <strong>Drive-Modus (D) Max-Speed: <span id="cfg-drive-speed-val">20</span> km/h</strong>
+            <div class="muted">Standard-Fahrmodus</div>
           </div>
+          <input type="range" id="cfg-drive-speed" min="15" max="30" value="20" />
         </div>
 
-        <div class="upload-box" id="drop-zone">
-          <input type="file" id="fw-file" accept=".bin,.zip" hidden />
-          <p id="file-label">Firmware-Datei (<code>.bin</code>) hier ablegen oder auswählen</p>
-          <div class="btn-row" style="justify-content: center;">
-            <button type="button" id="select-file-btn" class="btn btn-secondary">Datei wählen</button>
-            <button type="button" id="demo-fw-btn" class="btn btn-ghost">Demo-CFW laden</button>
+        <div class="config-row">
+          <div>
+            <strong>Eco-Modus (E)</strong>
+            <div class="muted">Energiespar-Modus aktivieren &amp; Max-Speed setzen</div>
           </div>
-        </div>
-
-        <div id="fw-meta" class="fw-meta hidden">
-          <div><strong>Datei:</strong> <span id="fw-filename">–</span></div>
-          <div><strong>Größe:</strong> <span id="fw-size">–</span></div>
-          <div><strong>Kompatibilität:</strong> <span id="fw-compat">–</span></div>
-        </div>
-
-        <div class="options-row">
-          <label class="checkbox-label">
-            <input type="checkbox" id="dry-run-checkbox" checked />
-            <span>Sicherer Test-Modus (Dry-Run: simuliert nur, schreibt nichts auf den Scooter)</span>
-          </label>
-          <label class="checkbox-label" style="margin-top: 8px;">
-            <input type="checkbox" id="liability-flash-checkbox" />
-            <span>Ich handle auf eigenes Risiko, nutze dies nur auf Privatgelände und übernehme die volle Haftung.</span>
+          <label class="switch-label">
+            <input type="checkbox" id="cfg-eco-enabled" checked />
+            <span>Aktiv</span>
           </label>
         </div>
 
-        <div class="progress-wrap hidden" id="flash-progress-wrap">
-          <div class="progress-bar">
-            <div class="progress-fill" id="flash-progress-fill" style="width: 0%"></div>
+        <div class="config-row">
+          <div>
+            <strong>Eco Max-Geschwindigkeit: <span id="cfg-eco-speed-val">15</span> km/h</strong>
+            <div class="muted">Bereich: 10 – 20 km/h</div>
           </div>
-          <span id="flash-progress-text">0%</span>
+          <input type="range" id="cfg-eco-speed" min="10" max="20" value="15" />
         </div>
 
-        <div class="btn-row">
-          <button id="flash-btn" class="btn btn-danger" disabled>Firmware flashen</button>
-        </div>
-      </section>
-
-      <!-- Collapsible BLE Log -->
-      <section class="card">
-        <details>
-          <summary class="console-summary">Experten-Konsole (BLE Diagnose-Log)</summary>
-          <div class="console-actions">
-            <button id="clear-log-btn" class="btn btn-ghost btn-sm">Log leeren</button>
+        <div class="config-row">
+          <div>
+            <strong>Zero-Start (Anfahren ohne Anschieben)</strong>
+            <div class="muted">Gashebel reagiert direkt aus dem Stand (0 km/h)</div>
           </div>
-          <pre id="ble-log" class="log-box"></pre>
-        </details>
-      </section>
-    </main>
+          <label class="switch-label">
+            <input type="checkbox" id="cfg-zero-start" />
+            <span>An</span>
+          </label>
+        </div>
+
+        <div class="config-row">
+          <div>
+            <strong>Tempomat (Cruise Control)</strong>
+            <div class="muted">Hält Geschwindigkeit nach 5 Sekunden automatisch</div>
+          </div>
+          <label class="switch-label">
+            <input type="checkbox" id="cfg-cruise" />
+            <span>An</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top: 18px;">
+        <button id="apply-config-btn" class="btn btn-primary" disabled>Konfiguration auf Scooter anwenden</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: FLASH -->
+    <section id="tab-flash" class="card tab-panel hidden">
+      <h2>Firmware / Unlock / SHCFW Flash</h2>
+      <p class="muted" style="margin-bottom: 14px;">
+        Lade eine verifizierte Datei (MuroxTune / SHCFW) hoch oder bereite den VCU/MCU-Unlock vor.
+      </p>
+
+      <div class="flash-target-row">
+        <label for="flash-target-select"><strong>Ziel-Komponente:</strong></label>
+        <select id="flash-target-select" class="select-input">
+          <option value="unlock">Nur Unlock (VCU/MCU entsperren für spätere CFW)</option>
+          <option value="vcu">VCU Firmware (Max G3)</option>
+          <option value="mcu">MCU Firmware (Max G3)</option>
+          <option value="drv">DRV Firmware (G30 / klassisch)</option>
+          <option value="ble">BLE Firmware (Dashboard)</option>
+        </select>
+      </div>
+
+      <div class="upload-box" id="drop-zone">
+        <input type="file" id="fw-file" accept=".bin,.zip,.shfw" hidden />
+        <p id="file-label">Firmware-Datei (<code>.bin</code> / <code>.zip</code> / <code>.shfw</code>) hier ablegen</p>
+        <div class="btn-row" style="justify-content: center;">
+          <button type="button" id="select-file-btn" class="btn btn-secondary">Datei wählen</button>
+          <button type="button" id="demo-fw-btn" class="btn btn-ghost">Geprüfte Demo-Datei laden</button>
+        </div>
+      </div>
+
+      <div id="fw-meta" class="fw-meta hidden">
+        <div><strong>Datei:</strong> <span id="fw-filename">–</span></div>
+        <div><strong>Größe:</strong> <span id="fw-size">–</span></div>
+        <div><strong>Prüfung:</strong> <span id="fw-compat">–</span></div>
+      </div>
+
+      <!-- Brick Warning for unverified / foreign files -->
+      <div id="foreign-file-warning" class="alert danger hidden">
+        <strong>ACHTUNG — FREMDE / NICHT VERIFIZIERTE DATEI!</strong><br />
+        Diese Datei stammt <strong>nicht</strong> von MuroxTune oder SHCFW oder passt nicht zum gewählten Modell.
+        Das Flashen falscher Dateien kann deinen Scooter dauerhaft zerstören (<strong>Brick — geht evtl. nie wieder an!</strong>).
+        Wir übernehmen <strong>keinerlei Haftung</strong>.
+        <label class="checkbox-label" style="margin-top: 10px;">
+          <input type="checkbox" id="foreign-override-checkbox" />
+          <span>Ich weiß, dass dies eine fremde Datei ist und meinen Scooter bricken kann. Auf eigene Gefahr fortfahren.</span>
+        </label>
+      </div>
+
+      <div class="options-row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="dry-run-checkbox" checked />
+          <span>Sicherer Test-Modus (Dry-Run: simuliert nur, schreibt nichts auf den Scooter)</span>
+        </label>
+        <label class="checkbox-label" style="margin-top: 8px;">
+          <input type="checkbox" id="liability-flash-checkbox" />
+          <span>Ich handle auf eigenes Risiko, nutze dies nur auf Privatgelände und übernehme die volle Haftung.</span>
+        </label>
+      </div>
+
+      <div class="progress-wrap hidden" id="flash-progress-wrap">
+        <div class="progress-bar">
+          <div class="progress-fill" id="flash-progress-fill" style="width: 0%"></div>
+        </div>
+        <span id="flash-progress-text">0%</span>
+      </div>
+
+      <div class="btn-row">
+        <button id="flash-btn" class="btn btn-danger" disabled>Firmware flashen</button>
+      </div>
+    </section>
+
+    <!-- TAB 4: TOOLS -->
+    <section id="tab-tools" class="card tab-panel hidden">
+      <h2>Tools &amp; Region wechseln (DE ↔ US-Standard)</h2>
+      <p class="muted" style="margin-bottom: 16px;">
+        Wechsle die Scooter-Region zwischen Deutschland (DE, 20 km/h) und US-Standard (32+ km/h) oder starte den Scooter neu.
+      </p>
+
+      <div class="tools-grid">
+        <div class="tool-box">
+          <h3>Region umstellen</h3>
+          <p class="muted">Aktuell: <strong id="tools-region-label">–</strong></p>
+          <div class="btn-row">
+            <button id="region-de-btn" class="btn btn-secondary" disabled>DE-Standard (20 km/h)</button>
+            <button id="region-us-btn" class="btn btn-primary" disabled>US-Standard (32+ km/h)</button>
+          </div>
+        </div>
+
+        <div class="tool-box">
+          <h3>Scooter-Steuerung</h3>
+          <p class="muted">Controller neu starten oder sicher trennen.</p>
+          <div class="btn-row">
+            <button id="reboot-scooter-btn" class="btn btn-ghost" disabled>Scooter neu starten</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible BLE Log -->
+    <section class="card" style="margin-top: 18px;">
+      <details>
+        <summary class="console-summary">Experten-Log (BLE Diagnose-Konsole)</summary>
+        <div class="console-actions">
+          <button id="clear-log-btn" class="btn btn-ghost btn-sm">Log leeren</button>
+        </div>
+        <pre id="ble-log" class="log-box"></pre>
+      </details>
+    </section>
   </div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
