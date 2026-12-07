@@ -4,16 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Ninebot Private BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <title>MuroxTune — Ninebot BLE Tool</title>
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
-  <!-- Private Access Gate -->
+  <!-- 1. Private Access Gate -->
   <div id="auth-gate" class="auth-gate">
     <div class="auth-card">
       <div class="auth-badge">PRIVATER ZUGANG</div>
-      <h1>Ninebot BLE Console</h1>
-      <p class="muted">Nur für den persönlichen Gebrauch. Bitte Zugangs-PIN eingeben.</p>
+      <h1>MuroxTune</h1>
+      <p class="muted">Nur für den persönlichen Gebrauch. Bitte PIN eingeben.</p>
       <form id="auth-form">
         <input
           type="password"
@@ -25,60 +25,115 @@
         <button type="submit" class="btn btn-primary">Entsperren</button>
       </form>
       <p id="auth-error" class="error-text hidden">Falsche PIN.</p>
-      <p class="hint-text">Standard-PIN beim ersten Start: <code>2468</code> (in <code>app.js</code> änderbar)</p>
+      <p class="hint-text">Standard-PIN: <code>2468</code></p>
     </div>
   </div>
 
-  <!-- Main App -->
-  <div id="app" class="container hidden">
+  <!-- 2. Mandatory Legal & Liability Modal (like in the video) -->
+  <div id="disclaimer-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="badge-danger" id="modal-step-badge">Schritt 1 von 2</span>
+        <h2 id="modal-title">Wichtiger Hinweis zur Nutzung</h2>
+      </div>
+      <div class="modal-body" id="modal-body">
+        <!-- Populated dynamically for Step 1 & Step 2 -->
+      </div>
+      <div class="modal-footer">
+        <button id="modal-exit-btn" class="btn btn-ghost">App verlassen</button>
+        <button id="modal-accept-btn" class="btn btn-primary" disabled>
+          Bitte lesen (<span id="modal-countdown">5</span>)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Vehicle Selector Screen (like in the video) -->
+  <div id="vehicle-screen" class="container hidden">
     <header class="topbar">
       <div>
-        <span class="badge">Web Bluetooth API</span>
-        <h1>Ninebot / Segway BLE Tool</h1>
+        <span class="badge">MuroxTune • Schritt 1</span>
+        <h1>Wähle deinen E-Scooter</h1>
       </div>
       <div class="topbar-actions">
-        <span id="status-pill" class="status-pill disconnected">Getrennt</span>
-        <button id="lock-btn" class="btn btn-ghost" title="Sperren">Sperren</button>
+        <label class="demo-toggle">
+          <input type="checkbox" id="global-demo-toggle" />
+          <span>Demo-Modus (ohne echten Scooter testen)</span>
+        </label>
+        <button id="lock-btn-1" class="btn btn-ghost btn-sm">Sperren</button>
       </div>
     </header>
 
-    <main class="grid">
-      <!-- Connection Card -->
+    <div class="search-wrap">
+      <input
+        type="text"
+        id="vehicle-search"
+        class="search-input"
+        placeholder="Modell suchen (z. B. Max G30, Max G3, F2)..."
+      />
+    </div>
+
+    <div id="vehicle-list" class="vehicle-list"></div>
+  </div>
+
+  <!-- 4. Main Scooter Dashboard (Beginner-Friendly) -->
+  <div id="app" class="container hidden">
+    <header class="topbar">
+      <div>
+        <button id="back-to-vehicles-btn" class="btn btn-ghost btn-sm">← Modell wechseln</button>
+        <h1 id="selected-vehicle-title">Ninebot Max G30</h1>
+      </div>
+      <div class="topbar-actions">
+        <span id="status-pill" class="status-pill disconnected">Getrennt</span>
+        <button id="lock-btn-2" class="btn btn-ghost btn-sm">Sperren</button>
+      </div>
+    </header>
+
+    <main class="stack">
+      <!-- Step 1: Connect -->
       <section class="card">
-        <h2>1. Bluetooth-Verbindung</h2>
-        <p class="muted">
-          Verbinde deinen Scooter über Chrome/Edge (HTTPS). Schalte den Scooter ein und halte ggf. den Power-Button bereit.
-        </p>
+        <div class="step-head">
+          <span class="step-num">1</span>
+          <div>
+            <h2>Scooter verbinden</h2>
+            <p class="muted" id="connect-hint">
+              Schalte deinen E-Scooter ein, aktiviere Bluetooth auf deinem Gerät und klicke auf „Verbinden“.
+            </p>
+          </div>
+        </div>
 
         <div class="options-row">
           <label class="checkbox-label">
             <input type="checkbox" id="scan-all-checkbox" checked />
-            <span>Alle BLE-Geräte anzeigen (empfohlen zum Testen)</span>
+            <span>Alle Bluetooth-Geräte anzeigen (falls dein Scooter nicht direkt erscheint)</span>
           </label>
         </div>
 
         <div class="btn-row">
-          <button id="connect-btn" class="btn btn-primary">Scooter verbinden</button>
-          <select id="demo-model-select" class="select-input" aria-label="Demo-Modell">
-            <option value="g30">Demo: Max G30</option>
-            <option value="g3">Demo: Max G3</option>
-          </select>
-          <button id="demo-btn" class="btn btn-secondary">Demo verbinden</button>
+          <button id="connect-btn" class="btn btn-primary">Scooter per Bluetooth verbinden</button>
+          <button id="demo-connect-btn" class="btn btn-secondary hidden">Demo-Scooter verbinden</button>
           <button id="disconnect-btn" class="btn btn-secondary" disabled>Trennen</button>
           <button id="refresh-btn" class="btn btn-ghost" disabled>Daten neu lesen</button>
         </div>
 
         <div id="browser-warning" class="alert warning hidden">
-          Dein Browser unterstützt die Web Bluetooth API nicht. Bitte nutze Google Chrome oder Microsoft Edge (Desktop/Android).
+          Dein Browser unterstützt kein Web Bluetooth. Bitte nutze Google Chrome oder Microsoft Edge (Desktop/Android) oder aktiviere oben den Demo-Modus.
         </div>
       </section>
 
-      <!-- Device Info Card -->
+      <!-- Step 2: Info -->
       <section class="card">
-        <h2>2. Scooter-Informationen</h2>
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <div>
+            <h2>Scooter-Daten &amp; Firmware-Version</h2>
+            <p class="muted">Hier siehst du deine ausgelesene Scooter-ID und welche Firmware aktuell installiert ist.</p>
+          </div>
+        </div>
+
         <div class="info-grid">
           <div class="info-item">
-            <span class="label">Gerätename</span>
+            <span class="label">Bluetooth-Name</span>
             <strong id="dev-name">–</strong>
           </div>
           <div class="info-item">
@@ -86,34 +141,39 @@
             <strong id="scooter-id">–</strong>
           </div>
           <div class="info-item">
-            <span class="label">DRV Firmware (ESC)</span>
+            <span class="label">DRV Firmware (Motor/ESC)</span>
             <strong id="drv-version">–</strong>
           </div>
           <div class="info-item">
-            <span class="label">BLE Firmware</span>
+            <span class="label">BLE Firmware (Dashboard)</span>
             <strong id="ble-version">–</strong>
           </div>
           <div class="info-item">
-            <span class="label">BMS Firmware</span>
+            <span class="label">BMS Firmware (Akku)</span>
             <strong id="bms-version">–</strong>
           </div>
           <div class="info-item">
-            <span class="label">Protokoll-Modus</span>
-            <strong id="proto-mode">–</strong>
+            <span class="label">Verbindungs-Status</span>
+            <strong id="proto-mode">Warte auf Verbindung</strong>
           </div>
         </div>
       </section>
 
-      <!-- CFW Flasher Card -->
-      <section class="card full-width">
-        <h2>3. Firmware / CFW Upload &amp; Flash</h2>
-        <p class="muted">
-          Lade eine passende Firmware-Datei (<code>.bin</code>) für deine ausgelesene DRV-Version hoch.
-        </p>
+      <!-- Step 3: Flash CFW -->
+      <section class="card">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <div>
+            <h2>Tuning-Datei (CFW) hochladen &amp; flashen</h2>
+            <p class="muted">
+              Wähle eine passende <code>.bin</code>-Datei für deine DRV-Version. Schalte den Scooter währenddessen niemals aus!
+            </p>
+          </div>
+        </div>
 
         <div class="upload-box" id="drop-zone">
           <input type="file" id="fw-file" accept=".bin,.zip" hidden />
-          <p id="file-label">Firmware-Datei (<code>.bin</code>) hier ablegen oder klicken zum Auswählen</p>
+          <p id="file-label">Firmware-Datei (<code>.bin</code>) hier ablegen oder auswählen</p>
           <div class="btn-row" style="justify-content: center;">
             <button type="button" id="select-file-btn" class="btn btn-secondary">Datei wählen</button>
             <button type="button" id="demo-fw-btn" class="btn btn-ghost">Demo-CFW laden</button>
@@ -129,7 +189,11 @@
         <div class="options-row">
           <label class="checkbox-label">
             <input type="checkbox" id="dry-run-checkbox" checked />
-            <span>Test-Modus (Dry-Run: Pakete simulieren, nichts auf den Scooter schreiben)</span>
+            <span>Sicherer Test-Modus (Dry-Run: simuliert nur, schreibt nichts auf den Scooter)</span>
+          </label>
+          <label class="checkbox-label" style="margin-top: 8px;">
+            <input type="checkbox" id="liability-flash-checkbox" />
+            <span>Ich handle auf eigenes Risiko, nutze dies nur auf Privatgelände und übernehme die volle Haftung.</span>
           </label>
         </div>
 
@@ -145,17 +209,19 @@
         </div>
       </section>
 
-      <!-- Live BLE Console -->
-      <section class="card full-width">
-        <div class="console-header">
-          <h2>4. BLE Diagnose-Konsole</h2>
-          <button id="clear-log-btn" class="btn btn-ghost btn-sm">Log leeren</button>
-        </div>
-        <pre id="ble-log" class="log-box"></pre>
+      <!-- Collapsible BLE Log -->
+      <section class="card">
+        <details>
+          <summary class="console-summary">Experten-Konsole (BLE Diagnose-Log)</summary>
+          <div class="console-actions">
+            <button id="clear-log-btn" class="btn btn-ghost btn-sm">Log leeren</button>
+          </div>
+          <pre id="ble-log" class="log-box"></pre>
+        </details>
       </section>
     </main>
   </div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
