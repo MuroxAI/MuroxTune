@@ -60,6 +60,7 @@ const MI_SERVICE = 0xfe95;
 
 // DOM Elements
 const connectBtn = document.getElementById("connect-btn");
+const demoBtn = document.getElementById("demo-btn");
 const disconnectBtn = document.getElementById("disconnect-btn");
 const refreshBtn = document.getElementById("refresh-btn");
 const scanAllCheckbox = document.getElementById("scan-all-checkbox");
@@ -76,6 +77,7 @@ const protoModeEl = document.getElementById("proto-mode");
 const dropZone = document.getElementById("drop-zone");
 const fwFileInput = document.getElementById("fw-file");
 const selectFileBtn = document.getElementById("select-file-btn");
+const demoFwBtn = document.getElementById("demo-fw-btn");
 const fwMetaEl = document.getElementById("fw-meta");
 const fwFilenameEl = document.getElementById("fw-filename");
 const fwSizeEl = document.getElementById("fw-size");
@@ -103,6 +105,7 @@ let loadedFirmware = null;
 let detectedDrvVersion = null;
 let rxBuffer = [];
 let pendingResolve = null;
+let demoMode = false;
 
 function log(msg) {
   const time = new Date().toLocaleTimeString("de-DE");
@@ -194,6 +197,20 @@ async function sendAndWait(packet, timeoutMs = 1500) {
 async function readRegister(dst, reg, readLen) {
   // src = 0x3E (App), cmd = 0x01 (Read)
   const pkt = buildNinebotPacket(0x3e, dst, 0x01, reg, [readLen]);
+  if (demoMode) {
+    log(`TX -> ${toHex(pkt)}`);
+    await new Promise((r) => setTimeout(r, 80));
+    const demoPayloads = {
+      0x10: Array.from(new TextEncoder().encode("N4GSD2140K0123")),
+      0x1a: [0x63, 0x01], // DRV 1.6.3
+      0x68: [0x17, 0x01], // BLE 1.1.7
+      0x67: [0x58, 0x01], // BMS 1.5.8
+    };
+    const payload = demoPayloads[reg] || new Array(readLen).fill(0);
+    const resp = buildNinebotPacket(dst, 0x3e, 0x01, reg, payload);
+    log(`RX <- ${toHex(resp)}`);
+    return new Uint8Array(payload);
+  }
   const resp = await sendAndWait(pkt);
   // Payload starts at index 7 for 5A A5 frame: [5A, A5, len, src, dst, cmd, arg, ...data, crcL, crcH]
   return resp.slice(7, resp.length - 2);
@@ -248,7 +265,23 @@ connectBtn.addEventListener("click", async () => {
   }
 });
 
+demoBtn.addEventListener("click", async () => {
+  demoMode = true;
+  devNameEl.textContent = "NBG30Max_Demo";
+  log('Demo-Modus gestartet: Verbinde mit "NBG30Max_Demo"...');
+  await new Promise((r) => setTimeout(r, 200));
+  log(`Gefundene GATT Services: ${NUS_SERVICE}`);
+  setConnectedUI(true);
+  log("Demo-BLE-Verbindung & Notifications aktiv!");
+  await readScooterInfo();
+});
+
 disconnectBtn.addEventListener("click", () => {
+  if (demoMode) {
+    demoMode = false;
+    onDisconnected();
+    return;
+  }
   if (bleDevice && bleDevice.gatt.connected) {
     bleDevice.gatt.disconnect();
   }
@@ -262,9 +295,10 @@ function onDisconnected() {
 }
 
 function setConnectedUI(connected) {
-  statusPill.textContent = connected ? "Verbunden" : "Getrennt";
+  statusPill.textContent = connected ? (demoMode ? "Demo verbunden" : "Verbunden") : "Getrennt";
   statusPill.className = `status-pill ${connected ? "connected" : "disconnected"}`;
-  connectBtn.disabled = connected;
+  connectBtn.disabled = connected || !navigator.bluetooth;
+  demoBtn.disabled = connected;
   disconnectBtn.disabled = !connected;
   refreshBtn.disabled = !connected;
   updateFlashButtonState();
@@ -362,16 +396,31 @@ function updateCompatibilityInfo() {
 }
 
 function updateFlashButtonState() {
-  const isConnected = bleDevice && bleDevice.gatt.connected;
+  const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
   const isDryRun = dryRunCheckbox.checked;
   flashBtn.disabled = !loadedFirmware || (!isConnected && !isDryRun);
 }
+
+demoFwBtn.addEventListener("click", () => {
+  const dummyBytes = new Uint8Array(4096);
+  for (let i = 0; i < dummyBytes.length; i++) dummyBytes[i] = i & 0xff;
+  loadedFirmware = {
+    name: "CFW_G30_DRV1.6.3_Demo.bin",
+    bytes: dummyBytes,
+  };
+  fwFilenameEl.textContent = loadedFirmware.name;
+  fwSizeEl.textContent = `${(dummyBytes.length / 1024).toFixed(1)} KB`;
+  fwMetaEl.classList.remove("hidden");
+  updateCompatibilityInfo();
+  updateFlashButtonState();
+  log(`Demo-Firmware geladen: ${loadedFirmware.name} (${dummyBytes.length} Bytes)`);
+});
 
 dryRunCheckbox.addEventListener("change", updateFlashButtonState);
 
 flashBtn.addEventListener("click", async () => {
   if (!loadedFirmware) return;
-  const isDryRun = dryRunCheckbox.checked;
+  const isDryRun = dryRunCheckbox.checked || demoMode;
 
   if (!isDryRun) {
     const ok = confirm(

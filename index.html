@@ -59,6 +59,7 @@
 
         <div class="btn-row">
           <button id="connect-btn" class="btn btn-primary">Scooter verbinden</button>
+          <button id="demo-btn" class="btn btn-secondary">Demo-Scooter</button>
           <button id="disconnect-btn" class="btn btn-secondary" disabled>Trennen</button>
           <button id="refresh-btn" class="btn btn-ghost" disabled>Daten neu lesen</button>
         </div>
@@ -109,7 +110,10 @@
         <div class="upload-box" id="drop-zone">
           <input type="file" id="fw-file" accept=".bin,.zip" hidden />
           <p id="file-label">Firmware-Datei (<code>.bin</code>) hier ablegen oder klicken zum Auswählen</p>
-          <button type="button" id="select-file-btn" class="btn btn-secondary">Datei wählen</button>
+          <div class="btn-row" style="justify-content: center;">
+            <button type="button" id="select-file-btn" class="btn btn-secondary">Datei wählen</button>
+            <button type="button" id="demo-fw-btn" class="btn btn-ghost">Demo-CFW laden</button>
+          </div>
         </div>
 
         <div id="fw-meta" class="fw-meta hidden">
