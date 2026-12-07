@@ -238,6 +238,17 @@ body {
   font-size: 12px;
 }
 
+.select-input {
+  background: #0d131d;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .alert {
   margin-top: 14px;
   padding: 12px;

@@ -60,6 +60,7 @@ const MI_SERVICE = 0xfe95;
 
 // DOM Elements
 const connectBtn = document.getElementById("connect-btn");
+const demoModelSelect = document.getElementById("demo-model-select");
 const demoBtn = document.getElementById("demo-btn");
 const disconnectBtn = document.getElementById("disconnect-btn");
 const refreshBtn = document.getElementById("refresh-btn");
@@ -106,6 +107,28 @@ let detectedDrvVersion = null;
 let rxBuffer = [];
 let pendingResolve = null;
 let demoMode = false;
+let activeDemoModel = "g30";
+
+const DEMO_MODELS = {
+  g30: {
+    bleName: "NBG30Max_Demo",
+    label: "Ninebot Max G30",
+    sn: "N4GSD2140K0123",
+    drv: [0x63, 0x01],
+    ble: [0x17, 0x01],
+    bms: [0x58, 0x01],
+    fwName: "CFW_Max_G30_DRV1.6.3_Demo.bin",
+  },
+  g3: {
+    bleName: "NBMaxG3_Demo",
+    label: "Ninebot Max G3",
+    sn: "N5G3D2510A0842",
+    drv: [0x82, 0x01],
+    ble: [0x24, 0x01],
+    bms: [0x71, 0x01],
+    fwName: "CFW_Max_G3_DRV1.8.2_Demo.bin",
+  },
+};
 
 function log(msg) {
   const time = new Date().toLocaleTimeString("de-DE");
@@ -198,13 +221,14 @@ async function readRegister(dst, reg, readLen) {
   // src = 0x3E (App), cmd = 0x01 (Read)
   const pkt = buildNinebotPacket(0x3e, dst, 0x01, reg, [readLen]);
   if (demoMode) {
+    const model = DEMO_MODELS[activeDemoModel] || DEMO_MODELS.g30;
     log(`TX -> ${toHex(pkt)}`);
     await new Promise((r) => setTimeout(r, 80));
     const demoPayloads = {
-      0x10: Array.from(new TextEncoder().encode("N4GSD2140K0123")),
-      0x1a: [0x63, 0x01], // DRV 1.6.3
-      0x68: [0x17, 0x01], // BLE 1.1.7
-      0x67: [0x58, 0x01], // BMS 1.5.8
+      0x10: Array.from(new TextEncoder().encode(model.sn)),
+      0x1a: model.drv,
+      0x68: model.ble,
+      0x67: model.bms,
     };
     const payload = demoPayloads[reg] || new Array(readLen).fill(0);
     const resp = buildNinebotPacket(dst, 0x3e, 0x01, reg, payload);
@@ -267,12 +291,14 @@ connectBtn.addEventListener("click", async () => {
 
 demoBtn.addEventListener("click", async () => {
   demoMode = true;
-  devNameEl.textContent = "NBG30Max_Demo";
-  log('Demo-Modus gestartet: Verbinde mit "NBG30Max_Demo"...');
+  activeDemoModel = demoModelSelect.value || "g30";
+  const model = DEMO_MODELS[activeDemoModel] || DEMO_MODELS.g30;
+  devNameEl.textContent = `${model.label} (${model.bleName})`;
+  log(`Demo-Modus gestartet: Verbinde mit "${model.bleName}"...`);
   await new Promise((r) => setTimeout(r, 200));
   log(`Gefundene GATT Services: ${NUS_SERVICE}`);
   setConnectedUI(true);
-  log("Demo-BLE-Verbindung & Notifications aktiv!");
+  log(`Demo-BLE-Verbindung (${model.label}) & Notifications aktiv!`);
   await readScooterInfo();
 });
 
@@ -402,10 +428,11 @@ function updateFlashButtonState() {
 }
 
 demoFwBtn.addEventListener("click", () => {
+  const model = DEMO_MODELS[activeDemoModel] || DEMO_MODELS.g30;
   const dummyBytes = new Uint8Array(4096);
   for (let i = 0; i < dummyBytes.length; i++) dummyBytes[i] = i & 0xff;
   loadedFirmware = {
-    name: "CFW_G30_DRV1.6.3_Demo.bin",
+    name: model.fwName,
     bytes: dummyBytes,
   };
   fwFilenameEl.textContent = loadedFirmware.name;

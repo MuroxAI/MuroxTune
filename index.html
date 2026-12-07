@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Ninebot Private BLE Tool</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <!-- Private Access Gate -->
@@ -59,7 +59,11 @@
 
         <div class="btn-row">
           <button id="connect-btn" class="btn btn-primary">Scooter verbinden</button>
-          <button id="demo-btn" class="btn btn-secondary">Demo-Scooter</button>
+          <select id="demo-model-select" class="select-input" aria-label="Demo-Modell">
+            <option value="g30">Demo: Max G30</option>
+            <option value="g3">Demo: Max G3</option>
+          </select>
+          <button id="demo-btn" class="btn btn-secondary">Demo verbinden</button>
           <button id="disconnect-btn" class="btn btn-secondary" disabled>Trennen</button>
           <button id="refresh-btn" class="btn btn-ghost" disabled>Daten neu lesen</button>
         </div>
@@ -152,6 +156,6 @@
     </main>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
