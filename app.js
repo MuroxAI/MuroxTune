@@ -275,7 +275,7 @@ function showVehicleSelector() {
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
-  selectedVehicleSub.textContent = `${vehicle.name} • v0.5`;
+  selectedVehicleSub.textContent = `${vehicle.name} • v0.6`;
   document.getElementById("header-scooter-img").src = vehicle.img;
   document.getElementById("header-scooter-img").alt = vehicle.name;
 
@@ -903,7 +903,119 @@ document.getElementById("back-to-fw-types-btn").addEventListener("click", () => 
   fwTypeGrid.classList.remove("hidden");
 });
 
-document.getElementById("select-file-btn").addEventListener("click", () => fwFileInput.click());
+const EXT_FW_STEPS = [
+  {
+    sec: 5,
+    text: "Du lädst gleich eine externe Firmware-Datei. Diese Warnung existiert, weil bereits Scooter gebrickt oder elektrisch beschädigt („gegrillt“) wurden.",
+  },
+  {
+    sec: 10,
+    text: "Externe Firmware-Dateien werden nicht von MuroxTune verifiziert und können gefährlich sein.",
+  },
+  {
+    sec: 10,
+    text: "Du allein bist für alle Nebenwirkungen verantwortlich. MuroxTune übernimmt keinen Support und keine Haftung für Probleme durch externe Firmware.",
+  },
+  {
+    sec: 10,
+    text: "Prüfe jede Datei genau und vertraue keinen unbekannten Autoren. Externe Pakete können Betrug oder fehlerhafte Modifikationen enthalten, die deinen Scooter zerstören.",
+  },
+  {
+    sec: 10,
+    text: "Flashe niemals eine Datei, wenn du nicht genau weißt, welche Patches enthalten sind.",
+  },
+  {
+    sec: 10,
+    text: "Bestätige, dass du die Risiken verstehst, bevor du eine Datei auswählst.",
+    requirePhrase: true,
+  },
+];
+
+const extFwModal = document.getElementById("ext-fw-modal");
+const extStepLabel = document.getElementById("ext-step-label");
+const extStepText = document.getElementById("ext-step-text");
+const extPhraseBox = document.getElementById("ext-phrase-box");
+const extTargetPhrase = document.getElementById("ext-target-phrase");
+const extPhraseInput = document.getElementById("ext-phrase-input");
+const extTimerStatus = document.getElementById("ext-timer-status");
+const extTimerFill = document.getElementById("ext-timer-fill");
+const extNextBtn = document.getElementById("ext-next-btn");
+const extCancelBtn = document.getElementById("ext-cancel-btn");
+
+let extCurrentStep = 0;
+let extTimerId = null;
+let extTimerDone = false;
+
+function updateExtNextButton() {
+  const step = EXT_FW_STEPS[extCurrentStep];
+  const phraseOk =
+    !step.requirePhrase ||
+    extPhraseInput.value.trim() === extTargetPhrase.textContent.trim();
+  extNextBtn.disabled = !(extTimerDone && phraseOk);
+  if (extTimerDone && phraseOk) {
+    extTimerStatus.innerHTML = "✅ Bereit zum Fortfahren";
+  } else if (extTimerDone && step.requirePhrase) {
+    extTimerStatus.innerHTML = "✍ Bitte den Satz oben exakt eintippen";
+  }
+}
+
+function showExtStep(index) {
+  extCurrentStep = index;
+  const step = EXT_FW_STEPS[index];
+  extStepLabel.textContent = `Schritt ${index + 1} von ${EXT_FW_STEPS.length}`;
+  extStepText.textContent = step.text;
+  extPhraseBox.classList.toggle("hidden", !step.requirePhrase);
+  extPhraseInput.value = "";
+  extNextBtn.textContent = step.requirePhrase ? "Akzeptieren und fortfahren" : "Weiter";
+
+  if (extTimerId) clearInterval(extTimerId);
+  let remaining = step.sec;
+  extTimerDone = false;
+  extNextBtn.disabled = true;
+  extTimerStatus.innerHTML = `⏱ Weiter verfügbar in <b>${remaining}</b> Sekunden`;
+  extTimerFill.style.transition = "none";
+  extTimerFill.style.width = "100%";
+  requestAnimationFrame(() => {
+    extTimerFill.style.transition = `width ${step.sec}s linear`;
+    extTimerFill.style.width = "0%";
+  });
+
+  extTimerId = setInterval(() => {
+    remaining -= 1;
+    if (remaining <= 0) {
+      clearInterval(extTimerId);
+      extTimerId = null;
+      extTimerDone = true;
+      updateExtNextButton();
+    } else {
+      extTimerStatus.innerHTML = `⏱ Weiter verfügbar in <b>${remaining}</b> Sekunden`;
+    }
+  }, 1000);
+}
+
+function openExternalFirmwareWizard() {
+  extFwModal.classList.remove("hidden");
+  showExtStep(0);
+}
+
+extPhraseInput.addEventListener("input", updateExtNextButton);
+
+extCancelBtn.addEventListener("click", () => {
+  if (extTimerId) clearInterval(extTimerId);
+  extFwModal.classList.add("hidden");
+});
+
+extNextBtn.addEventListener("click", () => {
+  if (extCurrentStep < EXT_FW_STEPS.length - 1) {
+    showExtStep(extCurrentStep + 1);
+  } else {
+    if (extTimerId) clearInterval(extTimerId);
+    extFwModal.classList.add("hidden");
+    fwFileInput.click();
+  }
+});
+
+document.getElementById("select-file-btn").addEventListener("click", openExternalFirmwareWizard);
 fwFileInput.addEventListener("change", async (e) => {
   if (e.target.files.length > 0) {
     const f = e.target.files[0];
@@ -1189,7 +1301,7 @@ document.getElementById("set-load-zip-btn").addEventListener("click", () => {
   settingsScreen.classList.add("hidden");
   appEl.classList.remove("hidden");
   document.querySelector('.tab-btn[data-tab="flash"]').click();
-  fwFileInput.click();
+  openExternalFirmwareWizard();
 });
 
 document.getElementById("set-clear-consent-btn").addEventListener("click", () => {

@@ -1193,6 +1193,85 @@ body.shfw-red {
   --primary-hover: #dc2626;
 }
 
+/* 6-Step External Firmware Wizard */
+.ext-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 22px 6px;
+}
+
+.ext-modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+}
+
+.ext-warn-icon {
+  color: #fca5a5;
+}
+
+.ext-modal-body {
+  text-align: center;
+}
+
+.ext-step-text {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 10px 0 18px;
+  color: #f8fafc;
+}
+
+.ext-target-phrase {
+  background: #1b2230;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  text-align: left;
+  user-select: all;
+}
+
+.ext-phrase-input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 2px solid var(--primary);
+  background: #0b0f17;
+  color: var(--text);
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+.ext-timer-box {
+  background: #171e2b;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ext-timer-bar {
+  height: 4px;
+  background: #0b0f17;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.ext-timer-fill {
+  height: 100%;
+  width: 100%;
+  background: #93c5fd;
+  transition: width 1s linear;
+}
+
 .info-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

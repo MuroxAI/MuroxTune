@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=13" />
+  <link rel="stylesheet" href="style.css?v=14" />
 </head>
 <body>
   <!-- 1. Private Access Gate -->
@@ -48,7 +48,7 @@
   <div id="vehicle-screen" class="container hidden">
     <header class="topbar">
       <div>
-        <span class="badge">MuroxTune v0.5 • Schritt 1</span>
+        <span class="badge">MuroxTune v0.6 • Schritt 1</span>
         <h1>Wähle deinen E-Scooter</h1>
       </div>
       <div class="topbar-actions">
@@ -82,7 +82,7 @@
         </div>
         <div>
           <h1 id="selected-vehicle-title">Ninebot Max G3</h1>
-          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v0.5</div>
+          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v0.6</div>
         </div>
       </div>
       <div class="topbar-actions">
@@ -610,7 +610,7 @@
 
     <div class="section-title">Über &amp; Rechtliches</div>
     <div class="list-card">
-      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v0.5 (Private Edition)</strong></div>
+      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v0.6 (Private Edition)</strong></div>
       <div class="list-row"><span class="list-key">Haftung</span><strong>Nutzung nur auf Privatgelände</strong></div>
     </div>
   </div>
@@ -647,6 +647,38 @@
     </div>
   </div>
 
-  <script src="app.js?v=13"></script>
+  <!-- 6-Step External Firmware Warning Modal -->
+  <div id="ext-fw-modal" class="modal-overlay hidden">
+    <div class="modal-card sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="ext-modal-head">
+        <div class="ext-modal-title-row">
+          <span class="ext-warn-icon">⚠</span>
+          <strong>Externe Firmware</strong>
+        </div>
+        <span class="muted" id="ext-step-label">Schritt 1 von 6</span>
+      </div>
+      <div class="modal-body ext-modal-body">
+        <p id="ext-step-text" class="ext-step-text"></p>
+        <div id="ext-phrase-box" class="hidden">
+          <div class="muted" style="margin-bottom: 8px;">Tippe diesen Satz exakt ein:</div>
+          <div class="ext-target-phrase" id="ext-target-phrase">Ich verstehe die Risiken und übernehme die volle Verantwortung</div>
+          <input type="text" id="ext-phrase-input" class="ext-phrase-input" placeholder="Bestätigung eintippen..." autocomplete="off" />
+        </div>
+        <div class="ext-timer-box">
+          <div class="ext-timer-row">
+            <span id="ext-timer-status">⏱ Weiter verfügbar in <b id="ext-timer-sec">5</b> Sekunden</span>
+          </div>
+          <div class="ext-timer-bar"><div class="ext-timer-fill" id="ext-timer-fill"></div></div>
+        </div>
+      </div>
+      <div class="modal-footer" style="border: none;">
+        <button type="button" id="ext-cancel-btn" class="btn btn-ghost">Abbrechen</button>
+        <button type="button" id="ext-next-btn" class="btn btn-primary" disabled>Weiter</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=14"></script>
 </body>
 </html>
