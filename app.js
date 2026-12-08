@@ -297,10 +297,12 @@ function selectVehicle(vehicle) {
   if (heroImg) heroImg.src = vehicle.img;
   if (heroModel) heroModel.textContent = vehicle.name;
 
-  // Hide G3 firmware repo completely for non-G3 models
+  // Hide G3 firmware repo & G3 VCU tester completely for non-G3 models (Brick protection)
   const isG3 = vehicle.id === "g3";
   document.getElementById("open-repo-sheet-btn").classList.toggle("hidden", !isG3);
   document.getElementById("no-repo-hint").classList.toggle("hidden", isG3);
+  const vcuTester = document.getElementById("demo-vcu-tester");
+  if (vcuTester) vcuTester.classList.toggle("hidden", !isG3);
 
   // Reset loaded firmware, version overrides and Unlock-Gate when switching scooter model
   isUnlockCompleted = false;
@@ -1471,6 +1473,12 @@ flashBtn.addEventListener("click", async () => {
   ).toUpperCase();
   const autoUnlock = document.getElementById("flash-auto-unlock").checked;
 
+  if (selectedVehicle.id !== "g3" && (targetLabel === "VCU" || targetLabel === "MCU" || (loadedFwInfo && loadedFwInfo.model === "g3"))) {
+    showToast(`⛔ Brick-Schutz: ${targetLabel} / Max-G3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} (${targetLabel}) ist inkompatibel mit ${selectedVehicle.name}.`);
+    return;
+  }
+
   if (!isDryRun) {
     const ok = confirm(`WARNUNG: "${loadedFirmware.name}" (${targetLabel}) wirklich flashen? Auf eigene Gefahr!`);
     if (!ok) return;
@@ -1764,6 +1772,21 @@ function resetUnlockSteps() {
 }
 
 function detectAndRouteVcu(versionStr) {
+  if (selectedVehicle.id !== "g3") {
+    activeVcuProfile = null;
+    unlockVcuTitle.textContent = `⛔ Max G3 Unlock gesperrt (${selectedVehicle.name})`;
+    unlockVcuStrategy.textContent =
+      "Brick-Schutz aktiv: Dieses Modell nutzt das klassische DRV-Protokoll (kein G3 VCU/MCU). Der Max G3 Unlock ist hier strikt blockiert, um einen sofortigen Brick zu verhindern.";
+    unlockMethodPill.textContent = "Nur Max G3";
+    unlockRiskPill.textContent = "Brick-Schutz aktiv";
+    document.getElementById("ustep-3-label").textContent = "Für DRV-Modelle deaktiviert";
+    unlockStatusBadge.textContent = "Gesperrt (Brick-Schutz)";
+    unlockStatusBadge.className = "pill-warn";
+    resetUnlockSteps();
+    updateUnlockButtonState();
+    return;
+  }
+
   const code = normalizeVcuCode(versionStr);
   const profile = VCU_UNLOCK_PROFILES[code] || {
     code,
@@ -1799,7 +1822,8 @@ function updateUnlockButtonState() {
   const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
   const isDryRun = unlockDryRunCheckbox.checked;
   const liabilityOk = unlockLiabilityCheckbox.checked;
-  startUnlockBtn.disabled = !activeVcuProfile || !liabilityOk || (!isConnected && !isDryRun);
+  const isG3 = selectedVehicle && selectedVehicle.id === "g3";
+  startUnlockBtn.disabled = !isG3 || !activeVcuProfile || !liabilityOk || (!isConnected && !isDryRun);
 }
 
 demoVcuSelect.addEventListener("change", async () => {
@@ -1865,6 +1889,10 @@ unlockSourceMode.addEventListener("change", () => {
 unlockPickCustomBtn.addEventListener("click", openExternalFirmwareWizard);
 
 startUnlockBtn.addEventListener("click", async () => {
+  if (selectedVehicle.id !== "g3") {
+    showToast("⛔ Brick-Schutz: Max G3 Unlock ist für G30 / G2 / F2 strikt gesperrt!", "error");
+    return;
+  }
   if (!activeVcuProfile || !unlockLiabilityCheckbox.checked) return;
   const isDryRun = unlockDryRunCheckbox.checked || demoMode;
   const targetRegion = document.getElementById("unlock-target-region").value;
@@ -1872,6 +1900,12 @@ startUnlockBtn.addEventListener("click", async () => {
 
   if (useCustom && !loadedFirmware) {
     showToast("Bitte zuerst eine eigene CFW-/Unlock-Datei wählen.", "error");
+    return;
+  }
+
+  if (selectedVehicle.id !== "g3" && (targetLabel === "VCU" || targetLabel === "MCU" || (loadedFwInfo && loadedFwInfo.model === "g3"))) {
+    showToast(`⛔ Brick-Schutz: ${targetLabel} / Max-G3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} (${targetLabel}) ist inkompatibel mit ${selectedVehicle.name}.`);
     return;
   }
 
@@ -2000,6 +2034,7 @@ syncAllRangeTracks();
   let w = 0;
   let h = 0;
   let snowEnabled = toggle ? toggle.checked : true;
+  document.body.classList.toggle("winter-snow", snowEnabled);
   let flakes = [];
 
   function resize() {
@@ -2025,6 +2060,7 @@ syncAllRangeTracks();
     toggle.addEventListener("change", () => {
       snowEnabled = toggle.checked;
       canvas.classList.toggle("hidden", !snowEnabled);
+      document.body.classList.toggle("winter-snow", snowEnabled);
     });
   }
 

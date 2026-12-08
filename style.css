@@ -62,6 +62,40 @@ body {
   pointer-events: none;
 }
 
+/* Snow caps resting on top of Liquid Glass cards (Winter mode) */
+body.winter-snow .card,
+body.winter-snow .list-card,
+body.winter-snow .hero-glass-card,
+body.winter-snow .flash-status-card,
+body.winter-snow .flash-selected-card,
+body.winter-snow .vehicle-item,
+body.winter-snow .gauge-card,
+body.winter-snow .auth-card {
+  position: relative;
+}
+
+body.winter-snow .card::before,
+body.winter-snow .list-card::before,
+body.winter-snow .hero-glass-card::before,
+body.winter-snow .flash-status-card::before,
+body.winter-snow .flash-selected-card::before,
+body.winter-snow .vehicle-item::before,
+body.winter-snow .gauge-card::before,
+body.winter-snow .auth-card::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 10px;
+  right: 10px;
+  height: 10px;
+  pointer-events: none;
+  z-index: 2;
+  background-repeat: repeat-x;
+  background-size: 160px 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 10' preserveAspectRatio='none'%3E%3Cpath d='M0,8 Q14,1 28,6 T56,5 T84,7 T112,4 T140,6 T160,8 L160,10 L0,10 Z' fill='%23e8f4ff' fill-opacity='0.92'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 4px rgba(148, 197, 255, 0.32));
+}
+
 .ambient-orb {
   position: absolute;
   border-radius: 50%;
