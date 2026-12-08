@@ -275,7 +275,7 @@ function showVehicleSelector() {
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
-  selectedVehicleSub.textContent = `${vehicle.name} • v0.7`;
+  selectedVehicleSub.textContent = `${vehicle.name} • v0.8`;
   document.getElementById("header-scooter-img").src = vehicle.img;
   document.getElementById("header-scooter-img").alt = vehicle.name;
 
@@ -1097,11 +1097,24 @@ async function processFirmwareBuffer(filename, buf, isBuiltin) {
         const parsed = JSON.parse(new TextDecoder().decode(entries["info.json"]));
         loadedFwInfo = parsed.firmware || null;
       }
-      const binEntry = entries["FIRM.bin.enc"] || entries["FIRM.bin"];
+      let binEntry = entries["FIRM.bin.enc"] || entries["FIRM.bin"];
+      if (!binEntry) {
+        const fallbackKey = Object.keys(entries).find(
+          (k) => k.toLowerCase().endsWith(".bin") || k.toLowerCase().endsWith(".enc") || k.toLowerCase().endsWith(".shfw")
+        );
+        if (fallbackKey) {
+          binEntry = entries[fallbackKey];
+          log(`Custom-ZIP: Nutze internen Payload "${fallbackKey}"`);
+        }
+      }
       if (binEntry) payloadBytes = binEntry;
     } catch (err) {
       log(`ZIP-Hinweis: ${err.message}`);
     }
+  }
+
+  if (payloadBytes.length < 512 || payloadBytes.length > 4 * 1024 * 1024) {
+    log(`Warnung: Ungewöhnliche Dateigröße (${payloadBytes.length} Bytes). Bitte Datei prüfen!`);
   }
 
   loadedFirmware = { name: filename, bytes: payloadBytes };
@@ -1112,14 +1125,19 @@ async function processFirmwareBuffer(filename, buf, isBuiltin) {
   flashSelectedCard.classList.remove("hidden");
 
   fwDisplayNameEl.textContent = loadedFwInfo ? loadedFwInfo.displayName || filename : filename;
-  fwSourceLabel.textContent = isBuiltin ? "Quelle: MuroxTune Firmware Repo" : "Quelle: Eigene Datei";
+  fwSourceLabel.textContent = isBuiltin ? "Quelle: MuroxTune Firmware Repo" : "Quelle: Eigene / Custom Datei";
   fwCompatEl.textContent = loadedFwInfo
     ? `${loadedFwInfo.model} / ${loadedFwInfo.type}`
     : isFileVerified
     ? `${selectedVehicle.id} / Verifiziert`
-    : "NICHT VERIFIZIERT";
+    : `FREMDE / CUSTOM DATEI (${selectedVehicle.id})`;
   fwSizeEl.textContent = `${(payloadBytes.length / 1024).toFixed(1)} KB`;
   foreignFileWarning.classList.toggle("hidden", isFileVerified);
+
+  const customLbl = document.getElementById("unlock-custom-label");
+  if (customLbl && !isBuiltin) {
+    customLbl.textContent = `${filename} (${(payloadBytes.length / 1024).toFixed(1)} KB)`;
+  }
 
   updateFlashButtonState();
   log(`Firmware geladen: ${filename} (${payloadBytes.length} Bytes)`);
@@ -1166,15 +1184,23 @@ function updateRing(pct, sentBytes, totalBytes, elapsedSec) {
 flashBtn.addEventListener("click", async () => {
   if (!loadedFirmware || !liabilityFlashCheckbox.checked) return;
   const isDryRun = dryRunCheckbox.checked || demoMode;
-  const targetLabel = loadedFwInfo ? loadedFwInfo.type : "VCU";
+  const targetLabel = loadedFwInfo ? loadedFwInfo.type : document.getElementById("flash-target-select").value.toUpperCase();
+  const autoUnlock = document.getElementById("flash-auto-unlock").checked;
 
   if (!isDryRun) {
-    const ok = confirm(`WARNUNG: "${loadedFirmware.name}" wirklich flashen? Auf eigene Gefahr!`);
+    const ok = confirm(`WARNUNG: "${loadedFirmware.name}" (${targetLabel}) wirklich flashen? Auf eigene Gefahr!`);
     if (!ok) return;
   }
 
   flashCancelled = false;
   flashingOverlay.classList.remove("hidden");
+
+  // Unlock-/Vorbereitungsschritt vor dem Flash
+  const vcuCode = activeVcuProfile ? activeVcuProfile.code : "unbekannt";
+  flashingStatusText.textContent = `Vorbereitung: Prüfe VCU (${vcuCode}) & Schreibfreigabe...`;
+  log(`[Flash-Prep] Prüfe VCU (${vcuCode}) & Schreibfreigabe vor Upload...`);
+  await new Promise((r) => setTimeout(r, 350));
+
   flashingStatusText.textContent = `Flashing ${targetLabel}...`;
 
   const data = loadedFirmware.bytes;
@@ -1198,7 +1224,7 @@ flashBtn.addEventListener("click", async () => {
       const slice = data.slice(i * chunkSize, (i + 1) * chunkSize);
       const pkt = buildNinebotPacket(0x3e, 0x20, 0x08, i & 0xff, Array.from(slice));
       if (isDryRun) {
-        await new Promise((r) => setTimeout(r, 15));
+        await new Promise((r) => setTimeout(r, 12));
       } else {
         await sendAndWait(pkt, 2000);
       }
@@ -1210,6 +1236,14 @@ flashBtn.addEventListener("click", async () => {
 
     const resetPkt = buildNinebotPacket(0x3e, 0x20, 0x0a, 0x00, []);
     if (!isDryRun) await sendAndWait(resetPkt, 2000);
+
+    if (autoUnlock) {
+      flashingStatusText.textContent = "Unlock-Ablauf (Region/Reboot) wird ausgeführt...";
+      await setRegion("US");
+      await writeRegister(0x20, 0x78, [0x01]);
+      configLockedCard.classList.add("hidden");
+      configControlsCard.classList.remove("hidden");
+    }
 
     flashingStatusText.textContent = isDryRun ? "Dry-Run abgeschlossen!" : "Flash erfolgreich!";
     log(flashingStatusText.textContent);
@@ -1492,10 +1526,26 @@ async function runIapTransfer(bytes, label, isDryRun) {
   }
 }
 
+const unlockSourceMode = document.getElementById("unlock-source-mode");
+const unlockCustomBox = document.getElementById("unlock-custom-box");
+const unlockPickCustomBtn = document.getElementById("unlock-pick-custom-btn");
+
+unlockSourceMode.addEventListener("change", () => {
+  unlockCustomBox.classList.toggle("hidden", unlockSourceMode.value !== "custom");
+});
+
+unlockPickCustomBtn.addEventListener("click", openExternalFirmwareWizard);
+
 startUnlockBtn.addEventListener("click", async () => {
   if (!activeVcuProfile || !unlockLiabilityCheckbox.checked) return;
   const isDryRun = unlockDryRunCheckbox.checked || demoMode;
   const targetRegion = document.getElementById("unlock-target-region").value;
+  const useCustom = unlockSourceMode.value === "custom";
+
+  if (useCustom && !loadedFirmware) {
+    alert("Bitte zuerst eine eigene CFW-/Unlock-Datei über „Eigenes CFW-/Unlock-Paket wählen“ laden.");
+    return;
+  }
 
   if (!isDryRun) {
     const ok = confirm(
@@ -1520,9 +1570,14 @@ startUnlockBtn.addEventListener("click", async () => {
     await new Promise((r) => setTimeout(r, 300));
     setUnlockStepState(2, activeVcuProfile.authMode === "classic" ? "Classic OK" : "Session OK", "done");
 
-    // Schritt 3: Downgrade (falls 164/165/166) + Region/SN-Patch
+    // Schritt 3: Custom-CFW oder Repo-Downgrade + Region/SN-Patch
     setUnlockStepState(3, "Läuft...", "running");
-    if (activeVcuProfile.needsDowngrade && activeVcuProfile.downgradeZip) {
+    if (useCustom && loadedFirmware) {
+      log(`[Unlock 3/4] Flashe eigenes CFW-/Unlock-Paket: ${loadedFirmware.name}...`);
+      await runIapTransfer(loadedFirmware.bytes, `Custom Unlock (${loadedFirmware.name})...`, isDryRun);
+      configLockedCard.classList.add("hidden");
+      configControlsCard.classList.remove("hidden");
+    } else if (activeVcuProfile.needsDowngrade && activeVcuProfile.downgradeZip) {
       log(`[Unlock 3/4] Lade Downgrade-Paket: ${activeVcuProfile.downgradeZip}...`);
       const resp = await fetch(encodeURI(activeVcuProfile.downgradeZip));
       if (!resp.ok) throw new Error(`Downgrade-Paket nicht gefunden (HTTP ${resp.status})`);

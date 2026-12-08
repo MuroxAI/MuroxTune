@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
 <body>
   <!-- 1. Private Access Gate -->
@@ -48,7 +48,7 @@
   <div id="vehicle-screen" class="container hidden">
     <header class="topbar">
       <div>
-        <span class="badge">MuroxTune v0.7 • Schritt 1</span>
+        <span class="badge">MuroxTune v0.8 • Schritt 1</span>
         <h1>Wähle deinen E-Scooter</h1>
       </div>
       <div class="topbar-actions">
@@ -82,7 +82,7 @@
         </div>
         <div>
           <h1 id="selected-vehicle-title">Ninebot Max G3</h1>
-          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v0.7</div>
+          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v0.8</div>
         </div>
       </div>
       <div class="topbar-actions">
@@ -380,6 +380,21 @@
 
       <div class="card">
         <div class="flash-target-row">
+          <label for="unlock-source-mode"><strong>Unlock-Quelle:</strong></label>
+          <select id="unlock-source-mode" class="select-input">
+            <option value="auto">Automatisch (Repo 1.5.6 Compat / Soft-Unlock)</option>
+            <option value="custom">Eigene Custom-Firmware / Unlock-Paket (.bin / .zip / .shfw)</option>
+          </select>
+        </div>
+
+        <div id="unlock-custom-box" class="hidden" style="margin-bottom: 12px;">
+          <div class="btn-row" style="margin-top: 0;">
+            <button type="button" id="unlock-pick-custom-btn" class="btn btn-secondary btn-sm">📁 Eigenes CFW-/Unlock-Paket wählen</button>
+            <span class="muted" id="unlock-custom-label" style="align-self: center;">Keine eigene Datei gewählt</span>
+          </div>
+        </div>
+
+        <div class="flash-target-row">
           <label for="unlock-target-region"><strong>Ziel-Region nach Unlock:</strong></label>
           <select id="unlock-target-region" class="select-input">
             <option value="US">US Standard (45 km/h)</option>
@@ -449,6 +464,10 @@
         <label class="checkbox-label">
           <input type="checkbox" id="dry-run-checkbox" checked />
           <span>Sicherer Test-Modus (Dry-Run: simuliert den Flash-Vorgang)</span>
+        </label>
+        <label class="checkbox-label" style="margin-top: 8px;">
+          <input type="checkbox" id="flash-auto-unlock" />
+          <span>Nach dem Flash automatisch Unlock-Ablauf (Region/Reboot) anstoßen</span>
         </label>
         <label class="checkbox-label" style="margin-top: 8px;">
           <input type="checkbox" id="liability-flash-checkbox" />
@@ -689,7 +708,7 @@
 
     <div class="section-title">Über &amp; Rechtliches</div>
     <div class="list-card">
-      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v0.7 (Private Edition)</strong></div>
+      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v0.8 (Private Edition)</strong></div>
       <div class="list-row"><span class="list-key">Haftung</span><strong>Nutzung nur auf Privatgelände</strong></div>
     </div>
   </div>
@@ -758,6 +777,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
