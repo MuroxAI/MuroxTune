@@ -175,6 +175,7 @@ const VEHICLES = [
     id: "g3",
     name: "Ninebot Max G3",
     sub: "VCU + MCU + BLE + BMS • 22 Pakete verfügbar • Demo verfügbar",
+    img: "assets/max-g3.jpg",
     hasVcuMcu: true,
     bleName: "NBMaxG3_Demo",
     sn: "1CGEC1234C1234",
@@ -188,6 +189,7 @@ const VEHICLES = [
     id: "g30",
     name: "Ninebot Max G30 / G30D / G30P",
     sub: "Klassisches DRV-Protokoll • Demo verfügbar",
+    img: "assets/max-g30.jpg",
     hasVcuMcu: false,
     bleName: "NBG30Max_Demo",
     sn: "N4GSD2140K0123",
@@ -200,6 +202,7 @@ const VEHICLES = [
     id: "g2",
     name: "Ninebot Max G2 / G2 D",
     sub: "G-Serie (DRV)",
+    img: "assets/max-g30.jpg",
     hasVcuMcu: false,
     bleName: "NBMaxG2_Demo",
     sn: "N5G2D2405B0311",
@@ -212,6 +215,7 @@ const VEHICLES = [
     id: "f2",
     name: "Ninebot F2 / F2 Plus / F2 Pro",
     sub: "F2-Serie (DRV)",
+    img: "assets/max-g3.jpg",
     hasVcuMcu: false,
     bleName: "NBF2Pro_Demo",
     sn: "N5F2D2411C0199",
@@ -244,9 +248,12 @@ function renderVehicleList(filter = "") {
     btn.className = "vehicle-item";
     btn.type = "button";
     btn.innerHTML = `
-      <div>
-        <div class="vehicle-name">${v.name}</div>
-        <div class="vehicle-sub">${v.sub}</div>
+      <div class="vehicle-left">
+        <div class="vehicle-thumb"><img src="${v.img}" alt="${v.name}" /></div>
+        <div>
+          <div class="vehicle-name">${v.name}</div>
+          <div class="vehicle-sub">${v.sub}</div>
+        </div>
       </div>
       <span class="vehicle-tag">${globalDemoToggle.checked ? "Demo öffnen →" : "Auswählen →"}</span>
     `;
@@ -271,6 +278,8 @@ function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
   selectedVehicleSub.textContent = vehicle.name;
+  document.getElementById("header-scooter-img").src = vehicle.img;
+  document.getElementById("header-scooter-img").alt = vehicle.name;
   vehicleScreen.classList.add("hidden");
   appEl.classList.remove("hidden");
 

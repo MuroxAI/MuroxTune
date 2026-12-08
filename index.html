@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <!-- 1. Private Access Gate -->
@@ -77,12 +77,8 @@
     <header class="topbar scooter-topbar">
       <div class="scooter-header-left">
         <button id="back-to-vehicles-btn" class="icon-btn" title="Modell wechseln">←</button>
-        <div class="scooter-thumb" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="16" cy="48" r="7" />
-            <circle cx="48" cy="48" r="7" />
-            <path d="M23 48h18M45 41L39 16h-6M16 41l4-10h19" />
-          </svg>
+        <div class="scooter-thumb" id="header-scooter-thumb">
+          <img id="header-scooter-img" src="assets/max-g3.jpg" alt="Scooter" class="scooter-img" />
         </div>
         <div>
           <h1 id="selected-vehicle-title">Ninebot Max G3</h1>
@@ -496,6 +492,6 @@
     <button type="button" id="cancel-flash-btn" class="btn btn-ghost" style="width: 240px;">Abbrechen</button>
   </div>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

@@ -19,10 +19,11 @@
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(circle at 20% 0%, #11192b 0%, #090d14 55%);
   color: var(--text);
   line-height: 1.55;
+  min-height: 100vh;
 }
 
 .hidden {
@@ -536,15 +537,77 @@ body {
 }
 
 .scooter-thumb {
-  width: 54px;
-  height: 54px;
-  border-radius: 12px;
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
   background: #141b29;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(147, 197, 253, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #cbd5e1;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.scooter-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vehicle-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.vehicle-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: #141b29;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.vehicle-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tab-panel {
+  animation: fadeSlideIn 0.22s ease-out;
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card,
+.list-card,
+.tool-card-row,
+.tool-card-slider,
+.flash-status-card,
+.flash-selected-card {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.vehicle-item:hover,
+.fw-type-row:hover,
+.fw-version-btn:hover {
+  transform: translateY(-1px);
 }
 
 .scooter-subtitle {
