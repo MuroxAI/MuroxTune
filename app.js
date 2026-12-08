@@ -93,7 +93,7 @@ const DISCLAIMER_STEPS = {
       <h3>Kein Betrieb im öffentlichen Straßenverkehr</h3>
       <p>Jede Veränderung der Firmware oder Höchstgeschwindigkeit über 20 km/h führt zum sofortigen Erlöschen der Allgemeinen Betriebserlaubnis (ABE) und des Versicherungsschutzes.</p>
       <h3>Straf- und Bußgeldrisiken</h3>
-      <p>Das Fahren eines modifizierten E-Scooters im öffentlichen Straßenverkehr ist unzulässig und kann als Straftat (z. B. Fahren ohne Versicherungsschutz nach § 6 PflVG) verfolgt werden.</p>
+      <p>Das Fahren eines modifizierten E-Scooters im öffentlichen Straßenverkehr ist unzulässig und kann als Straftat (§ 6 PflVG) verfolgt werden.</p>
       <h3>Ausschließlich Privatgelände</h3>
       <p>Dieses Tool darf ausschließlich auf abgesperrtem, nicht öffentlichem Privatgelände und zu Test- oder Diagnosezwecken verwendet werden.</p>
     `,
@@ -104,11 +104,11 @@ const DISCLAIMER_STEPS = {
     btnText: "Ich verstehe und akzeptiere",
     html: `
       <h3>Keine Haftung durch den Betreiber</h3>
-      <p>Die Nutzung dieses Tools erfolgt vollständig auf eigene Gefahr. Der Betreiber übernimmt <strong>keinerlei Haftung</strong> für Hardwareschäden (z. B. Brick von VCU/MCU/DRV/BLE/Akku), Datenverlust, Unfälle, Personenschäden oder rechtliche Folgen.</p>
+      <p>Die Nutzung dieses Tools erfolgt vollständig auf eigene Gefahr. Der Betreiber übernimmt <strong>keinerlei Haftung</strong> für Hardwareschäden (z. B. Brick von VCU/MCU/DRV/BLE/Akku), Datenverlust, Unfälle oder rechtliche Folgen.</p>
       <h3>Volle Eigenverantwortung</h3>
-      <p>Du bist allein verantwortlich für alle von dir hochgeladenen Firmware-Dateien und sämtliche Änderungen an deinem Fahrzeug.</p>
+      <p>Du bist allein verantwortlich für alle hochgeladenen Firmware-Dateien und sämtliche Änderungen an deinem Fahrzeug.</p>
       <h3>Einmalige Bestätigung</h3>
-      <p>Diese Bestätigung wird per Cookie/localStorage gespeichert, damit du nicht bei jedem Besuch erneut klicken musst.</p>
+      <p>Diese Bestätigung wird per Cookie/localStorage gespeichert, damit du nicht jedes Mal neu akzeptieren musst.</p>
     `,
   },
 };
@@ -168,22 +168,21 @@ if (getConsent("nb_unlocked") === "1") {
 }
 
 // ============================================================
-// 3. Vehicle Selector (incl. Max G3 VCU/MCU vs Max G30 DRV)
+// 3. Vehicle Selector
 // ============================================================
 const VEHICLES = [
   {
     id: "g3",
-    name: "Ninebot Max G3 / G3 D",
-    sub: "VCU + MCU Architektur • SHCFW-vorbereitet • Demo verfügbar",
+    name: "Ninebot Max G3",
+    sub: "VCU + MCU + BLE + BMS • 22 Pakete verfügbar • Demo verfügbar",
     hasVcuMcu: true,
     bleName: "NBMaxG3_Demo",
-    sn: "N5G3D2510A0842",
+    sn: "1CGEC1234C1234",
     ble: [0x23, 0x01],
     vcu: [0x23, 0x01],
     mcu: [0x23, 0x01],
     bms: [0x23, 0x01],
     region: "DE (20 km/h)",
-    fwName: "MuroxTune_SHCFW_Max_G3_Unlock_Demo.bin",
   },
   {
     id: "g30",
@@ -196,7 +195,6 @@ const VEHICLES = [
     drv: [0x63, 0x01],
     bms: [0x58, 0x01],
     region: "DE (20 km/h)",
-    fwName: "MuroxTune_Max_G30_DRV1.6.3_Demo.bin",
   },
   {
     id: "g2",
@@ -209,7 +207,6 @@ const VEHICLES = [
     drv: [0x76, 0x01],
     bms: [0x62, 0x01],
     region: "DE (20 km/h)",
-    fwName: "MuroxTune_Max_G2_DRV1.7.6_Demo.bin",
   },
   {
     id: "f2",
@@ -222,46 +219,6 @@ const VEHICLES = [
     drv: [0x54, 0x01],
     bms: [0x51, 0x01],
     region: "DE (20 km/h)",
-    fwName: "MuroxTune_F2_DRV1.5.4_Demo.bin",
-  },
-  {
-    id: "f40",
-    name: "Ninebot F20 / F30 / F40",
-    sub: "F-Serie (DRV)",
-    hasVcuMcu: false,
-    bleName: "NBF40_Demo",
-    sn: "N4F4D2209A0501",
-    ble: [0x12, 0x01],
-    drv: [0x42, 0x05],
-    bms: [0x45, 0x01],
-    region: "DE (20 km/h)",
-    fwName: "MuroxTune_F40_DRV5.4.2_Demo.bin",
-  },
-  {
-    id: "e2",
-    name: "Ninebot E2 / E2 Plus / E2 Pro",
-    sub: "E2-Serie (DRV)",
-    hasVcuMcu: false,
-    bleName: "NBE2Pro_Demo",
-    sn: "N5E2D2402K0088",
-    ble: [0x14, 0x01],
-    drv: [0x31, 0x01],
-    bms: [0x40, 0x01],
-    region: "DE (20 km/h)",
-    fwName: "MuroxTune_E2_DRV1.3.1_Demo.bin",
-  },
-  {
-    id: "d-series",
-    name: "Ninebot D18 / D28 / D38",
-    sub: "D-Serie (DRV)",
-    hasVcuMcu: false,
-    bleName: "NBD38_Demo",
-    sn: "N4D3D2204K0712",
-    ble: [0x10, 0x01],
-    drv: [0x29, 0x01],
-    bms: [0x38, 0x01],
-    region: "DE (20 km/h)",
-    fwName: "MuroxTune_D38_DRV1.2.9_Demo.bin",
   },
 ];
 
@@ -317,7 +274,6 @@ function selectVehicle(vehicle) {
   vehicleScreen.classList.add("hidden");
   appEl.classList.remove("hidden");
 
-  // Adapt Info boxes: VCU+MCU for Max G3, DRV for older scooters
   document.getElementById("drv-box").classList.toggle("hidden", !!vehicle.hasVcuMcu);
   document.getElementById("vcu-box").classList.toggle("hidden", !vehicle.hasVcuMcu);
   document.getElementById("mcu-box").classList.toggle("hidden", !vehicle.hasVcuMcu);
@@ -329,6 +285,7 @@ function selectVehicle(vehicle) {
 backToVehiclesBtn.addEventListener("click", () => {
   if (demoMode) {
     demoMode = false;
+    demoBanner.classList.add("hidden");
     onDisconnected();
   } else if (bleDevice && bleDevice.gatt.connected) {
     bleDevice.gatt.disconnect();
@@ -337,7 +294,7 @@ backToVehiclesBtn.addEventListener("click", () => {
 });
 
 // ============================================================
-// 4. Tabs Navigation (Info / Config / Flash / Tools)
+// 4. Tabs Navigation (Info | Tools | Flash | Config)
 // ============================================================
 const tabBtns = document.querySelectorAll(".tab-btn");
 const tabPanels = document.querySelectorAll(".tab-panel");
@@ -376,11 +333,16 @@ const mcuVersionEl = document.getElementById("mcu-version");
 const bmsVersionEl = document.getElementById("bms-version");
 const regionDisplayEl = document.getElementById("region-display");
 const toolsRegionLabel = document.getElementById("tools-region-label");
+const mileageDisplayEl = document.getElementById("mileage-display");
+const batteryStatusText = document.getElementById("battery-status-text");
+const batteryPctEl = document.getElementById("battery-pct");
 const protoModeEl = document.getElementById("proto-mode");
 
+const applyToolsBtn = document.getElementById("apply-tools-btn");
 const applyConfigBtn = document.getElementById("apply-config-btn");
 const regionDeBtn = document.getElementById("region-de-btn");
 const regionUsBtn = document.getElementById("region-us-btn");
+const quickRegionBtn = document.getElementById("quick-region-btn");
 const rebootScooterBtn = document.getElementById("reboot-scooter-btn");
 
 const bleLogEl = document.getElementById("ble-log");
@@ -396,6 +358,7 @@ let bleServer = null;
 let txChar = null;
 let rxChar = null;
 let loadedFirmware = null;
+let loadedFwInfo = null;
 let detectedMainVersion = null;
 let rxBuffer = [];
 let pendingResolve = null;
@@ -408,8 +371,8 @@ function updateDemoUI() {
   demoConnectBtn.classList.toggle("hidden", !isDemoWanted);
   connectBtn.classList.toggle("hidden", isDemoWanted);
   connectHint.textContent = isDemoWanted
-    ? `Demo-Modus aktiv: Klicke auf „Demo-Scooter verbinden“, um ${selectedVehicle.name} zu testen.`
-    : "Schalte deinen E-Scooter ein, aktiviere Bluetooth und klicke auf „Scooter per Bluetooth verbinden“.";
+    ? `Demo-Modus: Klicke auf „Demo verbinden“, um ${selectedVehicle.name} zu testen.`
+    : "Schalte deinen Scooter ein und klicke auf Verbinden.";
 }
 
 function log(msg) {
@@ -475,7 +438,7 @@ async function sendAndWait(packet, timeoutMs = 1500) {
     const timer = setTimeout(() => {
       if (pendingResolve) {
         pendingResolve = null;
-        reject(new Error("Timeout: Keine Antwort vom Scooter (evtl. Pairing/Verschlüsselung aktiv)"));
+        reject(new Error("Timeout: Keine Antwort vom Scooter"));
       }
     }, timeoutMs);
 
@@ -496,7 +459,7 @@ async function readRegister(dst, reg, readLen) {
   const pkt = buildNinebotPacket(0x3e, dst, 0x01, reg, [readLen]);
   if (demoMode) {
     log(`TX -> ${toHex(pkt)}`);
-    await new Promise((r) => setTimeout(r, 70));
+    await new Promise((r) => setTimeout(r, 60));
     const demoPayloads = {
       0x10: Array.from(new TextEncoder().encode(demoCurrentSn || selectedVehicle.sn)),
       0x1a: selectedVehicle.vcu || selectedVehicle.drv,
@@ -516,7 +479,7 @@ async function writeRegister(dst, reg, payload) {
   const pkt = buildNinebotPacket(0x3e, dst, 0x02, reg, payload);
   if (demoMode) {
     log(`TX -> ${toHex(pkt)}`);
-    await new Promise((r) => setTimeout(r, 70));
+    await new Promise((r) => setTimeout(r, 60));
     const resp = buildNinebotPacket(dst, 0x3e, 0x02, reg, [0x01]);
     log(`RX <- ${toHex(resp)}`);
     return;
@@ -543,12 +506,7 @@ connectBtn.addEventListener("click", async () => {
     bleDevice.addEventListener("gattserverdisconnected", onDisconnected);
 
     devNameEl.textContent = bleDevice.name || "Unbekannt";
-    log(`Verbinde mit "${bleDevice.name || bleDevice.id}"...`);
-
     bleServer = await bleDevice.gatt.connect();
-    const services = await bleServer.getPrimaryServices();
-    log(`Gefundene GATT Services: ${services.map((s) => s.uuid).join(", ")}`);
-
     const nus = await bleServer.getPrimaryService(NUS_SERVICE);
     txChar = await nus.getCharacteristic(NUS_TX);
     rxChar = await nus.getCharacteristic(NUS_RX);
@@ -559,7 +517,7 @@ connectBtn.addEventListener("click", async () => {
     });
 
     setConnectedUI(true);
-    log("BLE-Verbindung & Notifications aktiv!");
+    log("BLE-Verbindung aktiv!");
     await readScooterInfo();
   } catch (err) {
     log(`Fehler: ${err.message}`);
@@ -573,11 +531,9 @@ demoConnectBtn.addEventListener("click", async () => {
   demoCurrentSn = selectedVehicle.sn;
   demoCurrentRegion = selectedVehicle.region;
   devNameEl.textContent = `${selectedVehicle.name} (${selectedVehicle.bleName})`;
-  log(`Demo-Modus gestartet: Verbinde mit "${selectedVehicle.bleName}"...`);
-  await new Promise((r) => setTimeout(r, 180));
-  log(`Gefundene GATT Services: ${NUS_SERVICE}`);
+  log(`Demo-Modus gestartet: "${selectedVehicle.bleName}"`);
+  await new Promise((r) => setTimeout(r, 150));
   setConnectedUI(true);
-  log(`Demo-BLE-Verbindung (${selectedVehicle.name}) aktiv!`);
   await readScooterInfo();
 });
 
@@ -616,6 +572,7 @@ function setConnectedUI(connected) {
   demoConnectBtn.disabled = connected;
   disconnectBtn.disabled = !connected;
   refreshBtn.disabled = !connected;
+  applyToolsBtn.disabled = !connected;
   applyConfigBtn.disabled = !connected;
   regionDeBtn.disabled = !connected;
   regionUsBtn.disabled = !connected;
@@ -634,7 +591,7 @@ async function readScooterInfo() {
       ? demoCurrentRegion
       : sn.includes("D")
       ? "DE (20 km/h)"
-      : "US / Global";
+      : "US 45km/h";
     regionDisplayEl.textContent = detectedRegion;
     toolsRegionLabel.textContent = detectedRegion;
 
@@ -661,7 +618,11 @@ async function readScooterInfo() {
       bmsVersionEl.textContent = "n/v";
     }
 
-    updateCompatibilityInfo();
+    if (demoMode) {
+      mileageDisplayEl.textContent = "0 km";
+      batteryStatusText.textContent = "OK • 41.2 V";
+      batteryPctEl.textContent = "86 %";
+    }
   } catch (err) {
     protoModeEl.textContent = "Keine Klartext-Antwort";
     log(`Auslesen fehlgeschlagen: ${err.message}`);
@@ -669,63 +630,33 @@ async function readScooterInfo() {
 }
 
 // ============================================================
-// 6. Config Tab (Sport / Drive / Eco / Zero-Start / Cruise)
+// 6. Tools Tab (Region Switch, Modes, Driving, Audio/Power)
 // ============================================================
-const cfgSportSpeed = document.getElementById("cfg-sport-speed");
-const cfgDriveSpeed = document.getElementById("cfg-drive-speed");
-const cfgEcoSpeed = document.getElementById("cfg-eco-speed");
+const toolEcoSpeed = document.getElementById("tool-eco-speed");
+const toolVol = document.getElementById("tool-vol");
+const toolChargeLimit = document.getElementById("tool-charge-limit");
 
-cfgSportSpeed.addEventListener("input", () => {
-  document.getElementById("cfg-sport-speed-val").textContent = cfgSportSpeed.value;
+toolEcoSpeed.addEventListener("input", () => {
+  document.getElementById("tool-eco-val").textContent = toolEcoSpeed.value;
 });
-cfgDriveSpeed.addEventListener("input", () => {
-  document.getElementById("cfg-drive-speed-val").textContent = cfgDriveSpeed.value;
+toolVol.addEventListener("input", () => {
+  document.getElementById("tool-vol-val").textContent = toolVol.value;
 });
-cfgEcoSpeed.addEventListener("input", () => {
-  document.getElementById("cfg-eco-speed-val").textContent = cfgEcoSpeed.value;
-});
-
-applyConfigBtn.addEventListener("click", async () => {
-  const sportOn = document.getElementById("cfg-sport-enabled").checked;
-  const ecoOn = document.getElementById("cfg-eco-enabled").checked;
-  const zeroStart = document.getElementById("cfg-zero-start").checked;
-  const cruise = document.getElementById("cfg-cruise").checked;
-
-  const sportKmh = Number(cfgSportSpeed.value);
-  const driveKmh = Number(cfgDriveSpeed.value);
-  const ecoKmh = Number(cfgEcoSpeed.value);
-
-  try {
-    log(
-      `Wende Config an: Sport=${sportOn ? sportKmh + "km/h" : "AUS"}, Drive=${driveKmh}km/h, Eco=${
-        ecoOn ? ecoKmh + "km/h" : "AUS"
-      }, ZeroStart=${zeroStart ? "AN" : "AUS"}, Tempomat=${cruise ? "AN" : "AUS"}`
-    );
-    await writeRegister(0x20, 0x72, [sportOn ? sportKmh : 0, driveKmh, ecoOn ? ecoKmh : 0]);
-    await writeRegister(0x20, 0x7c, [zeroStart ? 1 : 0, cruise ? 1 : 0]);
-    log("Konfiguration erfolgreich gesendet!");
-    alert("Konfiguration wurde gesendet!");
-  } catch (err) {
-    log(`Config-Fehler: ${err.message}`);
-  }
+toolChargeLimit.addEventListener("input", () => {
+  document.getElementById("tool-charge-val").textContent = toolChargeLimit.value;
 });
 
-// ============================================================
-// 7. Tools Tab (DE <-> US-Standard Region Switch & Reboot)
-// ============================================================
 async function setRegion(regionCode) {
   const isUs = regionCode === "US";
   try {
-    log(`Wechsle Region auf ${isUs ? "US-Standard (32+ km/h)" : "DE-Standard (20 km/h)"}...`);
+    log(`Wechsle Region auf ${isUs ? "US 45km/h" : "DE (20 km/h)"}...`);
     if (demoMode) {
-      demoCurrentRegion = isUs ? "US-Standard (32+ km/h)" : "DE (20 km/h)";
-      demoCurrentSn = isUs
-        ? selectedVehicle.sn.replace(/D/g, "U")
-        : selectedVehicle.sn;
+      demoCurrentRegion = isUs ? "US 45km/h" : "DE (20 km/h)";
+      demoCurrentSn = isUs ? selectedVehicle.sn.replace(/D/g, "U") : selectedVehicle.sn;
     }
     await writeRegister(0x20, 0xf2, [isUs ? 0x02 : 0x01]);
     await readScooterInfo();
-    log(`Region erfolgreich auf ${isUs ? "US-Standard" : "DE-Standard"} umgestellt!`);
+    log(`Region umgestellt auf ${isUs ? "US 45km/h" : "DE (20 km/h)"}!`);
   } catch (err) {
     log(`Region-Fehler: ${err.message}`);
   }
@@ -733,31 +664,74 @@ async function setRegion(regionCode) {
 
 regionDeBtn.addEventListener("click", () => setRegion("DE"));
 regionUsBtn.addEventListener("click", () => setRegion("US"));
+quickRegionBtn.addEventListener("click", () => {
+  if (!demoMode && !(bleDevice && bleDevice.gatt.connected)) return;
+  const isCurrentlyDe = regionDisplayEl.textContent.includes("DE");
+  setRegion(isCurrentlyDe ? "US" : "DE");
+});
 
 rebootScooterBtn.addEventListener("click", async () => {
   try {
-    log("Sende Neustart-Befehl an Scooter...");
     await writeRegister(0x20, 0x78, [0x01]);
-    log("Neustart-Befehl gesendet.");
+    log("Scooter-Neustart gesendet.");
   } catch (err) {
     log(`Reboot-Fehler: ${err.message}`);
   }
 });
 
-// ============================================================
-// 8. Flash Tab + Foreign File / Brick Protection
-// ============================================================
-const dropZone = document.getElementById("drop-zone");
-const fwFileInput = document.getElementById("fw-file");
-const selectFileBtn = document.getElementById("select-file-btn");
-const demoFwBtn = document.getElementById("demo-fw-btn");
-const fwTypeGrid = document.getElementById("fw-type-grid");
-const fwVersionPicker = document.getElementById("fw-version-picker");
-const fwPickerTitle = document.getElementById("fw-picker-title");
-const fwVersionList = document.getElementById("fw-version-list");
-const backToFwTypesBtn = document.getElementById("back-to-fw-types-btn");
-const flashTargetSelect = document.getElementById("flash-target-select");
+applyToolsBtn.addEventListener("click", async () => {
+  const eco = Number(toolEcoSpeed.value);
+  const vol = Number(toolVol.value);
+  const charge = Number(toolChargeLimit.value);
+  const tcs = document.getElementById("tool-tcs").checked ? 1 : 0;
+  const boost = document.getElementById("tool-boost").checked ? 1 : 0;
+  try {
+    await writeRegister(0x20, 0x73, [eco, vol, charge, tcs, boost]);
+    log(`Tools gespeichert: Eco=${eco}km/h, Lautstärke=${vol}%, Ladelimit=${charge}%, TCS=${tcs}, Boost=${boost}`);
+    alert("Tools-Einstellungen gespeichert!");
+  } catch (err) {
+    log(`Tools-Fehler: ${err.message}`);
+  }
+});
 
+// ============================================================
+// 7. Config Tab (SHCFW Unlock / Speed Sliders)
+// ============================================================
+const cfgSportSpeed = document.getElementById("cfg-sport-speed");
+const cfgDriveSpeed = document.getElementById("cfg-drive-speed");
+const configLockedCard = document.getElementById("config-locked-card");
+const configControlsCard = document.getElementById("config-controls-card");
+
+document.getElementById("unlock-demo-config-btn").addEventListener("click", () => {
+  configLockedCard.classList.add("hidden");
+  configControlsCard.classList.remove("hidden");
+});
+
+cfgSportSpeed.addEventListener("input", () => {
+  document.getElementById("cfg-sport-speed-val").textContent = cfgSportSpeed.value;
+});
+cfgDriveSpeed.addEventListener("input", () => {
+  document.getElementById("cfg-drive-speed-val").textContent = cfgDriveSpeed.value;
+});
+
+applyConfigBtn.addEventListener("click", async () => {
+  const sportKmh = Number(cfgSportSpeed.value);
+  const driveKmh = Number(cfgDriveSpeed.value);
+  const zeroStart = document.getElementById("cfg-zero-start").checked ? 1 : 0;
+  const cruise = document.getElementById("cfg-cruise").checked ? 1 : 0;
+  try {
+    await writeRegister(0x20, 0x72, [sportKmh, driveKmh]);
+    await writeRegister(0x20, 0x7c, [zeroStart, cruise]);
+    log(`SHCFW Config gesendet: Sport=${sportKmh}km/h, Drive=${driveKmh}km/h, ZeroStart=${zeroStart}, Tempomat=${cruise}`);
+    alert("SHCFW-Konfiguration angewendet!");
+  } catch (err) {
+    log(`Config-Fehler: ${err.message}`);
+  }
+});
+
+// ============================================================
+// 8. Flash Tab, Repo Sheet, ZIP Parser & Ring Flashing Overlay
+// ============================================================
 const G3_FIRMWARE_CATALOG = {
   BLE: [
     { label: "BLE 0.3.12", path: "firmware/ble/stock g3-ble 0.3.12.zip" },
@@ -791,18 +765,64 @@ const G3_FIRMWARE_CATALOG = {
   ],
 };
 
+const repoSheetModal = document.getElementById("repo-sheet-modal");
+const sheetTitle = document.getElementById("sheet-title");
+const fwTypeGrid = document.getElementById("fw-type-grid");
+const fwVersionPicker = document.getElementById("fw-version-picker");
+const fwVersionList = document.getElementById("fw-version-list");
+
+const flashReadyCard = document.getElementById("flash-ready-card");
+const flashSelectedCard = document.getElementById("flash-selected-card");
+const fwDisplayNameEl = document.getElementById("fw-display-name");
+const fwSourceLabel = document.getElementById("fw-source-label");
+const fwCompatEl = document.getElementById("fw-compat");
+const fwSizeEl = document.getElementById("fw-size");
+
+const fwFileInput = document.getElementById("fw-file");
+const foreignFileWarning = document.getElementById("foreign-file-warning");
+const foreignOverrideCheckbox = document.getElementById("foreign-override-checkbox");
+const dryRunCheckbox = document.getElementById("dry-run-checkbox");
+const liabilityFlashCheckbox = document.getElementById("liability-flash-checkbox");
+const flashBtn = document.getElementById("flash-btn");
+
+const flashingOverlay = document.getElementById("flashing-overlay");
+const ringFg = document.getElementById("ring-fg");
+const ringPctNum = document.getElementById("ring-pct-num");
+const flashingStatusText = document.getElementById("flashing-status-text");
+const statSent = document.getElementById("stat-sent");
+const statTotal = document.getElementById("stat-total");
+const statElapsed = document.getElementById("stat-elapsed");
+const cancelFlashBtn = document.getElementById("cancel-flash-btn");
+
+let isFileVerified = false;
+let flashCancelled = false;
+
+document.getElementById("open-repo-sheet-btn").addEventListener("click", () => {
+  sheetTitle.textContent = "Firmware-Typ wählen";
+  fwTypeGrid.classList.remove("hidden");
+  fwVersionPicker.classList.add("hidden");
+  repoSheetModal.classList.remove("hidden");
+});
+
+document.getElementById("close-repo-sheet-btn").addEventListener("click", () => {
+  repoSheetModal.classList.add("hidden");
+});
+
 document.querySelectorAll(".fw-type-row").forEach((row) => {
   row.addEventListener("click", () => {
     const type = row.dataset.fwType;
     const list = G3_FIRMWARE_CATALOG[type] || [];
-    fwPickerTitle.textContent = `${type} — ${list.length} Versionen verfügbar`;
+    sheetTitle.textContent = `${type} — ${list.length} Versionen`;
     fwVersionList.innerHTML = "";
     for (const item of list) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "fw-version-btn";
       btn.innerHTML = `<span>${item.label}</span><span class="vehicle-tag">Laden →</span>`;
-      btn.addEventListener("click", () => loadBuiltinPath(item.path));
+      btn.addEventListener("click", async () => {
+        repoSheetModal.classList.add("hidden");
+        await loadBuiltinPath(item.path);
+      });
       fwVersionList.appendChild(btn);
     }
     fwTypeGrid.classList.add("hidden");
@@ -810,33 +830,25 @@ document.querySelectorAll(".fw-type-row").forEach((row) => {
   });
 });
 
-backToFwTypesBtn.addEventListener("click", () => {
+document.getElementById("back-to-fw-types-btn").addEventListener("click", () => {
+  sheetTitle.textContent = "Firmware-Typ wählen";
   fwVersionPicker.classList.add("hidden");
   fwTypeGrid.classList.remove("hidden");
 });
-const fwMetaEl = document.getElementById("fw-meta");
-const fwFilenameEl = document.getElementById("fw-filename");
-const fwSizeEl = document.getElementById("fw-size");
-const fwCompatEl = document.getElementById("fw-compat");
-const foreignFileWarning = document.getElementById("foreign-file-warning");
-const foreignOverrideCheckbox = document.getElementById("foreign-override-checkbox");
-const dryRunCheckbox = document.getElementById("dry-run-checkbox");
-const liabilityFlashCheckbox = document.getElementById("liability-flash-checkbox");
-const flashBtn = document.getElementById("flash-btn");
-const flashProgressWrap = document.getElementById("flash-progress-wrap");
-const flashProgressFill = document.getElementById("flash-progress-fill");
-const flashProgressText = document.getElementById("flash-progress-text");
 
-let isFileVerified = false;
-let loadedFwInfo = null;
+document.getElementById("select-file-btn").addEventListener("click", () => fwFileInput.click());
+fwFileInput.addEventListener("change", async (e) => {
+  if (e.target.files.length > 0) {
+    const f = e.target.files[0];
+    await processFirmwareBuffer(f.name, await f.arrayBuffer(), false);
+  }
+});
 
-// Pure-JS ZIP parser (supports Store=0 and Deflate=8 via DecompressionStream)
 async function extractZipEntries(arrayBuffer) {
   const bytes = new Uint8Array(arrayBuffer);
   const view = new DataView(arrayBuffer);
   const entries = {};
 
-  // Locate End of Central Directory (PK\x05\x06)
   let eocdOffset = -1;
   for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
     if (view.getUint32(i, true) === 0x06054b50) {
@@ -844,7 +856,7 @@ async function extractZipEntries(arrayBuffer) {
       break;
     }
   }
-  if (eocdOffset === -1) throw new Error("Ungültige ZIP-Datei (EOCD nicht gefunden)");
+  if (eocdOffset === -1) throw new Error("Ungültige ZIP-Datei");
 
   const totalEntries = view.getUint16(eocdOffset + 10, true);
   let cdOffset = view.getUint32(eocdOffset + 16, true);
@@ -873,29 +885,11 @@ async function extractZipEntries(arrayBuffer) {
       const writer = ds.writable.getWriter();
       writer.write(compData);
       writer.close();
-      const decompressed = await new Response(ds.readable).arrayBuffer();
-      entries[name] = new Uint8Array(decompressed);
-    } else {
-      throw new Error(`Nicht unterstützte ZIP-Kompression (${method})`);
+      entries[name] = new Uint8Array(await new Response(ds.readable).arrayBuffer());
     }
   }
   return entries;
 }
-
-selectFileBtn.addEventListener("click", () => fwFileInput.click());
-fwFileInput.addEventListener("change", (e) => {
-  if (e.target.files.length > 0) loadFirmwareFile(e.target.files[0]);
-});
-dropZone.addEventListener("dragover", (e) => {
-  e.preventDefault();
-  dropZone.classList.add("dragover");
-});
-dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
-dropZone.addEventListener("drop", (e) => {
-  e.preventDefault();
-  dropZone.classList.remove("dragover");
-  if (e.dataTransfer.files.length > 0) loadFirmwareFile(e.dataTransfer.files[0]);
-});
 
 function validateLoadedFile(filename, fwInfo) {
   if (fwInfo && fwInfo.model && fwInfo.type) {
@@ -907,7 +901,7 @@ function validateLoadedFile(filename, fwInfo) {
   return hasAllowedBrand && hasValidExt;
 }
 
-async function processFirmwareBuffer(filename, buf, isBuiltin = false) {
+async function processFirmwareBuffer(filename, buf, isBuiltin) {
   let payloadBytes = new Uint8Array(buf);
   loadedFwInfo = null;
 
@@ -919,92 +913,42 @@ async function processFirmwareBuffer(filename, buf, isBuiltin = false) {
         loadedFwInfo = parsed.firmware || null;
       }
       const binEntry = entries["FIRM.bin.enc"] || entries["FIRM.bin"];
-      if (binEntry) {
-        payloadBytes = binEntry;
-      }
-      if (loadedFwInfo && loadedFwInfo.type) {
-        const t = loadedFwInfo.type.toLowerCase();
-        if (["vcu", "mcu", "drv", "ble"].includes(t)) {
-          flashTargetSelect.value = t;
-        }
-      }
+      if (binEntry) payloadBytes = binEntry;
     } catch (err) {
-      log(`ZIP-Parse-Hinweis: ${err.message}`);
+      log(`ZIP-Hinweis: ${err.message}`);
     }
   }
 
   loadedFirmware = { name: filename, bytes: payloadBytes };
-  isFileVerified = isBuiltin
-    ? validateLoadedFile(filename, loadedFwInfo)
-    : validateLoadedFile(filename, loadedFwInfo);
+  isFileVerified = validateLoadedFile(filename, loadedFwInfo);
   foreignOverrideCheckbox.checked = false;
 
-  fwFilenameEl.textContent = loadedFwInfo
-    ? `${filename} (${loadedFwInfo.type} ${loadedFwInfo.displayName || ""})`
-    : filename;
-  fwSizeEl.textContent = `${(payloadBytes.length / 1024).toFixed(1)} KB (Payload)`;
-  fwMetaEl.classList.remove("hidden");
+  flashReadyCard.classList.add("hidden");
+  flashSelectedCard.classList.remove("hidden");
+
+  fwDisplayNameEl.textContent = loadedFwInfo ? loadedFwInfo.displayName || filename : filename;
+  fwSourceLabel.textContent = isBuiltin ? "Quelle: MuroxTune Firmware Repo" : "Quelle: Eigene Datei";
+  fwCompatEl.textContent = loadedFwInfo
+    ? `${loadedFwInfo.model} / ${loadedFwInfo.type}`
+    : isFileVerified
+    ? `${selectedVehicle.id} / Verifiziert`
+    : "NICHT VERIFIZIERT";
+  fwSizeEl.textContent = `${(payloadBytes.length / 1024).toFixed(1)} KB`;
   foreignFileWarning.classList.toggle("hidden", isFileVerified);
 
-  updateCompatibilityInfo();
   updateFlashButtonState();
-  log(
-    `Firmware geladen: ${filename} | Payload: ${payloadBytes.length} Bytes | ${
-      isFileVerified ? "Verifiziert" : "FREMDE/UNPASSENDE DATEI - WARNUNG!"
-    }`
-  );
-}
-
-async function loadFirmwareFile(file) {
-  const buf = await file.arrayBuffer();
-  await processFirmwareBuffer(file.name, buf, false);
+  log(`Firmware geladen: ${filename} (${payloadBytes.length} Bytes)`);
 }
 
 async function loadBuiltinPath(relPath) {
   const filename = relPath.split("/").pop();
   try {
-    log(`Lade integrierte Firmware: ${filename}...`);
     const resp = await fetch(encodeURI(relPath));
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const buf = await resp.arrayBuffer();
-    await processFirmwareBuffer(filename, buf, true);
+    await processFirmwareBuffer(filename, await resp.arrayBuffer(), true);
   } catch (err) {
-    log(`Fehler beim Laden von ${filename}: ${err.message}`);
+    log(`Fehler beim Laden: ${err.message}`);
   }
-}
-
-demoFwBtn.addEventListener("click", () => {
-  const dummyBytes = new Uint8Array(4096);
-  for (let i = 0; i < dummyBytes.length; i++) dummyBytes[i] = i & 0xff;
-  loadedFwInfo = null;
-  loadedFirmware = { name: selectedVehicle.fwName, bytes: dummyBytes };
-  isFileVerified = true;
-  foreignOverrideCheckbox.checked = false;
-
-  fwFilenameEl.textContent = loadedFirmware.name;
-  fwSizeEl.textContent = `${(dummyBytes.length / 1024).toFixed(1)} KB`;
-  fwMetaEl.classList.remove("hidden");
-  foreignFileWarning.classList.add("hidden");
-
-  updateCompatibilityInfo();
-  updateFlashButtonState();
-  log(`Geprüfte Demo-Datei geladen: ${loadedFirmware.name}`);
-});
-
-function updateCompatibilityInfo() {
-  if (!loadedFirmware) return;
-  if (!isFileVerified) {
-    fwCompatEl.textContent = "NICHT VERIFIZIERT / FALSCHES MODELL (Brick-Gefahr!)";
-    return;
-  }
-  if (loadedFwInfo) {
-    const compat = (loadedFwInfo.compatible || []).join(", ");
-    fwCompatEl.textContent = `Geprüft • ${loadedFwInfo.type} (${compat}) • ${loadedFwInfo.encryption || "raw"}`;
-    return;
-  }
-  fwCompatEl.textContent = detectedMainVersion
-    ? `Geprüft • Passend zu ${selectedVehicle.name} (${detectedMainVersion})`
-    : "Geprüfte MuroxTune/SHCFW-Datei";
 }
 
 function updateFlashButtonState() {
@@ -1019,25 +963,40 @@ dryRunCheckbox.addEventListener("change", updateFlashButtonState);
 liabilityFlashCheckbox.addEventListener("change", updateFlashButtonState);
 foreignOverrideCheckbox.addEventListener("change", updateFlashButtonState);
 
+cancelFlashBtn.addEventListener("click", () => {
+  flashCancelled = true;
+});
+
+function updateRing(pct, sentBytes, totalBytes, elapsedSec) {
+  const circumference = 578;
+  ringFg.style.strokeDashoffset = circumference - (pct / 100) * circumference;
+  ringPctNum.textContent = pct;
+  statSent.textContent = `${(sentBytes / 1024).toFixed(1)} KB`;
+  statTotal.textContent = `${(totalBytes / 1024).toFixed(1)} KB`;
+  const m = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+  const s = String(elapsedSec % 60).padStart(2, "0");
+  statElapsed.textContent = `${m}:${s}`;
+}
+
 flashBtn.addEventListener("click", async () => {
   if (!loadedFirmware || !liabilityFlashCheckbox.checked) return;
   const isDryRun = dryRunCheckbox.checked || demoMode;
-  const target = document.getElementById("flash-target-select").value;
+  const targetLabel = loadedFwInfo ? loadedFwInfo.type : "VCU";
 
   if (!isDryRun) {
-    const ok = confirm(
-      `WARNUNG: Ziel="${target.toUpperCase()}", Datei="${loadedFirmware.name}". Wirklich flashen? Auf eigene Gefahr!`
-    );
+    const ok = confirm(`WARNUNG: "${loadedFirmware.name}" wirklich flashen? Auf eigene Gefahr!`);
     if (!ok) return;
   }
 
-  flashBtn.disabled = true;
-  flashProgressWrap.classList.remove("hidden");
-  const data = loadedFirmware.bytes;
-  const chunkSize = 128;
-  const totalChunks = Math.ceil(data.length / chunkSize);
+  flashCancelled = false;
+  flashingOverlay.classList.remove("hidden");
+  flashingStatusText.textContent = `Flashing ${targetLabel}...`;
 
-  log(`Starte ${isDryRun ? "DRY-RUN" : "ECHTEN"} Flash [Ziel: ${target.toUpperCase()}] (${totalChunks} Blöcke)...`);
+  const data = loadedFirmware.bytes;
+  const chunkSize = 256;
+  const totalChunks = Math.ceil(data.length / chunkSize);
+  const startTime = Date.now();
+  updateRing(0, 0, data.length, 0);
 
   try {
     const sizeBytes = [
@@ -1047,39 +1006,35 @@ flashBtn.addEventListener("click", async () => {
       (data.length >> 24) & 0xff,
     ];
     const beginPkt = buildNinebotPacket(0x3e, 0x20, 0x07, 0x00, sizeBytes);
-    if (isDryRun) {
-      log(`[DRY-RUN] IAP Begin: ${toHex(beginPkt)}`);
-    } else {
-      await sendAndWait(beginPkt, 3000);
-    }
+    if (!isDryRun) await sendAndWait(beginPkt, 3000);
 
     for (let i = 0; i < totalChunks; i++) {
+      if (flashCancelled) throw new Error("Flash vom Benutzer abgebrochen");
       const slice = data.slice(i * chunkSize, (i + 1) * chunkSize);
       const pkt = buildNinebotPacket(0x3e, 0x20, 0x08, i & 0xff, Array.from(slice));
       if (isDryRun) {
-        if (i === 0 || i === totalChunks - 1) {
-          log(`[DRY-RUN] Chunk ${i + 1}/${totalChunks} (${slice.length} B)`);
-        }
         await new Promise((r) => setTimeout(r, 15));
       } else {
         await sendAndWait(pkt, 2000);
       }
-      const pct = Math.round(((i + 1) / totalChunks) * 100);
-      flashProgressFill.style.width = `${pct}%`;
-      flashProgressText.textContent = `${pct}%`;
+      const sent = Math.min((i + 1) * chunkSize, data.length);
+      const pct = Math.round((sent / data.length) * 100);
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      updateRing(pct, sent, data.length, elapsed);
     }
 
     const resetPkt = buildNinebotPacket(0x3e, 0x20, 0x0a, 0x00, []);
-    if (isDryRun) {
-      log(`[DRY-RUN] IAP Reset: ${toHex(resetPkt)}`);
-    } else {
-      await sendAndWait(resetPkt, 2000);
-    }
+    if (!isDryRun) await sendAndWait(resetPkt, 2000);
 
-    log(isDryRun ? "Dry-Run erfolgreich abgeschlossen!" : "Flash abgeschlossen!");
+    flashingStatusText.textContent = isDryRun ? "Dry-Run abgeschlossen!" : "Flash erfolgreich!";
+    log(flashingStatusText.textContent);
+    await new Promise((r) => setTimeout(r, 900));
   } catch (err) {
-    log(`Flash-Fehler: ${err.message}`);
+    log(`Flash-Status: ${err.message}`);
+    flashingStatusText.textContent = err.message;
+    await new Promise((r) => setTimeout(r, 1000));
   } finally {
+    flashingOverlay.classList.add("hidden");
     updateFlashButtonState();
   }
 });
