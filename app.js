@@ -275,7 +275,7 @@ function showVehicleSelector() {
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
-  selectedVehicleSub.textContent = `${vehicle.name} • v0.8`;
+  selectedVehicleSub.textContent = `${vehicle.name} • v0.9`;
   document.getElementById("header-scooter-img").src = vehicle.img;
   document.getElementById("header-scooter-img").alt = vehicle.name;
 
@@ -284,7 +284,9 @@ function selectVehicle(vehicle) {
   document.getElementById("open-repo-sheet-btn").classList.toggle("hidden", !isG3);
   document.getElementById("no-repo-hint").classList.toggle("hidden", isG3);
 
-  // Reset loaded firmware when switching scooter model
+  // Reset loaded firmware and Unlock-Gate when switching scooter model
+  isUnlockCompleted = false;
+  if (typeof updateCustomLockUI === "function") updateCustomLockUI();
   loadedFirmware = null;
   loadedFwInfo = null;
   isFileVerified = false;
@@ -869,6 +871,20 @@ const cancelFlashBtn = document.getElementById("cancel-flash-btn");
 
 let isFileVerified = false;
 let flashCancelled = false;
+let isUnlockCompleted = false;
+
+function updateCustomLockUI() {
+  const lockNotice = document.getElementById("custom-flash-locked-notice");
+  const unlockNotice = document.getElementById("custom-flash-unlocked-notice");
+  const selectFileBtn = document.getElementById("select-file-btn");
+  if (lockNotice) lockNotice.classList.toggle("hidden", isUnlockCompleted);
+  if (unlockNotice) unlockNotice.classList.toggle("hidden", !isUnlockCompleted);
+  if (selectFileBtn) selectFileBtn.disabled = !isUnlockCompleted;
+}
+
+document.getElementById("goto-unlock-btn").addEventListener("click", () => {
+  document.querySelector('.tab-btn[data-tab="unlock"]').click();
+});
 
 document.getElementById("open-repo-sheet-btn").addEventListener("click", () => {
   sheetTitle.textContent = "Firmware-Typ wählen";
@@ -1021,7 +1037,13 @@ extNextBtn.addEventListener("click", () => {
   }
 });
 
-document.getElementById("select-file-btn").addEventListener("click", openExternalFirmwareWizard);
+document.getElementById("select-file-btn").addEventListener("click", () => {
+  if (!isUnlockCompleted) {
+    alert("Bitte zuerst im Unlock-Tab den Unlock- / Basis-Software-Schritt abschließen.");
+    return;
+  }
+  openExternalFirmwareWizard();
+});
 fwFileInput.addEventListener("change", async (e) => {
   if (e.target.files.length > 0) {
     const f = e.target.files[0];
@@ -1158,7 +1180,7 @@ function updateFlashButtonState() {
   const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
   const isDryRun = dryRunCheckbox.checked;
   const liabilityAccepted = liabilityFlashCheckbox.checked;
-  const foreignAllowed = isFileVerified || foreignOverrideCheckbox.checked;
+  const foreignAllowed = isFileVerified || (isUnlockCompleted && foreignOverrideCheckbox.checked);
   flashBtn.disabled = !loadedFirmware || !liabilityAccepted || !foreignAllowed || (!isConnected && !isDryRun);
 }
 
@@ -1241,6 +1263,8 @@ flashBtn.addEventListener("click", async () => {
       flashingStatusText.textContent = "Unlock-Ablauf (Region/Reboot) wird ausgeführt...";
       await setRegion("US");
       await writeRegister(0x20, 0x78, [0x01]);
+      isUnlockCompleted = true;
+      updateCustomLockUI();
       configLockedCard.classList.add("hidden");
       configControlsCard.classList.remove("hidden");
     }
@@ -1342,6 +1366,10 @@ document.getElementById("set-load-zip-btn").addEventListener("click", () => {
   settingsScreen.classList.add("hidden");
   appEl.classList.remove("hidden");
   document.querySelector('.tab-btn[data-tab="flash"]').click();
+  if (!isUnlockCompleted) {
+    alert("Custom-Bereich ist gesperrt. Bitte zuerst den Unlock-Schritt im Tab „Unlock“ abschließen.");
+    return;
+  }
   openExternalFirmwareWizard();
 });
 
@@ -1601,7 +1629,9 @@ startUnlockBtn.addEventListener("click", async () => {
     setUnlockStepState(4, "UNLOCKED ✓", "done");
     unlockStatusBadge.textContent = "UNLOCKED ✓";
     unlockStatusBadge.className = "pill-blue";
-    log(`Unlock abgeschlossen! Scooter ist jetzt auf ${targetRegion} entsperrt.`);
+    isUnlockCompleted = true;
+    updateCustomLockUI();
+    log(`Unlock abgeschlossen! Scooter ist jetzt auf ${targetRegion} entsperrt — Custom-Firmware-Bereich freigegeben.`);
   } catch (err) {
     log(`Unlock-Fehler: ${err.message}`);
     setUnlockStepState(3, "Fehler / Blockiert", "warn");
