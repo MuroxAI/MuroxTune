@@ -1074,6 +1074,125 @@ body {
   font-size: 14px;
 }
 
+/* Dashboard Gauge & Telemetry */
+.gauge-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.gauge-wrap {
+  position: relative;
+  width: 240px;
+  height: 200px;
+}
+
+.gauge-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.gauge-arc-bg {
+  fill: none;
+  stroke: #1c2434;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.gauge-arc-fg {
+  fill: none;
+  stroke: #93c5fd;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  transition: stroke-dashoffset 0.25s ease;
+}
+
+.gauge-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 16px;
+}
+
+.gauge-speed {
+  font-size: 54px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.gauge-unit {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.tele-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.tele-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.tele-card span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.tele-card strong {
+  font-size: 20px;
+}
+
+.trip-bar {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.trip-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #93c5fd;
+}
+
+.trip-dot.active {
+  background: var(--success);
+  box-shadow: 0 0 8px var(--success);
+}
+
+body.shfw-red {
+  --primary: #ef4444;
+  --primary-hover: #dc2626;
+}
+
 .info-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

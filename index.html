@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <!-- 1. Private Access Gate -->
@@ -86,6 +86,12 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="open-dashboard-btn" class="icon-btn" title="Live Dashboard">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+        </button>
+        <button id="open-settings-btn" class="icon-btn" title="Einstellungen">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
         <span id="status-pill" class="status-pill disconnected">Getrennt</span>
         <button id="lock-btn-2" class="btn btn-ghost btn-sm">Sperren</button>
       </div>
@@ -492,6 +498,136 @@
     <button type="button" id="cancel-flash-btn" class="btn btn-ghost" style="width: 240px;">Abbrechen</button>
   </div>
 
-  <script src="app.js?v=9"></script>
+  <!-- Live Dashboard Screen (Speedometer & Telemetry) -->
+  <div id="dashboard-screen" class="container hidden">
+    <header class="topbar">
+      <div class="scooter-header-left">
+        <button id="dash-back-btn" class="icon-btn" title="Zurück">←</button>
+        <h1>Dashboard</h1>
+      </div>
+      <div class="topbar-actions">
+        <span id="dash-battery-top" class="status-pill connected">0 %</span>
+      </div>
+    </header>
+
+    <div class="gauge-card">
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 240 200" class="gauge-svg">
+          <path class="gauge-arc-bg" d="M 38 168 A 96 96 0 1 1 202 168" />
+          <path class="gauge-arc-fg" id="gauge-arc-fg" d="M 38 168 A 96 96 0 1 1 202 168" />
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-speed" id="dash-speed">0</div>
+          <div class="gauge-unit">km/h</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tele-grid">
+      <div class="tele-card"><span>Strom (Current)</span><strong><b id="dash-current">0</b> A</strong></div>
+      <div class="tele-card"><span>Spannung (Voltage)</span><strong><b id="dash-voltage">0</b> V</strong></div>
+      <div class="tele-card"><span>Trip-Strecke</span><strong><b id="dash-trip-km">0</b> km</strong></div>
+      <div class="tele-card"><span>Fahrzeit</span><strong><b id="dash-trip-time">0s</b></strong></div>
+      <div class="tele-card"><span>Restreichweite</span><strong><b id="dash-rem-km">0</b> km</strong></div>
+      <div class="tele-card"><span>Controller-Temp</span><strong><b id="dash-temp">0</b> °C</strong></div>
+      <div class="tele-card"><span>Akku-Temp</span><strong><b id="dash-bat-temp">0</b> °C</strong></div>
+    </div>
+
+    <div class="trip-bar">
+      <div class="trip-bar-left"><span class="trip-dot" id="trip-dot"></span><strong>Trip-Aufzeichnung</strong></div>
+      <button type="button" id="trip-toggle-btn" class="btn btn-primary btn-sm">▶ Start</button>
+    </div>
+  </div>
+
+  <!-- Settings Screen -->
+  <div id="settings-screen" class="container hidden">
+    <header class="topbar">
+      <div class="scooter-header-left">
+        <button id="settings-back-btn" class="icon-btn" title="Zurück">←</button>
+        <h1>Einstellungen</h1>
+      </div>
+    </header>
+
+    <div class="section-title">Utility-Einstellungen</div>
+    <div class="tools-stack">
+      <div class="tool-card-row">
+        <div>
+          <strong>SHFW-Farben verwenden</strong>
+          <div class="muted">Rote App-Akzente bei aktiver SHCFW/SHFW</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="set-shfw-colors" /><span class="slider"></span></label>
+      </div>
+      <div class="tool-card-row">
+        <div>
+          <strong>Nicht verifizierte Firmware zulassen</strong>
+          <div class="muted">Erlaubt das Laden fremder Dateien (auf eigene Gefahr)</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="set-ignore-restricted" /><span class="slider"></span></label>
+      </div>
+      <div class="tool-card-row">
+        <div>
+          <strong>Unsichere / gesperrte Regionen anzeigen</strong>
+          <div class="muted">Zeigt US / AU / Custom im Region-Menü</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="set-unsafe-regions" checked /><span class="slider"></span></label>
+      </div>
+      <button type="button" id="set-load-zip-btn" class="fw-type-row">
+        <div class="fw-type-icon">📁</div>
+        <div class="fw-type-info">
+          <strong>Lokale Firmware-ZIP laden</strong>
+          <span>Wähle ein lokales Firmware-Paket für den Flash-Tab</span>
+        </div>
+        <span class="fw-type-arrow">→</span>
+      </button>
+      <button type="button" id="set-clear-consent-btn" class="fw-type-row">
+        <div class="fw-type-icon">↺</div>
+        <div class="fw-type-info">
+          <strong>Haftungs-Zustimmung zurücksetzen</strong>
+          <span>Rechtliche Hinweise beim nächsten Start erneut anzeigen</span>
+        </div>
+        <span class="fw-type-arrow">→</span>
+      </button>
+    </div>
+
+    <div class="section-title">Über &amp; Rechtliches</div>
+    <div class="list-card">
+      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v2.0 (Private Edition)</strong></div>
+      <div class="list-row"><span class="list-key">Haftung</span><strong>Nutzung nur auf Privatgelände</strong></div>
+    </div>
+  </div>
+
+  <!-- Select Region Bottom Sheet Modal -->
+  <div id="region-sheet-modal" class="modal-overlay hidden">
+    <div class="modal-card sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="modal-header" style="border: none; padding-bottom: 6px;">
+        <h2>Region wählen</h2>
+      </div>
+      <div class="modal-body" style="padding-top: 4px;">
+        <div class="fw-version-list">
+          <button type="button" class="fw-version-btn region-choice" data-region="US" data-label="US Standard (45 km/h)">
+            <span>US Standard (45 km/h)</span><span class="vehicle-tag">Wählen →</span>
+          </button>
+          <button type="button" class="fw-version-btn region-choice" data-region="EU" data-label="EU 25 km/h">
+            <span>EU 25 km/h</span><span class="vehicle-tag">Wählen →</span>
+          </button>
+          <button type="button" class="fw-version-btn region-choice" data-region="AU" data-label="AU 25 km/h (45 km/h)">
+            <span>AU 25 km/h (45 km/h)</span><span class="vehicle-tag">Wählen →</span>
+          </button>
+          <button type="button" class="fw-version-btn region-choice" data-region="DE" data-label="DE 20 km/h">
+            <span>DE 20 km/h</span><span class="vehicle-tag">Wählen →</span>
+          </button>
+          <button type="button" class="fw-version-btn region-choice" data-region="CUSTOM" data-label="Custom...">
+            <span>Custom (eigene Seriennummer)...</span><span class="vehicle-tag">Eingeben →</span>
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer" style="border: none;">
+        <button type="button" id="close-region-sheet-btn" class="btn btn-ghost">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=10"></script>
 </body>
 </html>

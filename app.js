@@ -655,17 +655,29 @@ toolChargeLimit.addEventListener("input", () => {
   document.getElementById("tool-charge-val").textContent = toolChargeLimit.value;
 });
 
-async function setRegion(regionCode) {
-  const isUs = regionCode === "US";
+async function setRegion(regionCode, customLabel = null, customSn = null) {
+  const labels = {
+    US: "US 45km/h",
+    EU: "EU 25km/h",
+    AU: "AU 25km/h (45km/h)",
+    DE: "DE 20km/h",
+    CUSTOM: customLabel || "Custom",
+  };
+  const codes = { US: 0x02, EU: 0x03, AU: 0x04, DE: 0x01, CUSTOM: 0x02 };
+  const label = labels[regionCode] || regionCode;
   try {
-    log(`Wechsle Region auf ${isUs ? "US 45km/h" : "DE (20 km/h)"}...`);
+    log(`Wechsle Region auf ${label}...`);
     if (demoMode) {
-      demoCurrentRegion = isUs ? "US 45km/h" : "DE (20 km/h)";
-      demoCurrentSn = isUs ? selectedVehicle.sn.replace(/D/g, "U") : selectedVehicle.sn;
+      demoCurrentRegion = label;
+      if (customSn) {
+        demoCurrentSn = customSn;
+      } else {
+        demoCurrentSn = regionCode === "DE" ? selectedVehicle.sn : selectedVehicle.sn.replace(/D/g, "U");
+      }
     }
-    await writeRegister(0x20, 0xf2, [isUs ? 0x02 : 0x01]);
+    await writeRegister(0x20, 0xf2, [codes[regionCode] || 0x01]);
     await readScooterInfo();
-    log(`Region umgestellt auf ${isUs ? "US 45km/h" : "DE (20 km/h)"}!`);
+    log(`Region umgestellt auf ${label}!`);
   } catch (err) {
     log(`Region-Fehler: ${err.message}`);
   }
@@ -673,10 +685,34 @@ async function setRegion(regionCode) {
 
 regionDeBtn.addEventListener("click", () => setRegion("DE"));
 regionUsBtn.addEventListener("click", () => setRegion("US"));
+
+const regionSheetModal = document.getElementById("region-sheet-modal");
 quickRegionBtn.addEventListener("click", () => {
   if (!demoMode && !(bleDevice && bleDevice.gatt.connected)) return;
-  const isCurrentlyDe = regionDisplayEl.textContent.includes("DE");
-  setRegion(isCurrentlyDe ? "US" : "DE");
+  const showUnsafe = document.getElementById("set-unsafe-regions").checked;
+  document.querySelectorAll(".region-choice").forEach((btn) => {
+    const isDe = btn.dataset.region === "DE";
+    btn.classList.toggle("hidden", !showUnsafe && !isDe);
+  });
+  regionSheetModal.classList.remove("hidden");
+});
+
+document.getElementById("close-region-sheet-btn").addEventListener("click", () => {
+  regionSheetModal.classList.add("hidden");
+});
+
+document.querySelectorAll(".region-choice").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const code = btn.dataset.region;
+    regionSheetModal.classList.add("hidden");
+    if (code === "CUSTOM") {
+      const sn = prompt("Eigene Seriennummer eingeben (z. B. 1CGEC1234C1234):", scooterIdEl.textContent);
+      if (!sn) return;
+      await setRegion("CUSTOM", `Custom (${sn.trim()})`, sn.trim());
+    } else {
+      await setRegion(code);
+    }
+  });
 });
 
 rebootScooterBtn.addEventListener("click", async () => {
@@ -1046,4 +1082,95 @@ flashBtn.addEventListener("click", async () => {
     flashingOverlay.classList.add("hidden");
     updateFlashButtonState();
   }
+});
+
+// ============================================================
+// 9. Live Dashboard & Settings Screens
+// ============================================================
+const dashboardScreen = document.getElementById("dashboard-screen");
+const settingsScreen = document.getElementById("settings-screen");
+const gaugeArcFg = document.getElementById("gauge-arc-fg");
+const tripToggleBtn = document.getElementById("trip-toggle-btn");
+const tripDot = document.getElementById("trip-dot");
+
+let tripInterval = null;
+let tripSeconds = 0;
+let tripKm = 0;
+
+function updateGauge(speedKmh) {
+  const clamped = Math.max(0, Math.min(60, speedKmh));
+  const arcLen = 420;
+  gaugeArcFg.style.strokeDashoffset = arcLen - (clamped / 60) * arcLen;
+  document.getElementById("dash-speed").textContent = Math.round(clamped);
+}
+
+document.getElementById("open-dashboard-btn").addEventListener("click", () => {
+  appEl.classList.add("hidden");
+  dashboardScreen.classList.remove("hidden");
+  document.getElementById("dash-battery-top").textContent = demoMode ? "86 %" : batteryPctEl.textContent || "0 %";
+  document.getElementById("dash-voltage").textContent = demoMode ? "41.2" : "0";
+  document.getElementById("dash-rem-km").textContent = demoMode ? "38" : "0";
+  document.getElementById("dash-temp").textContent = demoMode ? "26" : "0";
+  document.getElementById("dash-bat-temp").textContent = demoMode ? "24" : "0";
+});
+
+document.getElementById("dash-back-btn").addEventListener("click", () => {
+  dashboardScreen.classList.add("hidden");
+  appEl.classList.remove("hidden");
+});
+
+tripToggleBtn.addEventListener("click", () => {
+  if (tripInterval) {
+    clearInterval(tripInterval);
+    tripInterval = null;
+    tripToggleBtn.textContent = "▶ Start";
+    tripDot.classList.remove("active");
+    updateGauge(0);
+    document.getElementById("dash-current").textContent = "0";
+    return;
+  }
+  tripToggleBtn.textContent = "■ Stop";
+  tripDot.classList.add("active");
+  tripInterval = setInterval(() => {
+    tripSeconds += 1;
+    const speed = demoMode ? 22 + Math.sin(tripSeconds / 2) * 8 : 0;
+    tripKm += speed / 3600;
+    updateGauge(speed);
+    document.getElementById("dash-current").textContent = demoMode ? (8 + Math.random() * 6).toFixed(1) : "0";
+    document.getElementById("dash-trip-km").textContent = tripKm.toFixed(2);
+    document.getElementById("dash-trip-time").textContent = `${tripSeconds}s`;
+  }, 1000);
+});
+
+document.getElementById("open-settings-btn").addEventListener("click", () => {
+  appEl.classList.add("hidden");
+  settingsScreen.classList.remove("hidden");
+});
+
+document.getElementById("settings-back-btn").addEventListener("click", () => {
+  settingsScreen.classList.add("hidden");
+  appEl.classList.remove("hidden");
+});
+
+document.getElementById("set-shfw-colors").addEventListener("change", (e) => {
+  document.body.classList.toggle("shfw-red", e.target.checked);
+});
+
+document.getElementById("set-ignore-restricted").addEventListener("change", (e) => {
+  if (e.target.checked) {
+    foreignOverrideCheckbox.checked = true;
+  }
+  updateFlashButtonState();
+});
+
+document.getElementById("set-load-zip-btn").addEventListener("click", () => {
+  settingsScreen.classList.add("hidden");
+  appEl.classList.remove("hidden");
+  document.querySelector('.tab-btn[data-tab="flash"]').click();
+  fwFileInput.click();
+});
+
+document.getElementById("set-clear-consent-btn").addEventListener("click", () => {
+  clearConsent("nb_disclaimer_ok");
+  alert("Haftungs-Zustimmung zurückgesetzt. Sie erscheint beim nächsten Start erneut.");
 });
