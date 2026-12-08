@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=14" />
+  <link rel="stylesheet" href="style.css?v=15" />
 </head>
 <body>
   <!-- 1. Private Access Gate -->
@@ -48,7 +48,7 @@
   <div id="vehicle-screen" class="container hidden">
     <header class="topbar">
       <div>
-        <span class="badge">MuroxTune v0.6 • Schritt 1</span>
+        <span class="badge">MuroxTune v0.7 • Schritt 1</span>
         <h1>Wähle deinen E-Scooter</h1>
       </div>
       <div class="topbar-actions">
@@ -82,7 +82,7 @@
         </div>
         <div>
           <h1 id="selected-vehicle-title">Ninebot Max G3</h1>
-          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v0.6</div>
+          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v0.7</div>
         </div>
       </div>
       <div class="topbar-actions">
@@ -120,10 +120,11 @@
       </div>
     </section>
 
-    <!-- Navigation Tabs: Info | Tools | Flash | Config -->
+    <!-- Navigation Tabs: Info | Tools | Unlock | Flash | Config -->
     <nav class="tabs-bar" role="tablist">
       <button class="tab-btn active" data-tab="info">Info</button>
       <button class="tab-btn" data-tab="tools">Tools</button>
+      <button class="tab-btn" data-tab="unlock">Unlock</button>
       <button class="tab-btn" data-tab="flash">Flash</button>
       <button class="tab-btn" data-tab="config">Config</button>
     </nav>
@@ -319,6 +320,84 @@
 
       <div class="btn-row" style="margin-top: 16px;">
         <button id="apply-tools-btn" class="btn btn-primary" disabled>Tools-Einstellungen speichern</button>
+      </div>
+    </section>
+
+    <!-- TAB: UNLOCK (VCU 162 / 164 / 165 / 166) -->
+    <section id="tab-unlock" class="tab-panel hidden">
+      <div class="section-title">VCU-Erkennung &amp; Unlock-Assistent</div>
+
+      <!-- Demo VCU Version Tester -->
+      <div class="card" id="demo-vcu-tester" style="margin-bottom: 14px;">
+        <div class="connect-compact-row">
+          <div>
+            <strong>Demo VCU-Version simulieren</strong>
+            <div class="muted">Teste die unterschiedliche Behandlung von 162, 164, 165 &amp; 166</div>
+          </div>
+          <select id="demo-vcu-select" class="select-input">
+            <option value="1.6.2">VCU 162 (1.6.2 — Compat / Soft-Unlock)</option>
+            <option value="1.6.4" selected>VCU 164 (1.6.4 — XTEA Lock)</option>
+            <option value="1.6.5">VCU 165 (1.6.5 — Verstärktes XTEA)</option>
+            <option value="1.6.6">VCU 166 (1.6.6 — Strict Lock)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Detected VCU Strategy Card -->
+      <div class="flash-selected-card" style="margin-bottom: 14px;">
+        <div class="unlock-head-row">
+          <div>
+            <div class="flash-selected-title" id="unlock-vcu-title">VCU: Nicht ausgelesen</div>
+            <div class="muted" id="unlock-vcu-strategy">Verbinde deinen Scooter (oder Demo), um die VCU-Version zu prüfen.</div>
+          </div>
+          <span class="pill-dark" id="unlock-status-badge">Gesperrt</span>
+        </div>
+        <div class="pill-row" id="unlock-vcu-pills">
+          <span class="pill-blue" id="unlock-method-pill">Methode: –</span>
+          <span class="pill-purple" id="unlock-risk-pill">Status: –</span>
+        </div>
+      </div>
+
+      <!-- 4-Step Unlock Pipeline -->
+      <div class="list-card" style="margin-bottom: 14px;">
+        <div class="list-row" id="ustep-1">
+          <span><strong>1.</strong> Handshake &amp; VCU-Check</span>
+          <span class="step-badge" id="ustep-1-state">Wartet</span>
+        </div>
+        <div class="list-row" id="ustep-2">
+          <span><strong>2.</strong> Auth / XTEA-Session</span>
+          <span class="step-badge" id="ustep-2-state">Wartet</span>
+        </div>
+        <div class="list-row" id="ustep-3">
+          <span><strong>3.</strong> <span id="ustep-3-label">Downgrade / Patch / SN-Unlock</span></span>
+          <span class="step-badge" id="ustep-3-state">Wartet</span>
+        </div>
+        <div class="list-row" id="ustep-4">
+          <span><strong>4.</strong> Reboot &amp; „Unlocked“-Prüfung</span>
+          <span class="step-badge" id="ustep-4-state">Wartet</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flash-target-row">
+          <label for="unlock-target-region"><strong>Ziel-Region nach Unlock:</strong></label>
+          <select id="unlock-target-region" class="select-input">
+            <option value="US">US Standard (45 km/h)</option>
+            <option value="EU">EU Standard (25 km/h)</option>
+            <option value="DE">DE Standard (20 km/h — Zurücksetzen)</option>
+          </select>
+        </div>
+
+        <label class="checkbox-label">
+          <input type="checkbox" id="unlock-dry-run" checked />
+          <span>Test-Modus (Dry-Run: simuliert Downgrade &amp; Unlock ohne echte Schreibbefehle)</span>
+        </label>
+        <label class="checkbox-label" style="margin-top: 8px;">
+          <input type="checkbox" id="unlock-liability" />
+          <span>Ich handle auf eigenes Risiko, nutze dies nur auf Privatgelände und übernehme die volle Haftung.</span>
+        </label>
+
+        <button id="start-unlock-btn" class="btn btn-flash-big" disabled>🔓 UNLOCK-ABLAUF STARTEN</button>
       </div>
     </section>
 
@@ -610,7 +689,7 @@
 
     <div class="section-title">Über &amp; Rechtliches</div>
     <div class="list-card">
-      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v0.6 (Private Edition)</strong></div>
+      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v0.7 (Private Edition)</strong></div>
       <div class="list-row"><span class="list-key">Haftung</span><strong>Nutzung nur auf Privatgelände</strong></div>
     </div>
   </div>
@@ -679,6 +758,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

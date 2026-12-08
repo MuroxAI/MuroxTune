@@ -1272,6 +1272,38 @@ body.shfw-red {
   transition: width 1s linear;
 }
 
+/* Unlock Tab */
+.unlock-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.step-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #1b2230;
+  color: var(--muted);
+}
+
+.step-badge.running {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+.step-badge.done {
+  background: rgba(34, 197, 94, 0.2);
+  color: var(--success);
+}
+
+.step-badge.warn {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
 .info-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

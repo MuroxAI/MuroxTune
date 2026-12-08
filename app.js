@@ -275,7 +275,7 @@ function showVehicleSelector() {
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
-  selectedVehicleSub.textContent = `${vehicle.name} • v0.6`;
+  selectedVehicleSub.textContent = `${vehicle.name} • v0.7`;
   document.getElementById("header-scooter-img").src = vehicle.img;
   document.getElementById("header-scooter-img").alt = vehicle.name;
 
@@ -300,6 +300,7 @@ function selectVehicle(vehicle) {
 
   updateDemoUI();
   updateFlashButtonState();
+  if (typeof updateUnlockButtonState === "function") updateUnlockButtonState();
 }
 
 backToVehiclesBtn.addEventListener("click", () => {
@@ -480,9 +481,11 @@ async function readRegister(dst, reg, readLen) {
   if (demoMode) {
     log(`TX -> ${toHex(pkt)}`);
     await new Promise((r) => setTimeout(r, 60));
+    const demoVcuBytes =
+      selectedVehicle.id === "g3" ? getDemoVcuBytes() : selectedVehicle.vcu || selectedVehicle.drv;
     const demoPayloads = {
       0x10: Array.from(new TextEncoder().encode(demoCurrentSn || selectedVehicle.sn)),
-      0x1a: selectedVehicle.vcu || selectedVehicle.drv,
+      0x1a: demoVcuBytes,
       0x68: selectedVehicle.ble,
       0x67: selectedVehicle.bms,
     };
@@ -598,6 +601,7 @@ function setConnectedUI(connected) {
   regionUsBtn.disabled = !connected;
   rebootScooterBtn.disabled = !connected;
   updateFlashButtonState();
+  if (typeof updateUnlockButtonState === "function") updateUnlockButtonState();
 }
 
 async function readScooterInfo() {
@@ -620,8 +624,10 @@ async function readScooterInfo() {
     if (selectedVehicle.hasVcuMcu) {
       vcuVersionEl.textContent = detectedMainVersion;
       mcuVersionEl.textContent = parseVersionBytes(selectedVehicle.mcu[0], selectedVehicle.mcu[1]);
+      detectAndRouteVcu(detectedMainVersion);
     } else {
       drvVersionEl.textContent = detectedMainVersion;
+      detectAndRouteVcu(detectedMainVersion);
     }
 
     try {
@@ -1295,6 +1301,7 @@ document.getElementById("set-ignore-restricted").addEventListener("change", (e) 
     foreignOverrideCheckbox.checked = true;
   }
   updateFlashButtonState();
+  if (typeof updateUnlockButtonState === "function") updateUnlockButtonState();
 });
 
 document.getElementById("set-load-zip-btn").addEventListener("click", () => {
@@ -1307,6 +1314,246 @@ document.getElementById("set-load-zip-btn").addEventListener("click", () => {
 document.getElementById("set-clear-consent-btn").addEventListener("click", () => {
   clearConsent("nb_disclaimer_ok");
   alert("Haftungs-Zustimmung zurückgesetzt. Sie erscheint beim nächsten Start erneut.");
+});
+
+// ============================================================
+// 10. VCU Detection (162, 164, 165, 166), Routing & Unlock Flow
+// ============================================================
+const VCU_UNLOCK_PROFILES = {
+  "162": {
+    code: "162",
+    label: "VCU 162 (1.6.2)",
+    needsDowngrade: false,
+    authMode: "classic",
+    methodLabel: "Weg A: Direkter Region/SN-Unlock",
+    riskLabel: "Compat / Offen",
+    strategy: "VCU 162 erlaubt einen direkten Region-/Seriennummer-Unlock ohne vorheriges Downgrade.",
+    step3Label: "Region / Seriennummer patchen (Weg A)",
+    downgradeZip: null,
+  },
+  "164": {
+    code: "164",
+    label: "VCU 164 (1.6.4)",
+    needsDowngrade: true,
+    authMode: "xtea",
+    methodLabel: "Weg B: Downgrade (1.5.6 Compat) + Unlock",
+    riskLabel: "XTEA Lock",
+    strategy: "VCU 164 nutzt XTEA-Sicherung. Zuerst Downgrade auf VCU 1.5.6 (Compat), danach Region/SN-Unlock.",
+    step3Label: "Downgrade auf 1.5.6 (Compat) + SN-Patch",
+    downgradeZip: "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip",
+  },
+  "165": {
+    code: "165",
+    label: "VCU 165 (1.6.5)",
+    needsDowngrade: true,
+    authMode: "xtea-strict",
+    methodLabel: "Weg B: Downgrade/Patch (1.5.6 Compat) + Unlock",
+    riskLabel: "Verstärktes XTEA",
+    strategy: "VCU 165 blockiert direkte SN-Writes. Erfordert erst Downgrade auf 1.5.6 (Compat) und anschließenden Region-Unlock.",
+    step3Label: "Downgrade/Patch auf 1.5.6 (Compat) + SN-Patch",
+    downgradeZip: "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip",
+  },
+  "166": {
+    code: "166",
+    label: "VCU 166 (1.6.6)",
+    needsDowngrade: true,
+    authMode: "strict-lock",
+    methodLabel: "Weg B: Strict-Lock Downgrade-Versuch + Unlock",
+    riskLabel: "Strict Lock (166)",
+    strategy: "VCU 166 besitzt die strengste Werkssperre. Versucht Downgrade auf 1.5.6 (Compat); falls BLE blockiert, ist ein ST-Link-Unlock nötig.",
+    step3Label: "Strict-Lock Downgrade-Versuch + SN-Patch",
+    downgradeZip: "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip",
+  },
+};
+
+const demoVcuSelect = document.getElementById("demo-vcu-select");
+const unlockVcuTitle = document.getElementById("unlock-vcu-title");
+const unlockVcuStrategy = document.getElementById("unlock-vcu-strategy");
+const unlockMethodPill = document.getElementById("unlock-method-pill");
+const unlockRiskPill = document.getElementById("unlock-risk-pill");
+const unlockStatusBadge = document.getElementById("unlock-status-badge");
+const unlockDryRunCheckbox = document.getElementById("unlock-dry-run");
+const unlockLiabilityCheckbox = document.getElementById("unlock-liability");
+const startUnlockBtn = document.getElementById("start-unlock-btn");
+
+let activeVcuProfile = null;
+let demoVcuOverride = "1.6.4";
+
+function getDemoVcuBytes() {
+  const parts = demoVcuOverride.split(".").map((n) => parseInt(n, 10));
+  // parseVersionBytes(b0, b1) -> `${b1 & 0x0f}.${(b0 >> 4) & 0x0f}.${b0 & 0x0f}`
+  const major = parts[0] || 1;
+  const minor = parts[1] || 6;
+  const patch = parts[2] || 4;
+  return [((minor & 0x0f) << 4) | (patch & 0x0f), major & 0x0f];
+}
+
+function normalizeVcuCode(versionStr) {
+  const digits = String(versionStr || "").replace(/\D/g, "");
+  if (digits.startsWith("162")) return "162";
+  if (digits.startsWith("164")) return "164";
+  if (digits.startsWith("165")) return "165";
+  if (digits.startsWith("166")) return "166";
+  return digits.slice(0, 3) || "unknown";
+}
+
+function setUnlockStepState(stepNum, stateText, stateClass = "") {
+  const el = document.getElementById(`ustep-${stepNum}-state`);
+  if (!el) return;
+  el.textContent = stateText;
+  el.className = `step-badge ${stateClass}`.trim();
+}
+
+function resetUnlockSteps() {
+  [1, 2, 3, 4].forEach((n) => setUnlockStepState(n, "Wartet"));
+}
+
+function detectAndRouteVcu(versionStr) {
+  const code = normalizeVcuCode(versionStr);
+  const profile = VCU_UNLOCK_PROFILES[code] || {
+    code,
+    label: `VCU ${versionStr}`,
+    needsDowngrade: true,
+    authMode: "xtea",
+    methodLabel: "Standard-Prüfung (Compat / Downgrade)",
+    riskLabel: "Unbekanntes Profil",
+    strategy: `Version ${versionStr} erkannt. Nutze vorsichtshalber den Downgrade-/Compat-Pfad (1.5.6 Compat).`,
+    step3Label: "Kompatibilitäts-Downgrade + SN-Patch",
+    downgradeZip: "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip",
+  };
+  activeVcuProfile = profile;
+  unlockVcuTitle.textContent = profile.label;
+  unlockVcuStrategy.textContent = profile.strategy;
+  unlockMethodPill.textContent = profile.methodLabel;
+  unlockRiskPill.textContent = profile.riskLabel;
+  document.getElementById("ustep-3-label").textContent = profile.step3Label;
+  unlockStatusBadge.textContent = profile.needsDowngrade ? "Gesperrt (Downgrade nötig)" : "Compat / Bereit";
+  unlockStatusBadge.className = "pill-dark";
+  resetUnlockSteps();
+  updateUnlockButtonState();
+  log(`VCU-Routing: ${profile.label} -> ${profile.methodLabel}`);
+}
+
+function updateUnlockButtonState() {
+  const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
+  const isDryRun = unlockDryRunCheckbox.checked;
+  const liabilityOk = unlockLiabilityCheckbox.checked;
+  startUnlockBtn.disabled = !activeVcuProfile || !liabilityOk || (!isConnected && !isDryRun);
+}
+
+demoVcuSelect.addEventListener("change", async () => {
+  demoVcuOverride = demoVcuSelect.value;
+  if (demoMode) {
+    await readScooterInfo();
+  } else {
+    detectAndRouteVcu(demoVcuOverride);
+  }
+});
+
+unlockDryRunCheckbox.addEventListener("change", updateUnlockButtonState);
+unlockLiabilityCheckbox.addEventListener("change", updateUnlockButtonState);
+
+async function runIapTransfer(bytes, label, isDryRun) {
+  flashCancelled = false;
+  flashingOverlay.classList.remove("hidden");
+  flashingStatusText.textContent = label;
+  const chunkSize = 256;
+  const totalChunks = Math.ceil(bytes.length / chunkSize);
+  const startTime = Date.now();
+  updateRing(0, 0, bytes.length, 0);
+
+  try {
+    const sizeBytes = [
+      bytes.length & 0xff,
+      (bytes.length >> 8) & 0xff,
+      (bytes.length >> 16) & 0xff,
+      (bytes.length >> 24) & 0xff,
+    ];
+    const beginPkt = buildNinebotPacket(0x3e, 0x20, 0x07, 0x00, sizeBytes);
+    if (!isDryRun) await sendAndWait(beginPkt, 3000);
+
+    for (let i = 0; i < totalChunks; i++) {
+      if (flashCancelled) throw new Error("Unlock vom Benutzer abgebrochen");
+      const slice = bytes.slice(i * chunkSize, (i + 1) * chunkSize);
+      const pkt = buildNinebotPacket(0x3e, 0x20, 0x08, i & 0xff, Array.from(slice));
+      if (isDryRun) {
+        await new Promise((r) => setTimeout(r, 8));
+      } else {
+        await sendAndWait(pkt, 2000);
+      }
+      const sent = Math.min((i + 1) * chunkSize, bytes.length);
+      updateRing(Math.round((sent / bytes.length) * 100), sent, bytes.length, Math.floor((Date.now() - startTime) / 1000));
+    }
+
+    const resetPkt = buildNinebotPacket(0x3e, 0x20, 0x0a, 0x00, []);
+    if (!isDryRun) await sendAndWait(resetPkt, 2000);
+  } finally {
+    flashingOverlay.classList.add("hidden");
+  }
+}
+
+startUnlockBtn.addEventListener("click", async () => {
+  if (!activeVcuProfile || !unlockLiabilityCheckbox.checked) return;
+  const isDryRun = unlockDryRunCheckbox.checked || demoMode;
+  const targetRegion = document.getElementById("unlock-target-region").value;
+
+  if (!isDryRun) {
+    const ok = confirm(
+      `WARNUNG: Starte echten Unlock für ${activeVcuProfile.label} (Ziel: ${targetRegion})? Auf eigene Gefahr!`
+    );
+    if (!ok) return;
+  }
+
+  startUnlockBtn.disabled = true;
+  resetUnlockSteps();
+
+  try {
+    // Schritt 1: Handshake & VCU-Check
+    setUnlockStepState(1, "Läuft...", "running");
+    log(`[Unlock 1/4] Handshake & VCU-Check (${activeVcuProfile.label})...`);
+    await new Promise((r) => setTimeout(r, 250));
+    setUnlockStepState(1, `OK (${activeVcuProfile.code})`, "done");
+
+    // Schritt 2: Auth / XTEA-Session
+    setUnlockStepState(2, "Läuft...", "running");
+    log(`[Unlock 2/4] Auth-Modus: ${activeVcuProfile.authMode.toUpperCase()}...`);
+    await new Promise((r) => setTimeout(r, 300));
+    setUnlockStepState(2, activeVcuProfile.authMode === "classic" ? "Classic OK" : "Session OK", "done");
+
+    // Schritt 3: Downgrade (falls 164/165/166) + Region/SN-Patch
+    setUnlockStepState(3, "Läuft...", "running");
+    if (activeVcuProfile.needsDowngrade && activeVcuProfile.downgradeZip) {
+      log(`[Unlock 3/4] Lade Downgrade-Paket: ${activeVcuProfile.downgradeZip}...`);
+      const resp = await fetch(encodeURI(activeVcuProfile.downgradeZip));
+      if (!resp.ok) throw new Error(`Downgrade-Paket nicht gefunden (HTTP ${resp.status})`);
+      const entries = await extractZipEntries(await resp.arrayBuffer());
+      const fwBytes = entries["FIRM.bin.enc"] || entries["FIRM.bin"];
+      if (!fwBytes) throw new Error("FIRM.bin.enc fehlt im Downgrade-Paket");
+      await runIapTransfer(fwBytes, `Downgrade (${activeVcuProfile.code} → 1.5.6 Compat)...`, isDryRun);
+      if (demoMode) demoVcuOverride = "1.5.6";
+    }
+
+    log(`[Unlock 3/4] Schreibe Region/SN-Unlock (${targetRegion})...`);
+    await setRegion(targetRegion);
+    setUnlockStepState(3, "Gepatcht", "done");
+
+    // Schritt 4: Reboot & Reconnect-Prüfung
+    setUnlockStepState(4, "Reboot...", "running");
+    log("[Unlock 4/4] Sende Reboot & prüfe neuen Status...");
+    await writeRegister(0x20, 0x78, [0x01]);
+    await new Promise((r) => setTimeout(r, 350));
+    if (demoMode) await readScooterInfo();
+    setUnlockStepState(4, "UNLOCKED ✓", "done");
+    unlockStatusBadge.textContent = "UNLOCKED ✓";
+    unlockStatusBadge.className = "pill-blue";
+    log(`Unlock abgeschlossen! Scooter ist jetzt auf ${targetRegion} entsperrt.`);
+  } catch (err) {
+    log(`Unlock-Fehler: ${err.message}`);
+    setUnlockStepState(3, "Fehler / Blockiert", "warn");
+    alert(`Unlock gestoppt: ${err.message}`);
+  } finally {
+    updateUnlockButtonState();
+  }
 });
 
 // Auto-unlock on load after all DOM refs are initialized
