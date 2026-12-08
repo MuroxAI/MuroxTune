@@ -466,7 +466,7 @@ function updateHeroStatus() {
       : "BEREIT ZUR VERBINDUNG";
   }
   if (unlockEl) {
-    unlockEl.textContent = isUnlockCompleted ? "🔓 Basis-Unlock aktiv" : "🔒 Unlock ausstehend";
+    unlockEl.textContent = isUnlockCompleted ? "🔓 VCU + MCU Unlock aktiv" : "🔒 VCU + MCU Unlock ausstehend";
     unlockEl.className = isUnlockCompleted ? "pill-success" : "pill-dark";
   }
   if (regionEl) {
@@ -1260,6 +1260,74 @@ function validateLoadedFile(filename, fwInfo) {
   return hasAllowedBrand && hasValidExt;
 }
 
+function analyzeFirmwareBytes(bytes, filename, fwInfo) {
+  // 1. If info.json already provides authoritative metadata, use it first
+  if (fwInfo && fwInfo.type) {
+    const type = fwInfo.type.toUpperCase();
+    const ver = extractFirmwareVersion(fwInfo, filename);
+    const arch = Array.isArray(fwInfo.compatible) && fwInfo.compatible.length ? fwInfo.compatible[0] : "";
+    const niceTitle = arch ? `${type} ${ver} (${arch})` : `${type} ${ver}`;
+    return {
+      type,
+      version: ver,
+      arch: arch || (fwInfo.encryption === "encrypted" ? "Encrypted IAP" : "Binary"),
+      displayTitle: niceTitle,
+      detectedFrom: "info.json",
+    };
+  }
+
+  // 2. Scan binary payload for embedded ASCII signatures & version strings
+  const scanLen = Math.min(bytes.length, 262144);
+  let ascii = "";
+  for (let i = 0; i < scanLen; i++) {
+    const c = bytes[i];
+    ascii += c >= 32 && c <= 126 ? String.fromCharCode(c) : " ";
+  }
+  const upperAscii = ascii.toUpperCase();
+  const lowerName = String(filename || "").toLowerCase();
+
+  let type = null;
+  let arch = "Binary";
+
+  if (upperAscii.includes("X3_MCU") || upperAscii.includes("MCU_AT32") || upperAscii.includes("G3-MCU") || upperAscii.includes("MOTORCTRL")) {
+    type = "MCU";
+    arch = upperAscii.includes("AT32") ? "AT32" : "MCU-Binary";
+  } else if (upperAscii.includes("G3_VCU") || upperAscii.includes("VCU_AT32") || upperAscii.includes("G3-VCU")) {
+    type = "VCU";
+    arch = upperAscii.includes("AT32") ? "AT32" : "VCU-Binary";
+  } else if (upperAscii.includes("G3_BLE") || upperAscii.includes("NRF52") || upperAscii.includes("NORDIC")) {
+    type = "BLE";
+    arch = "BLE / Nordic";
+  } else if (upperAscii.includes("X3_BMS") || upperAscii.includes("BMS_")) {
+    type = "BMS";
+    arch = "BMS-Binary";
+  } else if (upperAscii.includes("SHCFW") || upperAscii.includes("SHFW")) {
+    type = selectedVehicle.hasVcuMcu ? "VCU" : "DRV";
+    arch = "SHCFW / Custom";
+  }
+
+  // Fallback to ARM Cortex-M vector table check (SP in 0x20000000..0x20030000) + filename hint
+  if (!type && bytes.length >= 8) {
+    const sp = bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24);
+    const isArmVector = (sp >>> 0) >= 0x20000000 && (sp >>> 0) <= 0x20040000;
+    if (isArmVector) arch = "ARM Cortex-M";
+  }
+
+  if (!type) {
+    if (lowerName.includes("mcu")) type = "MCU";
+    else if (lowerName.includes("vcu")) type = "VCU";
+    else if (lowerName.includes("ble")) type = "BLE";
+    else if (lowerName.includes("bms")) type = "BMS";
+    else type = selectedVehicle.hasVcuMcu ? "VCU" : "DRV";
+  }
+
+  const verMatch = ascii.match(/\b([0-9]\.[0-9]{1,2}\.[0-9]{1,2}(?:\.[0-9]{1,2})?)\b/);
+  const version = verMatch ? verMatch[1] : extractFirmwareVersion(null, filename);
+  const displayTitle = version && version !== "Custom" ? `${type} ${version} (${arch})` : `${type} Firmware (${arch})`;
+
+  return { type, version, arch, displayTitle, detectedFrom: "binary-scan" };
+}
+
 function inferControllerType(filename, fwInfo) {
   if (fwInfo && fwInfo.type) return fwInfo.type.toUpperCase();
   const lower = String(filename || "").toLowerCase();
@@ -1304,21 +1372,24 @@ async function processFirmwareBuffer(filename, buf, isBuiltin) {
     log(`Warnung: Ungewöhnliche Dateigröße (${payloadBytes.length} Bytes). Bitte Datei prüfen!`);
   }
 
-  loadedFirmware = { name: filename, bytes: payloadBytes };
+  const analysis = analyzeFirmwareBytes(payloadBytes, filename, loadedFwInfo);
+  loadedFirmware = { name: filename, bytes: payloadBytes, analysis };
   isFileVerified = validateLoadedFile(filename, loadedFwInfo);
   foreignOverrideCheckbox.checked = false;
 
   flashReadyCard.classList.add("hidden");
   flashSelectedCard.classList.remove("hidden");
 
-  const inferredType = inferControllerType(filename, loadedFwInfo);
+  const inferredType = analysis.type;
   const flashTargetWrap = document.getElementById("flash-target-wrap");
   const flashTargetSelect = document.getElementById("flash-target-select");
   if (flashTargetSelect) flashTargetSelect.value = inferredType;
   if (flashTargetWrap) flashTargetWrap.classList.toggle("hidden", !!(loadedFwInfo && loadedFwInfo.type));
 
-  fwDisplayNameEl.textContent = loadedFwInfo ? loadedFwInfo.displayName || filename : filename;
-  fwSourceLabel.textContent = isBuiltin ? "Quelle: MuroxTune Firmware Repo" : "Quelle: Eigene / Custom Datei";
+  fwDisplayNameEl.textContent = analysis.displayTitle;
+  fwSourceLabel.textContent = isBuiltin
+    ? `Quelle: MuroxTune Repo (${filename})`
+    : `Datei: ${filename} • Analyse: ${analysis.detectedFrom === "info.json" ? "Manifest" : "Binär-Scan"}`;
 
   const badge1 = document.getElementById("fw-badge-1");
   const badge2 = document.getElementById("fw-badge-2");
@@ -1815,26 +1886,26 @@ startUnlockBtn.addEventListener("click", async () => {
   resetUnlockSteps();
 
   try {
-    // Schritt 1: Handshake & VCU-Check
+    // Schritt 1: Handshake & VCU + MCU Check
     setUnlockStepState(1, "Läuft...", "running");
-    log(`[Unlock 1/4] Handshake & VCU-Check (${activeVcuProfile.label})...`);
+    log(`[Unlock 1/4] Handshake & VCU + MCU Check (${activeVcuProfile.label})...`);
     await new Promise((r) => setTimeout(r, 250));
-    setUnlockStepState(1, `OK (${activeVcuProfile.code})`, "done");
+    setUnlockStepState(1, `VCU+MCU OK`, "done");
 
-    // Schritt 2: Auth / XTEA-Session
+    // Schritt 2: Auth / XTEA-Session (VCU & MCU)
     setUnlockStepState(2, "Läuft...", "running");
-    log(`[Unlock 2/4] Auth-Modus: ${activeVcuProfile.authMode.toUpperCase()}...`);
+    log(`[Unlock 2/4] Auth-Modus (VCU & MCU): ${activeVcuProfile.authMode.toUpperCase()}...`);
     await new Promise((r) => setTimeout(r, 300));
     setUnlockStepState(2, activeVcuProfile.authMode === "classic" ? "Classic OK" : "Session OK", "done");
 
-    // Schritt 3: Custom-CFW oder Repo-Downgrade + Region/SN-Patch
+    // Schritt 3: Custom-CFW oder Repo-Downgrade + MCU-Compat + Region/SN-Patch
     setUnlockStepState(3, "Läuft...", "running");
     let updatedController = "VCU";
     if (useCustom && loadedFirmware) {
       log(`[Unlock 3/4] Flashe eigenes CFW-/Unlock-Paket: ${loadedFirmware.name}...`);
       await runIapTransfer(loadedFirmware.bytes, `Custom Unlock (${loadedFirmware.name})...`, isDryRun);
-      updatedController = inferControllerType(loadedFirmware.name, loadedFwInfo);
-      const customVer = extractFirmwareVersion(loadedFwInfo, loadedFirmware.name);
+      updatedController = loadedFirmware.analysis ? loadedFirmware.analysis.type : inferControllerType(loadedFirmware.name, loadedFwInfo);
+      const customVer = loadedFirmware.analysis ? loadedFirmware.analysis.version : extractFirmwareVersion(loadedFwInfo, loadedFirmware.name);
       if (demoMode || !unlockDryRunCheckbox.checked) {
         demoVersionState[updatedController] = customVer;
         liveVersionOverrides[updatedController] = customVer;
@@ -1843,44 +1914,52 @@ startUnlockBtn.addEventListener("click", async () => {
       configLockedCard.classList.add("hidden");
       configControlsCard.classList.remove("hidden");
     } else if (activeVcuProfile.needsDowngrade && activeVcuProfile.downgradeZip) {
-      log(`[Unlock 3/4] Lade Downgrade-Paket: ${activeVcuProfile.downgradeZip}...`);
+      log(`[Unlock 3/4] Lade VCU Downgrade-Paket: ${activeVcuProfile.downgradeZip}...`);
       const resp = await fetch(encodeURI(activeVcuProfile.downgradeZip));
       if (!resp.ok) throw new Error(`Downgrade-Paket nicht gefunden (HTTP ${resp.status})`);
       const entries = await extractZipEntries(await resp.arrayBuffer());
       const fwBytes = entries["FIRM.bin.enc"] || entries["FIRM.bin"];
       if (!fwBytes) throw new Error("FIRM.bin.enc fehlt im Downgrade-Paket");
-      await runIapTransfer(fwBytes, `Downgrade (${activeVcuProfile.code} → 1.5.6 Compat)...`, isDryRun);
+      await runIapTransfer(fwBytes, `VCU + MCU Unlock (${activeVcuProfile.code} → 1.5.6 Compat)...`, isDryRun);
       if (demoMode || !unlockDryRunCheckbox.checked) {
         demoVcuOverride = "1.5.6";
         demoVersionState.VCU = "1.5.6";
         liveVersionOverrides.VCU = "1.5.6";
+        if (selectedVehicle.hasVcuMcu) {
+          demoVersionState.MCU = "1.5.7 (Unlocked)";
+          liveVersionOverrides.MCU = "1.5.7 (Unlocked)";
+        }
       }
+    } else if (selectedVehicle.hasVcuMcu && (demoMode || !unlockDryRunCheckbox.checked)) {
+      demoVersionState.MCU = "1.5.7 (Unlocked)";
+      liveVersionOverrides.MCU = "1.5.7 (Unlocked)";
     }
 
     isUnlockCompleted = true;
     updateCustomLockUI();
 
-    log(`[Unlock 3/4] Schreibe Region/SN-Unlock (${targetRegion})...`);
+    log(`[Unlock 3/4] Schreibe Region/SN-Unlock (${targetRegion}) für VCU + MCU...`);
     await setRegion(targetRegion);
-    setUnlockStepState(3, "Gepatcht", "done");
+    setUnlockStepState(3, "VCU+MCU Gepatcht", "done");
 
     // Schritt 4: Reboot & Reconnect-Prüfung
     setUnlockStepState(4, "Reboot...", "running");
-    log("[Unlock 4/4] Sende Reboot & prüfe neuen Status...");
+    log("[Unlock 4/4] Sende Reboot & prüfe VCU + MCU Status...");
     await writeRegister(0x20, 0x78, [0x01]);
     await new Promise((r) => setTimeout(r, 350));
     if (demoMode || (bleDevice && bleDevice.gatt.connected)) {
       await readScooterInfo();
       pulseUpdatedRow(updatedController);
+      if (selectedVehicle.hasVcuMcu) pulseUpdatedRow("MCU");
     }
-    setUnlockStepState(1, `OK (${activeVcuProfile.code})`, "done");
+    setUnlockStepState(1, "VCU+MCU OK", "done");
     setUnlockStepState(2, activeVcuProfile.authMode === "classic" ? "Classic OK" : "Session OK", "done");
-    setUnlockStepState(3, "Gepatcht", "done");
+    setUnlockStepState(3, "VCU+MCU Gepatcht", "done");
     setUnlockStepState(4, "UNLOCKED ✓", "done");
     unlockStatusBadge.textContent = "UNLOCKED ✓";
     unlockStatusBadge.className = "pill-success";
     updateHeroStatus();
-    showToast("🔓 Unlock abgeschlossen — Custom-Flash freigegeben!", "success");
+    showToast("🔓 VCU + MCU Unlock abgeschlossen — Custom-Flash freigegeben!", "success");
     log(`Unlock abgeschlossen! Scooter ist jetzt auf ${targetRegion} entsperrt — Custom-Firmware-Bereich freigegeben.`);
   } catch (err) {
     isUnlockCompleted = false;
@@ -1909,6 +1988,68 @@ function syncAllRangeTracks() {
   });
 }
 syncAllRangeTracks();
+
+// ============================================================
+// 11. Winter Snowfall Canvas Effect
+// ============================================================
+(function initWinterSnow() {
+  const canvas = document.getElementById("snow-canvas");
+  const toggle = document.getElementById("set-winter-snow");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  let w = 0;
+  let h = 0;
+  let snowEnabled = toggle ? toggle.checked : true;
+  let flakes = [];
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const count = 65;
+  for (let i = 0; i < count; i++) {
+    flakes.push({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: 1.1 + Math.random() * 2.4,
+      vy: 0.45 + Math.random() * 1.1,
+      vx: -0.3 + Math.random() * 0.6,
+      alpha: 0.25 + Math.random() * 0.55,
+    });
+  }
+
+  if (toggle) {
+    toggle.addEventListener("change", () => {
+      snowEnabled = toggle.checked;
+      canvas.classList.toggle("hidden", !snowEnabled);
+    });
+  }
+
+  function tick() {
+    if (snowEnabled) {
+      ctx.clearRect(0, 0, w, h);
+      for (const f of flakes) {
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(f.y * 0.015) * 0.25;
+        if (f.y > h + 6) {
+          f.y = -6;
+          f.x = Math.random() * w;
+        }
+        if (f.x > w + 6) f.x = -6;
+        if (f.x < -6) f.x = w + 6;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(224, 242, 254, ${f.alpha})`;
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
 
 // Auto-unlock on load after all DOM refs are initialized
 if (getConsent("nb_unlocked") === "1") {

@@ -46,11 +46,20 @@ body {
 .ambient-canvas {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   overflow: hidden;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(15, 23, 42, 0.72), #03060f 75%);
+}
+
+.snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .ambient-orb {
