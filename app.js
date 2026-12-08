@@ -162,11 +162,6 @@ function startAfterAuth() {
   }
 }
 
-if (getConsent("nb_unlocked") === "1") {
-  authGate.classList.add("hidden");
-  startAfterAuth();
-}
-
 // ============================================================
 // 3. Vehicle Selector
 // ============================================================
@@ -1188,3 +1183,9 @@ document.getElementById("set-clear-consent-btn").addEventListener("click", () =>
   clearConsent("nb_disclaimer_ok");
   alert("Haftungs-Zustimmung zurückgesetzt. Sie erscheint beim nächsten Start erneut.");
 });
+
+// Auto-unlock on load after all DOM refs are initialized
+if (getConsent("nb_unlocked") === "1") {
+  authGate.classList.add("hidden");
+  startAfterAuth();
+}
