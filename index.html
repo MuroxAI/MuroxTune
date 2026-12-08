@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 <body>
   <!-- 1. Private Access Gate -->
@@ -48,7 +48,7 @@
   <div id="vehicle-screen" class="container hidden">
     <header class="topbar">
       <div>
-        <span class="badge">MuroxTune • Schritt 1</span>
+        <span class="badge">MuroxTune v0.5 • Schritt 1</span>
         <h1>Wähle deinen E-Scooter</h1>
       </div>
       <div class="topbar-actions">
@@ -82,7 +82,7 @@
         </div>
         <div>
           <h1 id="selected-vehicle-title">Ninebot Max G3</h1>
-          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3</div>
+          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v0.5</div>
         </div>
       </div>
       <div class="topbar-actions">
@@ -350,6 +350,9 @@
         <button type="button" id="select-file-btn" class="btn btn-secondary">📁 Eigene Datei (.zip/.bin)</button>
         <input type="file" id="fw-file" accept=".bin,.zip,.shfw" hidden />
       </div>
+      <p id="no-repo-hint" class="muted hidden" style="margin-top: 8px;">
+        Für dieses Modell sind aktuell keine Repo-Pakete hinterlegt — bitte eigene Datei laden.
+      </p>
 
       <!-- Brick Warning for unverified / foreign files -->
       <div id="foreign-file-warning" class="alert danger hidden">
@@ -607,7 +610,7 @@
 
     <div class="section-title">Über &amp; Rechtliches</div>
     <div class="list-card">
-      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v2.0 (Private Edition)</strong></div>
+      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v0.5 (Private Edition)</strong></div>
       <div class="list-row"><span class="list-key">Haftung</span><strong>Nutzung nur auf Privatgelände</strong></div>
     </div>
   </div>
@@ -644,6 +647,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

@@ -275,9 +275,22 @@ function showVehicleSelector() {
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
-  selectedVehicleSub.textContent = vehicle.name;
+  selectedVehicleSub.textContent = `${vehicle.name} • v0.5`;
   document.getElementById("header-scooter-img").src = vehicle.img;
   document.getElementById("header-scooter-img").alt = vehicle.name;
+
+  // Hide G3 firmware repo completely for non-G3 models
+  const isG3 = vehicle.id === "g3";
+  document.getElementById("open-repo-sheet-btn").classList.toggle("hidden", !isG3);
+  document.getElementById("no-repo-hint").classList.toggle("hidden", isG3);
+
+  // Reset loaded firmware when switching scooter model
+  loadedFirmware = null;
+  loadedFwInfo = null;
+  isFileVerified = false;
+  document.getElementById("flash-ready-card").classList.remove("hidden");
+  document.getElementById("flash-selected-card").classList.add("hidden");
+  document.getElementById("foreign-file-warning").classList.add("hidden");
   vehicleScreen.classList.add("hidden");
   appEl.classList.remove("hidden");
 
