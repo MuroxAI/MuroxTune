@@ -269,9 +269,12 @@ globalDemoToggle.addEventListener("change", () => {
 });
 
 function showVehicleSelector() {
+  vehicleSearch.value = "";
   vehicleScreen.classList.remove("hidden");
   appEl.classList.add("hidden");
-  renderVehicleList(vehicleSearch.value);
+  document.getElementById("dashboard-screen").classList.add("hidden");
+  document.getElementById("settings-screen").classList.add("hidden");
+  renderVehicleList("");
 }
 
 function selectVehicle(vehicle) {
@@ -641,10 +644,18 @@ async function readScooterInfo() {
 // ============================================================
 // 6. Tools Tab (Region Switch, Modes, Driving, Audio/Power)
 // ============================================================
+const toolSportSpeed = document.getElementById("tool-sport-speed");
+const toolDriveSpeed = document.getElementById("tool-drive-speed");
 const toolEcoSpeed = document.getElementById("tool-eco-speed");
 const toolVol = document.getElementById("tool-vol");
 const toolChargeLimit = document.getElementById("tool-charge-limit");
 
+toolSportSpeed.addEventListener("input", () => {
+  document.getElementById("tool-sport-val").textContent = toolSportSpeed.value;
+});
+toolDriveSpeed.addEventListener("input", () => {
+  document.getElementById("tool-drive-val").textContent = toolDriveSpeed.value;
+});
 toolEcoSpeed.addEventListener("input", () => {
   document.getElementById("tool-eco-val").textContent = toolEcoSpeed.value;
 });
@@ -725,14 +736,17 @@ rebootScooterBtn.addEventListener("click", async () => {
 });
 
 applyToolsBtn.addEventListener("click", async () => {
+  const sport = Number(toolSportSpeed.value);
+  const drive = Number(toolDriveSpeed.value);
   const eco = Number(toolEcoSpeed.value);
   const vol = Number(toolVol.value);
   const charge = Number(toolChargeLimit.value);
   const tcs = document.getElementById("tool-tcs").checked ? 1 : 0;
   const boost = document.getElementById("tool-boost").checked ? 1 : 0;
   try {
+    await writeRegister(0x20, 0x72, [sport, drive, eco]);
     await writeRegister(0x20, 0x73, [eco, vol, charge, tcs, boost]);
-    log(`Tools gespeichert: Eco=${eco}km/h, Lautstärke=${vol}%, Ladelimit=${charge}%, TCS=${tcs}, Boost=${boost}`);
+    log(`Tools gespeichert: Sport=${sport}km/h, Drive=${drive}km/h, Eco=${eco}km/h, Lautstärke=${vol}%, Ladelimit=${charge}%, TCS=${tcs}, Boost=${boost}`);
     alert("Tools-Einstellungen gespeichert!");
   } catch (err) {
     log(`Tools-Fehler: ${err.message}`);

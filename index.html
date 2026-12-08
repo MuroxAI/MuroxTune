@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
   <!-- 1. Private Access Gate -->
@@ -225,12 +225,28 @@
             <span class="slider"></span>
           </label>
         </div>
+        <div class="tool-card-slider">
+          <div class="tool-slider-head">
+            <span>Sport Max-Geschwindigkeit</span>
+            <strong class="accent-val"><span id="tool-sport-val">32</span> km/h</strong>
+          </div>
+          <input type="range" id="tool-sport-speed" min="20" max="45" value="32" />
+          <div class="slider-bounds"><span>20</span><span>45</span></div>
+        </div>
         <div class="tool-card-row">
           <span>Drive-Modus aktivieren</span>
           <label class="toggle-switch">
             <input type="checkbox" id="tool-drive-mode" checked />
             <span class="slider"></span>
           </label>
+        </div>
+        <div class="tool-card-slider">
+          <div class="tool-slider-head">
+            <span>Drive Max-Geschwindigkeit</span>
+            <strong class="accent-val"><span id="tool-drive-val">20</span> km/h</strong>
+          </div>
+          <input type="range" id="tool-drive-speed" min="15" max="30" value="20" />
+          <div class="slider-bounds"><span>15</span><span>30</span></div>
         </div>
         <div class="tool-card-slider">
           <div class="tool-slider-head">
@@ -628,6 +644,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
