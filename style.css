@@ -100,16 +100,17 @@ body.winter-snow .trip-bar::before,
 body.winter-snow .modal-card::before {
   content: "";
   position: absolute;
-  top: -6px;
-  left: 10px;
-  right: 10px;
-  height: 10px;
+  top: -1px;
+  left: 14px;
+  right: 14px;
+  height: 5px;
+  border-radius: 999px;
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
   background-repeat: repeat-x;
-  background-size: 160px 10px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 10' preserveAspectRatio='none'%3E%3Cpath d='M0,8 Q14,1 28,6 T56,5 T84,7 T112,4 T140,6 T160,8 L160,10 L0,10 Z' fill='%23e8f4ff' fill-opacity='0.92'/%3E%3C/svg%3E");
-  filter: drop-shadow(0 2px 4px rgba(148, 197, 255, 0.32));
+  background-size: 220px 5px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 5' preserveAspectRatio='none'%3E%3Cpath d='M0,2.5 Q28,0.8 55,2.2 T110,1.8 T165,2.4 T220,2 L220,0 L0,0 Z' fill='%23eef6ff' fill-opacity='0.92'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 1px 3px rgba(186, 230, 253, 0.35));
 }
 
 .ambient-orb {
