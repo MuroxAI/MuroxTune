@@ -62,7 +62,7 @@ body {
   pointer-events: none;
 }
 
-/* Snow caps resting on top of Liquid Glass cards (Winter mode) */
+/* Snow caps resting on top of ALL Liquid Glass surfaces (Winter mode) */
 body.winter-snow .card,
 body.winter-snow .list-card,
 body.winter-snow .hero-glass-card,
@@ -70,7 +70,15 @@ body.winter-snow .flash-status-card,
 body.winter-snow .flash-selected-card,
 body.winter-snow .vehicle-item,
 body.winter-snow .gauge-card,
-body.winter-snow .auth-card {
+body.winter-snow .auth-card,
+body.winter-snow .demo-toggle,
+body.winter-snow .demo-banner,
+body.winter-snow .tabs-bar,
+body.winter-snow .tool-card-row,
+body.winter-snow .tool-card-slider,
+body.winter-snow .tele-card,
+body.winter-snow .trip-bar,
+body.winter-snow .modal-card {
   position: relative;
 }
 
@@ -81,7 +89,15 @@ body.winter-snow .flash-status-card::before,
 body.winter-snow .flash-selected-card::before,
 body.winter-snow .vehicle-item::before,
 body.winter-snow .gauge-card::before,
-body.winter-snow .auth-card::before {
+body.winter-snow .auth-card::before,
+body.winter-snow .demo-toggle::before,
+body.winter-snow .demo-banner::before,
+body.winter-snow .tabs-bar::before,
+body.winter-snow .tool-card-row::before,
+body.winter-snow .tool-card-slider::before,
+body.winter-snow .tele-card::before,
+body.winter-snow .trip-bar::before,
+body.winter-snow .modal-card::before {
   content: "";
   position: absolute;
   top: -6px;
