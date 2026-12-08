@@ -269,7 +269,10 @@ const vehicleSearch = document.getElementById("vehicle-search");
 const vehicleList = document.getElementById("vehicle-list");
 const globalDemoToggle = document.getElementById("global-demo-toggle");
 const selectedVehicleTitle = document.getElementById("selected-vehicle-title");
+const selectedVehicleSub = document.getElementById("selected-vehicle-sub");
 const backToVehiclesBtn = document.getElementById("back-to-vehicles-btn");
+const demoBanner = document.getElementById("demo-banner");
+const exitDemoBtn = document.getElementById("exit-demo-btn");
 
 let selectedVehicle = VEHICLES[0];
 
@@ -309,7 +312,8 @@ function showVehicleSelector() {
 
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
-  selectedVehicleTitle.textContent = vehicle.name;
+  selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
+  selectedVehicleSub.textContent = vehicle.name;
   vehicleScreen.classList.add("hidden");
   appEl.classList.remove("hidden");
 
@@ -564,6 +568,8 @@ connectBtn.addEventListener("click", async () => {
 
 demoConnectBtn.addEventListener("click", async () => {
   demoMode = true;
+  demoBanner.classList.remove("hidden");
+  selectedVehicleTitle.textContent = `Demo ${selectedVehicle.name}`;
   demoCurrentSn = selectedVehicle.sn;
   demoCurrentRegion = selectedVehicle.region;
   devNameEl.textContent = `${selectedVehicle.name} (${selectedVehicle.bleName})`;
@@ -575,9 +581,19 @@ demoConnectBtn.addEventListener("click", async () => {
   await readScooterInfo();
 });
 
+exitDemoBtn.addEventListener("click", () => {
+  demoMode = false;
+  demoBanner.classList.add("hidden");
+  globalDemoToggle.checked = false;
+  selectedVehicleTitle.textContent = selectedVehicle.name;
+  updateDemoUI();
+  onDisconnected();
+});
+
 disconnectBtn.addEventListener("click", () => {
   if (demoMode) {
     demoMode = false;
+    demoBanner.classList.add("hidden");
     onDisconnected();
     return;
   }
@@ -735,9 +751,69 @@ const dropZone = document.getElementById("drop-zone");
 const fwFileInput = document.getElementById("fw-file");
 const selectFileBtn = document.getElementById("select-file-btn");
 const demoFwBtn = document.getElementById("demo-fw-btn");
-const builtinFwSelect = document.getElementById("builtin-fw-select");
-const loadBuiltinFwBtn = document.getElementById("load-builtin-fw-btn");
+const fwTypeGrid = document.getElementById("fw-type-grid");
+const fwVersionPicker = document.getElementById("fw-version-picker");
+const fwPickerTitle = document.getElementById("fw-picker-title");
+const fwVersionList = document.getElementById("fw-version-list");
+const backToFwTypesBtn = document.getElementById("back-to-fw-types-btn");
 const flashTargetSelect = document.getElementById("flash-target-select");
+
+const G3_FIRMWARE_CATALOG = {
+  BLE: [
+    { label: "BLE 0.3.12", path: "firmware/ble/stock g3-ble 0.3.12.zip" },
+    { label: "BLE 0.3.14", path: "firmware/ble/stock g3-ble 0.3.14.zip" },
+    { label: "BLE 0.4.0", path: "firmware/ble/stock g3-ble 0.4.0.zip" },
+    { label: "BLE 0.4.5 (Compat)", path: "firmware/ble/stock g3-ble 0.4.5.zip" },
+  ],
+  BMS: [
+    { label: "BMS 4.1.3.0", path: "firmware/bms/stock g3-bms 4.1.3.0.zip" },
+    { label: "BMS 4.1.4.8", path: "firmware/bms/stock g3-bms 4.1.4.8.zip" },
+    { label: "BMS 4.1.5.5", path: "firmware/bms/stock g3-bms 4.1.5.5.zip" },
+    { label: "BMS 4.1.6.5", path: "firmware/bms/stock g3-bms 4.1.6.5.zip" },
+  ],
+  MCU: [
+    { label: "MCU 1.3.15 (Compat)", path: "firmware/mcu/stock g3-mcu 1.3.15 (Compat).zip" },
+    { label: "MCU 1.4.8 (Compat)", path: "firmware/mcu/stock g3-mcu 1.4.8 (Compat).zip" },
+    { label: "MCU 1.4.12 (Compat)", path: "firmware/mcu/stock g3-mcu 1.4.12 (Compat).zip" },
+    { label: "MCU 1.5.0 (Compat)", path: "firmware/mcu/stock g3-mcu 1.5.0 (Compat).zip" },
+    { label: "MCU 1.5.7 (Compat)", path: "firmware/mcu/stock g3-mcu 1.5.7 (Compat).zip" },
+  ],
+  VCU: [
+    { label: "VCU 1.4.8 (Compat)", path: "firmware/vcu/stock g3-vcu 1.4.8 (Compat).zip" },
+    { label: "VCU 1.5.4 (Compat)", path: "firmware/vcu/stock g3-vcu 1.5.4 (Compat).zip" },
+    { label: "VCU 1.5.5 (Compat)", path: "firmware/vcu/stock g3-vcu 1.5.5 (Compat).zip" },
+    { label: "VCU 1.5.6 (Compat)", path: "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip" },
+    { label: "VCU 1.5.6 (100kmh)", path: "firmware/vcu/stock g3-vcu 1.5.6 (100kmh).zip" },
+    { label: "VCU 1.5.8 (Compat)", path: "firmware/vcu/stock g3-vcu 1.5.8 (Compat).zip" },
+    { label: "VCU 1.5.13 (Compat)", path: "firmware/vcu/stock g3-vcu 1.5.13 (Compat).zip" },
+    { label: "VCU 1.5.15 (Compat)", path: "firmware/vcu/stock g3-vcu 1.5.15 (Compat).zip" },
+    { label: "VCU 1.6.2 (Compat)", path: "firmware/vcu/stock g3-vcu 1.6.2 (Compat).zip" },
+  ],
+};
+
+document.querySelectorAll(".fw-type-row").forEach((row) => {
+  row.addEventListener("click", () => {
+    const type = row.dataset.fwType;
+    const list = G3_FIRMWARE_CATALOG[type] || [];
+    fwPickerTitle.textContent = `${type} — ${list.length} Versionen verfügbar`;
+    fwVersionList.innerHTML = "";
+    for (const item of list) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "fw-version-btn";
+      btn.innerHTML = `<span>${item.label}</span><span class="vehicle-tag">Laden →</span>`;
+      btn.addEventListener("click", () => loadBuiltinPath(item.path));
+      fwVersionList.appendChild(btn);
+    }
+    fwTypeGrid.classList.add("hidden");
+    fwVersionPicker.classList.remove("hidden");
+  });
+});
+
+backToFwTypesBtn.addEventListener("click", () => {
+  fwVersionPicker.classList.add("hidden");
+  fwTypeGrid.classList.remove("hidden");
+});
 const fwMetaEl = document.getElementById("fw-meta");
 const fwFilenameEl = document.getElementById("fw-filename");
 const fwSizeEl = document.getElementById("fw-size");
@@ -884,11 +960,9 @@ async function loadFirmwareFile(file) {
   await processFirmwareBuffer(file.name, buf, false);
 }
 
-loadBuiltinFwBtn.addEventListener("click", async () => {
-  const relPath = builtinFwSelect.value;
+async function loadBuiltinPath(relPath) {
   const filename = relPath.split("/").pop();
   try {
-    loadBuiltinFwBtn.disabled = true;
     log(`Lade integrierte Firmware: ${filename}...`);
     const resp = await fetch(encodeURI(relPath));
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -896,10 +970,8 @@ loadBuiltinFwBtn.addEventListener("click", async () => {
     await processFirmwareBuffer(filename, buf, true);
   } catch (err) {
     log(`Fehler beim Laden von ${filename}: ${err.message}`);
-  } finally {
-    loadBuiltinFwBtn.disabled = false;
   }
-});
+}
 
 demoFwBtn.addEventListener("click", () => {
   const dummyBytes = new Uint8Array(4096);
