@@ -174,10 +174,14 @@ const VEHICLES = [
     hasVcuMcu: true,
     bleName: "NBMaxG3_Demo",
     sn: "1CGEC1234C1234",
-    ble: [0x23, 0x01],
-    vcu: [0x23, 0x01],
-    mcu: [0x23, 0x01],
-    bms: [0x23, 0x01],
+    ble: [0x40, 0x00],
+    vcu: [0x64, 0x01],
+    mcu: [0x48, 0x01],
+    bms: [0x55, 0x04],
+    bleStr: "0.4.0",
+    vcuStr: "1.6.4",
+    mcuStr: "1.4.8",
+    bmsStr: "4.1.5.5",
     region: "DE (20 km/h)",
   },
   {
@@ -191,6 +195,9 @@ const VEHICLES = [
     ble: [0x17, 0x01],
     drv: [0x63, 0x01],
     bms: [0x58, 0x01],
+    bleStr: "1.1.7",
+    drvStr: "1.6.3",
+    bmsStr: "1.5.8",
     region: "DE (20 km/h)",
   },
   {
@@ -204,6 +211,9 @@ const VEHICLES = [
     ble: [0x21, 0x01],
     drv: [0x76, 0x01],
     bms: [0x62, 0x01],
+    bleStr: "1.2.1",
+    drvStr: "1.7.6",
+    bmsStr: "1.6.2",
     region: "DE (20 km/h)",
   },
   {
@@ -217,6 +227,9 @@ const VEHICLES = [
     ble: [0x19, 0x01],
     drv: [0x54, 0x01],
     bms: [0x51, 0x01],
+    bleStr: "1.1.9",
+    drvStr: "1.5.4",
+    bmsStr: "1.5.1",
     region: "DE (20 km/h)",
   },
 ];
@@ -275,17 +288,33 @@ function showVehicleSelector() {
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
-  selectedVehicleSub.textContent = `${vehicle.name} • v0.9`;
+  selectedVehicleSub.textContent = `${vehicle.name} • v1.0`;
   document.getElementById("header-scooter-img").src = vehicle.img;
   document.getElementById("header-scooter-img").alt = vehicle.name;
+
+  const heroImg = document.getElementById("info-hero-img");
+  const heroModel = document.getElementById("info-hero-model");
+  if (heroImg) heroImg.src = vehicle.img;
+  if (heroModel) heroModel.textContent = vehicle.name;
 
   // Hide G3 firmware repo completely for non-G3 models
   const isG3 = vehicle.id === "g3";
   document.getElementById("open-repo-sheet-btn").classList.toggle("hidden", !isG3);
   document.getElementById("no-repo-hint").classList.toggle("hidden", isG3);
 
-  // Reset loaded firmware and Unlock-Gate when switching scooter model
+  // Reset loaded firmware, version overrides and Unlock-Gate when switching scooter model
   isUnlockCompleted = false;
+  demoVcuOverride = isG3 ? (typeof demoVcuSelect !== "undefined" && demoVcuSelect ? demoVcuSelect.value : "1.6.4") : null;
+  demoVersionState = {
+    BLE: vehicle.bleStr || null,
+    VCU: isG3 ? demoVcuOverride : null,
+    MCU: vehicle.mcuStr || null,
+    BMS: vehicle.bmsStr || null,
+    DRV: vehicle.drvStr || null,
+  };
+  liveVersionOverrides = { BLE: null, VCU: null, MCU: null, BMS: null, DRV: null };
+  resetInfoDisplay();
+
   if (typeof updateCustomLockUI === "function") updateCustomLockUI();
   loadedFirmware = null;
   loadedFwInfo = null;
@@ -301,6 +330,7 @@ function selectVehicle(vehicle) {
   document.getElementById("mcu-box").classList.toggle("hidden", !vehicle.hasVcuMcu);
 
   updateDemoUI();
+  updateHeroStatus();
   updateFlashButtonState();
   if (typeof updateUnlockButtonState === "function") updateUnlockButtonState();
 }
@@ -388,6 +418,92 @@ let pendingResolve = null;
 let demoMode = false;
 let demoCurrentSn = null;
 let demoCurrentRegion = null;
+let demoVersionState = { BLE: "0.4.0", VCU: "1.6.4", MCU: "1.4.8", BMS: "4.1.5.5", DRV: null };
+let liveVersionOverrides = { BLE: null, VCU: null, MCU: null, BMS: null, DRV: null };
+
+function showToast(message, type = "info") {
+  const container = document.getElementById("toast-container");
+  if (!container) return;
+  const el = document.createElement("div");
+  el.className = `toast-pill toast-${type}`;
+  el.textContent = message;
+  container.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("visible"));
+  setTimeout(() => {
+    el.classList.remove("visible");
+    setTimeout(() => el.remove(), 260);
+  }, 3400);
+}
+
+function resetInfoDisplay() {
+  devNameEl.textContent = "–";
+  bleVersionEl.textContent = "–";
+  drvVersionEl.textContent = "–";
+  vcuVersionEl.textContent = "–";
+  mcuVersionEl.textContent = "–";
+  bmsVersionEl.textContent = "–";
+  scooterIdEl.textContent = "–";
+  regionDisplayEl.textContent = "–";
+  toolsRegionLabel.textContent = "–";
+  mileageDisplayEl.textContent = "0 km";
+  protoModeEl.textContent = "Getrennt";
+  batteryStatusText.textContent = "Warte auf Daten";
+  batteryPctEl.textContent = "–";
+  const batFill = document.getElementById("battery-bar-fill");
+  if (batFill) batFill.style.width = "0%";
+}
+
+function updateHeroStatus() {
+  const protoEl = document.getElementById("info-hero-proto");
+  const unlockEl = document.getElementById("info-hero-unlock");
+  const regionEl = document.getElementById("info-hero-region");
+  const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
+  if (protoEl) {
+    protoEl.textContent = isConnected
+      ? demoMode
+        ? "DEMO-SITZUNG AKTIV"
+        : "BLE VERBINDUNG AKTIV"
+      : "BEREIT ZUR VERBINDUNG";
+  }
+  if (unlockEl) {
+    unlockEl.textContent = isUnlockCompleted ? "🔓 Basis-Unlock aktiv" : "🔒 Unlock ausstehend";
+    unlockEl.className = isUnlockCompleted ? "pill-success" : "pill-dark";
+  }
+  if (regionEl) {
+    const r = regionDisplayEl ? regionDisplayEl.textContent : "–";
+    regionEl.textContent = `Region: ${r && r !== "–" ? r : "–"}`;
+  }
+}
+
+function pulseUpdatedRow(targetType) {
+  const map = {
+    BLE: "ble-box",
+    DRV: "drv-box",
+    VCU: "vcu-box",
+    MCU: "mcu-box",
+    BMS: "bms-box",
+  };
+  const rowId = map[targetType];
+  const row = rowId ? document.getElementById(rowId) : null;
+  if (!row) return;
+  row.classList.remove("just-updated");
+  void row.offsetWidth;
+  row.classList.add("just-updated");
+  setTimeout(() => row.classList.remove("just-updated"), 2400);
+}
+
+function extractFirmwareVersion(fwInfo, filename) {
+  const display = fwInfo && fwInfo.displayName ? String(fwInfo.displayName) : "";
+  const rawName = String(filename || "");
+  // Prefer clean numeric semver like 1.5.7 or 4.1.6.5 or 0.4.5
+  const src = `${display} ${rawName}`;
+  const verMatch = src.match(/(\d+\.\d+\.\d+(?:\.\d+)?(?:\s*\([^)]+\))?)/);
+  if (verMatch) {
+    return verMatch[1].replace(/\s*\(Compat\)/i, "").trim();
+  }
+  if (display) return display.replace(/^FIRM_/i, "").trim();
+  return rawName.replace(/\.(zip|bin|shfw|enc)$/i, "").slice(0, 24) || "Custom";
+}
 
 function updateDemoUI() {
   const isDemoWanted = globalDemoToggle.checked;
@@ -602,6 +718,7 @@ function setConnectedUI(connected) {
   regionDeBtn.disabled = !connected;
   regionUsBtn.disabled = !connected;
   rebootScooterBtn.disabled = !connected;
+  updateHeroStatus();
   updateFlashButtonState();
   if (typeof updateUnlockButtonState === "function") updateUnlockButtonState();
 }
@@ -622,38 +739,65 @@ async function readScooterInfo() {
     toolsRegionLabel.textContent = detectedRegion;
 
     const mainBytes = await readRegister(0x20, 0x1a, 0x02);
-    detectedMainVersion = parseVersionBytes(mainBytes[0], mainBytes[1]);
+    const regMainVersion = parseVersionBytes(mainBytes[0], mainBytes[1]);
     if (selectedVehicle.hasVcuMcu) {
+      detectedMainVersion = demoMode
+        ? (demoVersionState.VCU || regMainVersion)
+        : (liveVersionOverrides.VCU || regMainVersion);
       vcuVersionEl.textContent = detectedMainVersion;
-      mcuVersionEl.textContent = parseVersionBytes(selectedVehicle.mcu[0], selectedVehicle.mcu[1]);
+
+      // Try reading MCU register 0x23:0x1a on live hardware; fallback to flashed override / baseline
+      let resolvedMcu = demoMode
+        ? (demoVersionState.MCU || parseVersionBytes(selectedVehicle.mcu[0], selectedVehicle.mcu[1]))
+        : liveVersionOverrides.MCU;
+      if (!demoMode) {
+        try {
+          const mcuBytes = await readRegister(0x23, 0x1a, 0x02);
+          resolvedMcu = liveVersionOverrides.MCU || parseVersionBytes(mcuBytes[0], mcuBytes[1]);
+        } catch {
+          resolvedMcu = liveVersionOverrides.MCU || selectedVehicle.mcuStr || parseVersionBytes(selectedVehicle.mcu[0], selectedVehicle.mcu[1]);
+        }
+      }
+      mcuVersionEl.textContent = resolvedMcu;
       detectAndRouteVcu(detectedMainVersion);
     } else {
+      detectedMainVersion = demoMode
+        ? (demoVersionState.DRV || regMainVersion)
+        : (liveVersionOverrides.DRV || regMainVersion);
       drvVersionEl.textContent = detectedMainVersion;
       detectAndRouteVcu(detectedMainVersion);
     }
 
     try {
       const bleBytes = await readRegister(0x21, 0x68, 0x02);
-      bleVersionEl.textContent = parseVersionBytes(bleBytes[0], bleBytes[1]);
+      bleVersionEl.textContent = demoMode
+        ? (demoVersionState.BLE || parseVersionBytes(bleBytes[0], bleBytes[1]))
+        : (liveVersionOverrides.BLE || parseVersionBytes(bleBytes[0], bleBytes[1]));
     } catch {
-      bleVersionEl.textContent = "n/v";
+      bleVersionEl.textContent = liveVersionOverrides.BLE || "n/v";
     }
 
     try {
       const bmsBytes = await readRegister(0x22, 0x67, 0x02);
-      bmsVersionEl.textContent = parseVersionBytes(bmsBytes[0], bmsBytes[1]);
+      bmsVersionEl.textContent = demoMode
+        ? (demoVersionState.BMS || parseVersionBytes(bmsBytes[0], bmsBytes[1]))
+        : (liveVersionOverrides.BMS || parseVersionBytes(bmsBytes[0], bmsBytes[1]));
     } catch {
-      bmsVersionEl.textContent = "n/v";
+      bmsVersionEl.textContent = liveVersionOverrides.BMS || "n/v";
     }
 
     if (demoMode) {
       mileageDisplayEl.textContent = "0 km";
       batteryStatusText.textContent = "OK • 41.2 V";
       batteryPctEl.textContent = "86 %";
+      const batFill = document.getElementById("battery-bar-fill");
+      if (batFill) batFill.style.width = "86%";
     }
+    updateHeroStatus();
   } catch (err) {
     protoModeEl.textContent = "Keine Klartext-Antwort";
     log(`Auslesen fehlgeschlagen: ${err.message}`);
+    updateHeroStatus();
   }
 }
 
@@ -705,8 +849,10 @@ async function setRegion(regionCode, customLabel = null, customSn = null) {
     await writeRegister(0x20, 0xf2, [codes[regionCode] || 0x01]);
     await readScooterInfo();
     log(`Region umgestellt auf ${label}!`);
+    showToast(`Region auf ${label} umgestellt`, "success");
   } catch (err) {
     log(`Region-Fehler: ${err.message}`);
+    showToast(`Region-Fehler: ${err.message}`, "error");
   }
 }
 
@@ -746,8 +892,12 @@ rebootScooterBtn.addEventListener("click", async () => {
   try {
     await writeRegister(0x20, 0x78, [0x01]);
     log("Scooter-Neustart gesendet.");
+    showToast("Scooter-Neustart gesendet", "info");
+    await new Promise((r) => setTimeout(r, 300));
+    await readScooterInfo();
   } catch (err) {
     log(`Reboot-Fehler: ${err.message}`);
+    showToast(`Reboot-Fehler: ${err.message}`, "error");
   }
 });
 
@@ -763,9 +913,10 @@ applyToolsBtn.addEventListener("click", async () => {
     await writeRegister(0x20, 0x72, [sport, drive, eco]);
     await writeRegister(0x20, 0x73, [eco, vol, charge, tcs, boost]);
     log(`Tools gespeichert: Sport=${sport}km/h, Drive=${drive}km/h, Eco=${eco}km/h, Lautstärke=${vol}%, Ladelimit=${charge}%, TCS=${tcs}, Boost=${boost}`);
-    alert("Tools-Einstellungen gespeichert!");
+    showToast("Tools-Einstellungen gespeichert!", "success");
   } catch (err) {
     log(`Tools-Fehler: ${err.message}`);
+    showToast(`Tools-Fehler: ${err.message}`, "error");
   }
 });
 
@@ -798,9 +949,10 @@ applyConfigBtn.addEventListener("click", async () => {
     await writeRegister(0x20, 0x72, [sportKmh, driveKmh]);
     await writeRegister(0x20, 0x7c, [zeroStart, cruise]);
     log(`SHCFW Config gesendet: Sport=${sportKmh}km/h, Drive=${driveKmh}km/h, ZeroStart=${zeroStart}, Tempomat=${cruise}`);
-    alert("SHCFW-Konfiguration angewendet!");
+    showToast("SHCFW-Konfiguration angewendet!", "success");
   } catch (err) {
     log(`Config-Fehler: ${err.message}`);
+    showToast(`Config-Fehler: ${err.message}`, "error");
   }
 });
 
@@ -1039,7 +1191,7 @@ extNextBtn.addEventListener("click", () => {
 
 document.getElementById("select-file-btn").addEventListener("click", () => {
   if (!isUnlockCompleted) {
-    alert("Bitte zuerst im Unlock-Tab den Unlock- / Basis-Software-Schritt abschließen.");
+    showToast("Bitte zuerst im Unlock-Tab den Unlock-Schritt abschließen.", "error");
     return;
   }
   openExternalFirmwareWizard();
@@ -1108,6 +1260,19 @@ function validateLoadedFile(filename, fwInfo) {
   return hasAllowedBrand && hasValidExt;
 }
 
+function inferControllerType(filename, fwInfo) {
+  if (fwInfo && fwInfo.type) return fwInfo.type.toUpperCase();
+  const lower = String(filename || "").toLowerCase();
+  if (lower.includes("mcu")) return "MCU";
+  if (lower.includes("vcu")) return "VCU";
+  if (lower.includes("ble")) return "BLE";
+  if (lower.includes("bms")) return "BMS";
+  if (lower.includes("drv") || lower.includes("shfw") || lower.includes("shcfw")) {
+    return selectedVehicle.hasVcuMcu ? "VCU" : "DRV";
+  }
+  return selectedVehicle.hasVcuMcu ? "VCU" : "DRV";
+}
+
 async function processFirmwareBuffer(filename, buf, isBuiltin) {
   let payloadBytes = new Uint8Array(buf);
   loadedFwInfo = null;
@@ -1146,13 +1311,32 @@ async function processFirmwareBuffer(filename, buf, isBuiltin) {
   flashReadyCard.classList.add("hidden");
   flashSelectedCard.classList.remove("hidden");
 
+  const inferredType = inferControllerType(filename, loadedFwInfo);
+  const flashTargetWrap = document.getElementById("flash-target-wrap");
+  const flashTargetSelect = document.getElementById("flash-target-select");
+  if (flashTargetSelect) flashTargetSelect.value = inferredType;
+  if (flashTargetWrap) flashTargetWrap.classList.toggle("hidden", !!(loadedFwInfo && loadedFwInfo.type));
+
   fwDisplayNameEl.textContent = loadedFwInfo ? loadedFwInfo.displayName || filename : filename;
   fwSourceLabel.textContent = isBuiltin ? "Quelle: MuroxTune Firmware Repo" : "Quelle: Eigene / Custom Datei";
+
+  const badge1 = document.getElementById("fw-badge-1");
+  const badge2 = document.getElementById("fw-badge-2");
+  if (badge1) {
+    badge1.textContent = isFileVerified ? "Verifiziert" : "Nicht verifiziert";
+    badge1.className = isFileVerified ? "pill-blue" : "pill-warn";
+  }
+  if (badge2) {
+    badge2.textContent = isBuiltin
+      ? (filename.toLowerCase().includes("compat") ? "Compat" : "Stock")
+      : (filename.toLowerCase().includes("sh") ? "SHCFW / Custom" : "Custom-Binary");
+  }
+
   fwCompatEl.textContent = loadedFwInfo
     ? `${loadedFwInfo.model} / ${loadedFwInfo.type}`
     : isFileVerified
-    ? `${selectedVehicle.id} / Verifiziert`
-    : `FREMDE / CUSTOM DATEI (${selectedVehicle.id})`;
+    ? `${selectedVehicle.id} / ${inferredType}`
+    : `CUSTOM / ZIEL: ${inferredType}`;
   fwSizeEl.textContent = `${(payloadBytes.length / 1024).toFixed(1)} KB`;
   foreignFileWarning.classList.toggle("hidden", isFileVerified);
 
@@ -1162,7 +1346,7 @@ async function processFirmwareBuffer(filename, buf, isBuiltin) {
   }
 
   updateFlashButtonState();
-  log(`Firmware geladen: ${filename} (${payloadBytes.length} Bytes)`);
+  log(`Firmware geladen: ${filename} (${payloadBytes.length} Bytes, Ziel: ${inferredType})`);
 }
 
 async function loadBuiltinPath(relPath) {
@@ -1206,7 +1390,14 @@ function updateRing(pct, sentBytes, totalBytes, elapsedSec) {
 flashBtn.addEventListener("click", async () => {
   if (!loadedFirmware || !liabilityFlashCheckbox.checked) return;
   const isDryRun = dryRunCheckbox.checked || demoMode;
-  const targetLabel = loadedFwInfo ? loadedFwInfo.type : document.getElementById("flash-target-select").value.toUpperCase();
+  const targetSelectEl = document.getElementById("flash-target-select");
+  const targetLabel = (
+    loadedFwInfo && loadedFwInfo.type
+      ? loadedFwInfo.type
+      : targetSelectEl
+      ? targetSelectEl.value
+      : inferControllerType(loadedFirmware.name, loadedFwInfo)
+  ).toUpperCase();
   const autoUnlock = document.getElementById("flash-auto-unlock").checked;
 
   if (!isDryRun) {
@@ -1214,13 +1405,16 @@ flashBtn.addEventListener("click", async () => {
     if (!ok) return;
   }
 
+  const IAP_DEST = { VCU: 0x20, DRV: 0x20, BLE: 0x21, BMS: 0x22, MCU: 0x23 };
+  const dstAddr = IAP_DEST[targetLabel] || 0x20;
+
   flashCancelled = false;
   flashingOverlay.classList.remove("hidden");
 
   // Unlock-/Vorbereitungsschritt vor dem Flash
   const vcuCode = activeVcuProfile ? activeVcuProfile.code : "unbekannt";
   flashingStatusText.textContent = `Vorbereitung: Prüfe VCU (${vcuCode}) & Schreibfreigabe...`;
-  log(`[Flash-Prep] Prüfe VCU (${vcuCode}) & Schreibfreigabe vor Upload...`);
+  log(`[Flash-Prep] Prüfe VCU (${vcuCode}) & Schreibfreigabe vor Upload (Ziel: ${targetLabel} @ 0x${dstAddr.toString(16)})...`);
   await new Promise((r) => setTimeout(r, 350));
 
   flashingStatusText.textContent = `Flashing ${targetLabel}...`;
@@ -1238,15 +1432,15 @@ flashBtn.addEventListener("click", async () => {
       (data.length >> 16) & 0xff,
       (data.length >> 24) & 0xff,
     ];
-    const beginPkt = buildNinebotPacket(0x3e, 0x20, 0x07, 0x00, sizeBytes);
+    const beginPkt = buildNinebotPacket(0x3e, dstAddr, 0x07, 0x00, sizeBytes);
     if (!isDryRun) await sendAndWait(beginPkt, 3000);
 
     for (let i = 0; i < totalChunks; i++) {
       if (flashCancelled) throw new Error("Flash vom Benutzer abgebrochen");
       const slice = data.slice(i * chunkSize, (i + 1) * chunkSize);
-      const pkt = buildNinebotPacket(0x3e, 0x20, 0x08, i & 0xff, Array.from(slice));
+      const pkt = buildNinebotPacket(0x3e, dstAddr, 0x08, i & 0xff, Array.from(slice));
       if (isDryRun) {
-        await new Promise((r) => setTimeout(r, 12));
+        await new Promise((r) => setTimeout(r, 10));
       } else {
         await sendAndWait(pkt, 2000);
       }
@@ -1256,25 +1450,53 @@ flashBtn.addEventListener("click", async () => {
       updateRing(pct, sent, data.length, elapsed);
     }
 
-    const resetPkt = buildNinebotPacket(0x3e, 0x20, 0x0a, 0x00, []);
+    const resetPkt = buildNinebotPacket(0x3e, dstAddr, 0x0a, 0x00, []);
     if (!isDryRun) await sendAndWait(resetPkt, 2000);
+
+    const flashedVersion = extractFirmwareVersion(loadedFwInfo, loadedFirmware.name);
+    const shouldApplyToState = demoMode || !dryRunCheckbox.checked;
+
+    if (shouldApplyToState) {
+      demoVersionState[targetLabel] = flashedVersion;
+      liveVersionOverrides[targetLabel] = flashedVersion;
+      if (targetLabel === "VCU") {
+        demoVcuOverride = flashedVersion.split(" ")[0];
+      }
+    }
 
     if (autoUnlock) {
       flashingStatusText.textContent = "Unlock-Ablauf (Region/Reboot) wird ausgeführt...";
+      isUnlockCompleted = true;
       await setRegion("US");
       await writeRegister(0x20, 0x78, [0x01]);
-      isUnlockCompleted = true;
       updateCustomLockUI();
+      configLockedCard.classList.add("hidden");
+      configControlsCard.classList.remove("hidden");
+    } else if (
+      shouldApplyToState &&
+      (loadedFirmware.name.toLowerCase().includes("shfw") || loadedFirmware.name.toLowerCase().includes("shcfw"))
+    ) {
       configLockedCard.classList.add("hidden");
       configControlsCard.classList.remove("hidden");
     }
 
+    if (shouldApplyToState && (demoMode || (bleDevice && bleDevice.gatt.connected))) {
+      flashingStatusText.textContent = "Aktualisiere Info-Stände auf der Hauptseite...";
+      await new Promise((r) => setTimeout(r, 250));
+      await readScooterInfo();
+      pulseUpdatedRow(targetLabel);
+      showToast(`✓ ${targetLabel} auf ${flashedVersion} aktualisiert`, "success");
+    } else {
+      showToast(`✓ Dry-Run abgeschlossen (${targetLabel} ${flashedVersion})`, "info");
+    }
+
     flashingStatusText.textContent = isDryRun ? "Dry-Run abgeschlossen!" : "Flash erfolgreich!";
-    log(flashingStatusText.textContent);
-    await new Promise((r) => setTimeout(r, 900));
+    log(`${flashingStatusText.textContent} (${targetLabel} → ${flashedVersion})`);
+    await new Promise((r) => setTimeout(r, 850));
   } catch (err) {
     log(`Flash-Status: ${err.message}`);
     flashingStatusText.textContent = err.message;
+    showToast(`Flash gestoppt: ${err.message}`, "error");
     await new Promise((r) => setTimeout(r, 1000));
   } finally {
     flashingOverlay.classList.add("hidden");
@@ -1367,7 +1589,7 @@ document.getElementById("set-load-zip-btn").addEventListener("click", () => {
   appEl.classList.remove("hidden");
   document.querySelector('.tab-btn[data-tab="flash"]').click();
   if (!isUnlockCompleted) {
-    alert("Custom-Bereich ist gesperrt. Bitte zuerst den Unlock-Schritt im Tab „Unlock“ abschließen.");
+    showToast("Custom-Bereich ist gesperrt. Bitte zuerst den Unlock-Schritt abschließen.", "error");
     return;
   }
   openExternalFirmwareWizard();
@@ -1375,7 +1597,7 @@ document.getElementById("set-load-zip-btn").addEventListener("click", () => {
 
 document.getElementById("set-clear-consent-btn").addEventListener("click", () => {
   clearConsent("nb_disclaimer_ok");
-  alert("Haftungs-Zustimmung zurückgesetzt. Sie erscheint beim nächsten Start erneut.");
+  showToast("Haftungs-Zustimmung zurückgesetzt.", "info");
 });
 
 // ============================================================
@@ -1478,8 +1700,8 @@ function detectAndRouteVcu(versionStr) {
     needsDowngrade: true,
     authMode: "xtea",
     methodLabel: "Standard-Prüfung (Compat / Downgrade)",
-    riskLabel: "Unbekanntes Profil",
-    strategy: `Version ${versionStr} erkannt. Nutze vorsichtshalber den Downgrade-/Compat-Pfad (1.5.6 Compat).`,
+    riskLabel: "Compat / Bereit",
+    strategy: `Version ${versionStr} erkannt. Basis-Software aktiv — Unlock/Region-Schreiben bereit.`,
     step3Label: "Kompatibilitäts-Downgrade + SN-Patch",
     downgradeZip: "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip",
   };
@@ -1489,9 +1711,15 @@ function detectAndRouteVcu(versionStr) {
   unlockMethodPill.textContent = profile.methodLabel;
   unlockRiskPill.textContent = profile.riskLabel;
   document.getElementById("ustep-3-label").textContent = profile.step3Label;
-  unlockStatusBadge.textContent = profile.needsDowngrade ? "Gesperrt (Downgrade nötig)" : "Compat / Bereit";
-  unlockStatusBadge.className = "pill-dark";
-  resetUnlockSteps();
+
+  if (isUnlockCompleted) {
+    unlockStatusBadge.textContent = "UNLOCKED ✓";
+    unlockStatusBadge.className = "pill-success";
+  } else {
+    unlockStatusBadge.textContent = profile.needsDowngrade ? "Gesperrt (Downgrade nötig)" : "Compat / Bereit";
+    unlockStatusBadge.className = "pill-dark";
+    resetUnlockSteps();
+  }
   updateUnlockButtonState();
   log(`VCU-Routing: ${profile.label} -> ${profile.methodLabel}`);
 }
@@ -1505,6 +1733,7 @@ function updateUnlockButtonState() {
 
 demoVcuSelect.addEventListener("change", async () => {
   demoVcuOverride = demoVcuSelect.value;
+  demoVersionState.VCU = demoVcuOverride;
   if (demoMode) {
     await readScooterInfo();
   } else {
@@ -1571,7 +1800,7 @@ startUnlockBtn.addEventListener("click", async () => {
   const useCustom = unlockSourceMode.value === "custom";
 
   if (useCustom && !loadedFirmware) {
-    alert("Bitte zuerst eine eigene CFW-/Unlock-Datei über „Eigenes CFW-/Unlock-Paket wählen“ laden.");
+    showToast("Bitte zuerst eine eigene CFW-/Unlock-Datei wählen.", "error");
     return;
   }
 
@@ -1600,9 +1829,17 @@ startUnlockBtn.addEventListener("click", async () => {
 
     // Schritt 3: Custom-CFW oder Repo-Downgrade + Region/SN-Patch
     setUnlockStepState(3, "Läuft...", "running");
+    let updatedController = "VCU";
     if (useCustom && loadedFirmware) {
       log(`[Unlock 3/4] Flashe eigenes CFW-/Unlock-Paket: ${loadedFirmware.name}...`);
       await runIapTransfer(loadedFirmware.bytes, `Custom Unlock (${loadedFirmware.name})...`, isDryRun);
+      updatedController = inferControllerType(loadedFirmware.name, loadedFwInfo);
+      const customVer = extractFirmwareVersion(loadedFwInfo, loadedFirmware.name);
+      if (demoMode || !unlockDryRunCheckbox.checked) {
+        demoVersionState[updatedController] = customVer;
+        liveVersionOverrides[updatedController] = customVer;
+        if (updatedController === "VCU") demoVcuOverride = customVer.split(" ")[0];
+      }
       configLockedCard.classList.add("hidden");
       configControlsCard.classList.remove("hidden");
     } else if (activeVcuProfile.needsDowngrade && activeVcuProfile.downgradeZip) {
@@ -1613,8 +1850,15 @@ startUnlockBtn.addEventListener("click", async () => {
       const fwBytes = entries["FIRM.bin.enc"] || entries["FIRM.bin"];
       if (!fwBytes) throw new Error("FIRM.bin.enc fehlt im Downgrade-Paket");
       await runIapTransfer(fwBytes, `Downgrade (${activeVcuProfile.code} → 1.5.6 Compat)...`, isDryRun);
-      if (demoMode) demoVcuOverride = "1.5.6";
+      if (demoMode || !unlockDryRunCheckbox.checked) {
+        demoVcuOverride = "1.5.6";
+        demoVersionState.VCU = "1.5.6";
+        liveVersionOverrides.VCU = "1.5.6";
+      }
     }
+
+    isUnlockCompleted = true;
+    updateCustomLockUI();
 
     log(`[Unlock 3/4] Schreibe Region/SN-Unlock (${targetRegion})...`);
     await setRegion(targetRegion);
@@ -1625,21 +1869,46 @@ startUnlockBtn.addEventListener("click", async () => {
     log("[Unlock 4/4] Sende Reboot & prüfe neuen Status...");
     await writeRegister(0x20, 0x78, [0x01]);
     await new Promise((r) => setTimeout(r, 350));
-    if (demoMode) await readScooterInfo();
+    if (demoMode || (bleDevice && bleDevice.gatt.connected)) {
+      await readScooterInfo();
+      pulseUpdatedRow(updatedController);
+    }
+    setUnlockStepState(1, `OK (${activeVcuProfile.code})`, "done");
+    setUnlockStepState(2, activeVcuProfile.authMode === "classic" ? "Classic OK" : "Session OK", "done");
+    setUnlockStepState(3, "Gepatcht", "done");
     setUnlockStepState(4, "UNLOCKED ✓", "done");
     unlockStatusBadge.textContent = "UNLOCKED ✓";
-    unlockStatusBadge.className = "pill-blue";
-    isUnlockCompleted = true;
-    updateCustomLockUI();
+    unlockStatusBadge.className = "pill-success";
+    updateHeroStatus();
+    showToast("🔓 Unlock abgeschlossen — Custom-Flash freigegeben!", "success");
     log(`Unlock abgeschlossen! Scooter ist jetzt auf ${targetRegion} entsperrt — Custom-Firmware-Bereich freigegeben.`);
   } catch (err) {
+    isUnlockCompleted = false;
+    updateCustomLockUI();
+    updateHeroStatus();
     log(`Unlock-Fehler: ${err.message}`);
     setUnlockStepState(3, "Fehler / Blockiert", "warn");
-    alert(`Unlock gestoppt: ${err.message}`);
+    showToast(`Unlock gestoppt: ${err.message}`, "error");
   } finally {
     updateUnlockButtonState();
   }
 });
+
+// Sync custom Liquid Glass slider track fill gradients
+function syncAllRangeTracks() {
+  document.querySelectorAll('input[type="range"]').forEach((input) => {
+    const update = () => {
+      const min = parseFloat(input.min || "0");
+      const max = parseFloat(input.max || "100");
+      const val = parseFloat(input.value || "0");
+      const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+      input.style.setProperty("--pct", `${pct}%`);
+    };
+    input.addEventListener("input", update);
+    update();
+  });
+}
+syncAllRangeTracks();
 
 // Auto-unlock on load after all DOM refs are initialized
 if (getConsent("nb_unlocked") === "1") {

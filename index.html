@@ -5,9 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=17" />
+  <link rel="stylesheet" href="style.css?v=18" />
 </head>
 <body>
+  <!-- Atmospheric Liquid Glass Ambient Backdrop -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
   <!-- 1. Private Access Gate -->
   <div id="auth-gate" class="auth-gate">
     <div class="auth-card">
@@ -48,7 +56,7 @@
   <div id="vehicle-screen" class="container hidden">
     <header class="topbar">
       <div>
-        <span class="badge">MuroxTune v0.9 • Schritt 1</span>
+        <span class="badge">MuroxTune v1.0 • Schritt 1</span>
         <h1>Wähle deinen E-Scooter</h1>
       </div>
       <div class="topbar-actions">
@@ -82,7 +90,7 @@
         </div>
         <div>
           <h1 id="selected-vehicle-title">Ninebot Max G3</h1>
-          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v0.9</div>
+          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v1.0</div>
         </div>
       </div>
       <div class="topbar-actions">
@@ -137,40 +145,58 @@
 
     <!-- TAB 1: INFO -->
     <section id="tab-info" class="tab-panel">
-      <div class="section-title">Allgemein</div>
+      <!-- Live Glass Overview Hero -->
+      <div class="hero-glass-card">
+        <div class="hero-glass-glow"></div>
+        <div class="hero-row">
+          <div class="hero-scooter-preview">
+            <img id="info-hero-img" src="assets/max-g3.jpg" alt="Scooter" />
+          </div>
+          <div class="hero-meta">
+            <div class="hero-eyebrow" id="info-hero-proto">BEREIT ZUR VERBINDUNG</div>
+            <h2 class="hero-title" id="info-hero-model">Ninebot Max G3</h2>
+            <div class="pill-row" style="margin-top: 8px;">
+              <span class="pill-dark" id="info-hero-unlock">🔒 Unlock ausstehend</span>
+              <span class="pill-blue" id="info-hero-region">Region: –</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Controller &amp; Firmware-Stände</div>
       <div class="list-card">
         <div class="list-row">
           <span class="list-key">Bluetooth-Name</span>
           <strong id="dev-name">–</strong>
         </div>
-        <div class="list-row">
-          <span class="list-key">BLE</span>
-          <strong id="ble-version">–</strong>
+        <div class="list-row" id="ble-box">
+          <span class="list-key">BLE (Dashboard)</span>
+          <strong class="ver-badge" id="ble-version">–</strong>
         </div>
         <div class="list-row" id="drv-box">
-          <span class="list-key">DRV</span>
-          <strong id="drv-version">–</strong>
+          <span class="list-key">DRV (Controller)</span>
+          <strong class="ver-badge" id="drv-version">–</strong>
         </div>
         <div class="list-row hidden" id="vcu-box">
-          <span class="list-key">VCU</span>
-          <strong id="vcu-version">–</strong>
+          <span class="list-key">VCU (Steuerung)</span>
+          <strong class="ver-badge" id="vcu-version">–</strong>
         </div>
         <div class="list-row hidden" id="mcu-box">
-          <span class="list-key">MCU</span>
-          <strong id="mcu-version">–</strong>
+          <span class="list-key">MCU (Motorcontroller)</span>
+          <strong class="ver-badge" id="mcu-version">–</strong>
         </div>
-        <div class="list-row">
-          <span class="list-key">BMS</span>
-          <strong id="bms-version">–</strong>
+        <div class="list-row" id="bms-box">
+          <span class="list-key">BMS (Akku-Management)</span>
+          <strong class="ver-badge" id="bms-version">–</strong>
         </div>
         <div class="list-row">
           <span class="list-key">Seriennummer</span>
-          <strong id="scooter-id">–</strong>
+          <strong class="mono-val" id="scooter-id">–</strong>
         </div>
         <div class="list-row">
           <span class="list-key">Region</span>
           <button type="button" id="quick-region-btn" class="inline-edit-btn" title="Region wechseln">
-            <strong id="region-display">–</strong> ✎
+            <strong id="region-display">–</strong> <span class="edit-chip">✎ Ändern</span>
           </button>
         </div>
         <div class="list-row">
@@ -183,13 +209,16 @@
         </div>
       </div>
 
-      <div class="card" style="margin-top: 14px;">
+      <div class="card battery-glass-card" style="margin-top: 14px;">
         <div class="list-row" style="padding: 0; border: none;">
           <div>
             <strong>Akku (BMS)</strong>
             <div class="muted">Zellspannung &amp; Status: <span id="battery-status-text">Warte auf Daten</span></div>
           </div>
-          <strong id="battery-pct">–</strong>
+          <strong class="battery-pct-big" id="battery-pct">–</strong>
+        </div>
+        <div class="battery-bar-track">
+          <div class="battery-bar-fill" id="battery-bar-fill" style="width: 0%;"></div>
         </div>
       </div>
     </section>
@@ -435,6 +464,16 @@
         <div class="pill-row">
           <span class="pill-dark" id="fw-compat">g3 / VCU</span>
           <span class="pill-dark" id="fw-size">58.0 KB</span>
+        </div>
+        <div id="flash-target-wrap" class="flash-target-row hidden" style="margin-top: 14px; margin-bottom: 0;">
+          <label for="flash-target-select"><strong>Ziel-Controller:</strong></label>
+          <select id="flash-target-select" class="select-input">
+            <option value="VCU">VCU (Steuerung)</option>
+            <option value="MCU">MCU (Motorcontroller)</option>
+            <option value="BLE">BLE (Dashboard)</option>
+            <option value="BMS">BMS (Akku)</option>
+            <option value="DRV">DRV (Classic ESC)</option>
+          </select>
         </div>
       </div>
 
@@ -718,7 +757,7 @@
 
     <div class="section-title">Über &amp; Rechtliches</div>
     <div class="list-card">
-      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v0.9 (Liquid Glass)</strong></div>
+      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v1.0 (Liquid Glass)</strong></div>
       <div class="list-row"><span class="list-key">Haftung</span><strong>Nutzung nur auf Privatgelände</strong></div>
     </div>
   </div>
@@ -787,6 +826,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
