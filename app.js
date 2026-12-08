@@ -735,6 +735,9 @@ const dropZone = document.getElementById("drop-zone");
 const fwFileInput = document.getElementById("fw-file");
 const selectFileBtn = document.getElementById("select-file-btn");
 const demoFwBtn = document.getElementById("demo-fw-btn");
+const builtinFwSelect = document.getElementById("builtin-fw-select");
+const loadBuiltinFwBtn = document.getElementById("load-builtin-fw-btn");
+const flashTargetSelect = document.getElementById("flash-target-select");
 const fwMetaEl = document.getElementById("fw-meta");
 const fwFilenameEl = document.getElementById("fw-filename");
 const fwSizeEl = document.getElementById("fw-size");
@@ -749,6 +752,59 @@ const flashProgressFill = document.getElementById("flash-progress-fill");
 const flashProgressText = document.getElementById("flash-progress-text");
 
 let isFileVerified = false;
+let loadedFwInfo = null;
+
+// Pure-JS ZIP parser (supports Store=0 and Deflate=8 via DecompressionStream)
+async function extractZipEntries(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
+  const entries = {};
+
+  // Locate End of Central Directory (PK\x05\x06)
+  let eocdOffset = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset === -1) throw new Error("Ungültige ZIP-Datei (EOCD nicht gefunden)");
+
+  const totalEntries = view.getUint16(eocdOffset + 10, true);
+  let cdOffset = view.getUint32(eocdOffset + 16, true);
+
+  for (let idx = 0; idx < totalEntries; idx++) {
+    if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+    const method = view.getUint16(cdOffset + 10, true);
+    const compSize = view.getUint32(cdOffset + 20, true);
+    const nameLen = view.getUint16(cdOffset + 28, true);
+    const extraLen = view.getUint16(cdOffset + 30, true);
+    const commentLen = view.getUint16(cdOffset + 32, true);
+    const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+
+    const name = new TextDecoder().decode(bytes.slice(cdOffset + 46, cdOffset + 46 + nameLen));
+    cdOffset += 46 + nameLen + extraLen + commentLen;
+
+    const lfhNameLen = view.getUint16(localHeaderOffset + 26, true);
+    const lfhExtraLen = view.getUint16(localHeaderOffset + 28, true);
+    const dataStart = localHeaderOffset + 30 + lfhNameLen + lfhExtraLen;
+    const compData = bytes.slice(dataStart, dataStart + compSize);
+
+    if (method === 0) {
+      entries[name] = compData;
+    } else if (method === 8) {
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(compData);
+      writer.close();
+      const decompressed = await new Response(ds.readable).arrayBuffer();
+      entries[name] = new Uint8Array(decompressed);
+    } else {
+      throw new Error(`Nicht unterstützte ZIP-Kompression (${method})`);
+    }
+  }
+  return entries;
+}
 
 selectFileBtn.addEventListener("click", () => fwFileInput.click());
 fwFileInput.addEventListener("change", (e) => {
@@ -765,32 +821,90 @@ dropZone.addEventListener("drop", (e) => {
   if (e.dataTransfer.files.length > 0) loadFirmwareFile(e.dataTransfer.files[0]);
 });
 
-function validateLoadedFile(filename) {
+function validateLoadedFile(filename, fwInfo) {
+  if (fwInfo && fwInfo.model && fwInfo.type) {
+    return fwInfo.model.toLowerCase() === selectedVehicle.id.toLowerCase();
+  }
   const lower = filename.toLowerCase();
   const hasAllowedBrand = lower.includes("muroxtune") || lower.includes("shcfw");
   const hasValidExt = lower.endsWith(".bin") || lower.endsWith(".zip") || lower.endsWith(".shfw");
   return hasAllowedBrand && hasValidExt;
 }
 
-async function loadFirmwareFile(file) {
-  const buf = await file.arrayBuffer();
-  loadedFirmware = { name: file.name, bytes: new Uint8Array(buf) };
-  isFileVerified = validateLoadedFile(file.name);
+async function processFirmwareBuffer(filename, buf, isBuiltin = false) {
+  let payloadBytes = new Uint8Array(buf);
+  loadedFwInfo = null;
+
+  if (filename.toLowerCase().endsWith(".zip")) {
+    try {
+      const entries = await extractZipEntries(buf);
+      if (entries["info.json"]) {
+        const parsed = JSON.parse(new TextDecoder().decode(entries["info.json"]));
+        loadedFwInfo = parsed.firmware || null;
+      }
+      const binEntry = entries["FIRM.bin.enc"] || entries["FIRM.bin"];
+      if (binEntry) {
+        payloadBytes = binEntry;
+      }
+      if (loadedFwInfo && loadedFwInfo.type) {
+        const t = loadedFwInfo.type.toLowerCase();
+        if (["vcu", "mcu", "drv", "ble"].includes(t)) {
+          flashTargetSelect.value = t;
+        }
+      }
+    } catch (err) {
+      log(`ZIP-Parse-Hinweis: ${err.message}`);
+    }
+  }
+
+  loadedFirmware = { name: filename, bytes: payloadBytes };
+  isFileVerified = isBuiltin
+    ? validateLoadedFile(filename, loadedFwInfo)
+    : validateLoadedFile(filename, loadedFwInfo);
   foreignOverrideCheckbox.checked = false;
 
-  fwFilenameEl.textContent = file.name;
-  fwSizeEl.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+  fwFilenameEl.textContent = loadedFwInfo
+    ? `${filename} (${loadedFwInfo.type} ${loadedFwInfo.displayName || ""})`
+    : filename;
+  fwSizeEl.textContent = `${(payloadBytes.length / 1024).toFixed(1)} KB (Payload)`;
   fwMetaEl.classList.remove("hidden");
   foreignFileWarning.classList.toggle("hidden", isFileVerified);
 
   updateCompatibilityInfo();
   updateFlashButtonState();
-  log(`Datei geladen: ${file.name} (${isFileVerified ? "Verifiziert" : "FREMDE DATEI - WARNUNG!"})`);
+  log(
+    `Firmware geladen: ${filename} | Payload: ${payloadBytes.length} Bytes | ${
+      isFileVerified ? "Verifiziert" : "FREMDE/UNPASSENDE DATEI - WARNUNG!"
+    }`
+  );
 }
+
+async function loadFirmwareFile(file) {
+  const buf = await file.arrayBuffer();
+  await processFirmwareBuffer(file.name, buf, false);
+}
+
+loadBuiltinFwBtn.addEventListener("click", async () => {
+  const relPath = builtinFwSelect.value;
+  const filename = relPath.split("/").pop();
+  try {
+    loadBuiltinFwBtn.disabled = true;
+    log(`Lade integrierte Firmware: ${filename}...`);
+    const resp = await fetch(encodeURI(relPath));
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const buf = await resp.arrayBuffer();
+    await processFirmwareBuffer(filename, buf, true);
+  } catch (err) {
+    log(`Fehler beim Laden von ${filename}: ${err.message}`);
+  } finally {
+    loadBuiltinFwBtn.disabled = false;
+  }
+});
 
 demoFwBtn.addEventListener("click", () => {
   const dummyBytes = new Uint8Array(4096);
   for (let i = 0; i < dummyBytes.length; i++) dummyBytes[i] = i & 0xff;
+  loadedFwInfo = null;
   loadedFirmware = { name: selectedVehicle.fwName, bytes: dummyBytes };
   isFileVerified = true;
   foreignOverrideCheckbox.checked = false;
@@ -808,7 +922,12 @@ demoFwBtn.addEventListener("click", () => {
 function updateCompatibilityInfo() {
   if (!loadedFirmware) return;
   if (!isFileVerified) {
-    fwCompatEl.textContent = "NICHT VERIFIZIERT (Fremde Datei — Brick-Gefahr!)";
+    fwCompatEl.textContent = "NICHT VERIFIZIERT / FALSCHES MODELL (Brick-Gefahr!)";
+    return;
+  }
+  if (loadedFwInfo) {
+    const compat = (loadedFwInfo.compatible || []).join(", ");
+    fwCompatEl.textContent = `Geprüft • ${loadedFwInfo.type} (${compat}) • ${loadedFwInfo.encryption || "raw"}`;
     return;
   }
   fwCompatEl.textContent = detectedMainVersion

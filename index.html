@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <!-- 1. Private Access Gate -->
@@ -273,6 +273,31 @@
         </select>
       </div>
 
+      <div class="flash-target-row">
+        <label for="builtin-fw-select"><strong>Integrierte Max G3 Dateien:</strong></label>
+        <select id="builtin-fw-select" class="select-input">
+          <optgroup label="VCU Firmwares (g3_VCU_AT32)">
+            <option value="firmware/vcu/stock g3-vcu 1.4.8 (Compat).zip">VCU 1.4.8 (Compat)</option>
+            <option value="firmware/vcu/stock g3-vcu 1.5.4 (Compat).zip">VCU 1.5.4 (Compat)</option>
+            <option value="firmware/vcu/stock g3-vcu 1.5.5 (Compat).zip">VCU 1.5.5 (Compat)</option>
+            <option value="firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip" selected>VCU 1.5.6 (Compat)</option>
+            <option value="firmware/vcu/stock g3-vcu 1.5.6 (100kmh).zip">VCU 1.5.6 (100kmh)</option>
+            <option value="firmware/vcu/stock g3-vcu 1.5.8 (Compat).zip">VCU 1.5.8 (Compat)</option>
+            <option value="firmware/vcu/stock g3-vcu 1.5.13 (Compat).zip">VCU 1.5.13 (Compat)</option>
+            <option value="firmware/vcu/stock g3-vcu 1.5.15 (Compat).zip">VCU 1.5.15 (Compat)</option>
+            <option value="firmware/vcu/stock g3-vcu 1.6.2 (Compat).zip">VCU 1.6.2 (Compat)</option>
+          </optgroup>
+          <optgroup label="MCU Firmwares (x3_MCU_AT32)">
+            <option value="firmware/mcu/stock g3-mcu 1.3.15 (Compat).zip">MCU 1.3.15 (Compat)</option>
+            <option value="firmware/mcu/stock g3-mcu 1.4.8 (Compat).zip">MCU 1.4.8 (Compat)</option>
+            <option value="firmware/mcu/stock g3-mcu 1.4.12 (Compat).zip">MCU 1.4.12 (Compat)</option>
+            <option value="firmware/mcu/stock g3-mcu 1.5.0 (Compat).zip">MCU 1.5.0 (Compat)</option>
+            <option value="firmware/mcu/stock g3-mcu 1.5.7 (Compat).zip">MCU 1.5.7 (Compat)</option>
+          </optgroup>
+        </select>
+        <button type="button" id="load-builtin-fw-btn" class="btn btn-primary">Ausgewählte laden</button>
+      </div>
+
       <div class="upload-box" id="drop-zone">
         <input type="file" id="fw-file" accept=".bin,.zip,.shfw" hidden />
         <p id="file-label">Firmware-Datei (<code>.bin</code> / <code>.zip</code> / <code>.shfw</code>) hier ablegen</p>
@@ -362,6 +387,6 @@
     </section>
   </div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
