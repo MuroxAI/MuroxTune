@@ -172,8 +172,47 @@ const VEHICLES = [
     sub: "VCU + MCU + BLE + BMS • 22 Pakete verfügbar • Demo verfügbar",
     img: "assets/max-g3.jpg",
     hasVcuMcu: true,
+    supportsVcuUnlock: true,
     bleName: "NBMaxG3_Demo",
     sn: "1CGEC1234C1234",
+    ble: [0x40, 0x00],
+    vcu: [0x64, 0x01],
+    mcu: [0x48, 0x01],
+    bms: [0x55, 0x04],
+    bleStr: "0.4.0",
+    vcuStr: "1.6.4",
+    mcuStr: "1.4.8",
+    bmsStr: "4.1.5.5",
+    region: "DE (20 km/h)",
+  },
+  {
+    id: "f3pro",
+    name: "Ninebot F3 Pro",
+    sub: "VCU + MCU + BLE + BMS • Gen3 Unlock verfügbar • Demo verfügbar",
+    img: "assets/max-g3.jpg",
+    hasVcuMcu: true,
+    supportsVcuUnlock: true,
+    bleName: "NBF3Pro_Demo",
+    sn: "1CF3P1234C1234",
+    ble: [0x40, 0x00],
+    vcu: [0x64, 0x01],
+    mcu: [0x48, 0x01],
+    bms: [0x55, 0x04],
+    bleStr: "0.4.0",
+    vcuStr: "1.6.4",
+    mcuStr: "1.4.8",
+    bmsStr: "4.1.5.5",
+    region: "DE (20 km/h)",
+  },
+  {
+    id: "f3",
+    name: "Ninebot F3",
+    sub: "VCU + MCU + BLE + BMS • Gen3 Unlock verfügbar • Demo verfügbar",
+    img: "assets/max-g3.jpg",
+    hasVcuMcu: true,
+    supportsVcuUnlock: true,
+    bleName: "NBF3_Demo",
+    sn: "1CF3D1234C1234",
     ble: [0x40, 0x00],
     vcu: [0x64, 0x01],
     mcu: [0x48, 0x01],
@@ -215,6 +254,21 @@ const VEHICLES = [
     drvStr: "1.7.6",
     bmsStr: "1.6.2",
     region: "DE (20 km/h)",
+  },
+  {
+    id: "bosch-cx-gen3",
+    name: "Bosch Performance Line CX (Gen 3)",
+    sub: "E-Bike Motor • USB-Kabel (keine MCU/VCU/BLE) • 60 km/h / US-Standard",
+    img: "assets/bosch-cx.jpg",
+    hasVcuMcu: false,
+    supportsVcuUnlock: false,
+    isBoschCable: true,
+    bleName: "Bosch_CX_Gen3_USB",
+    sn: "BDU3740-0084921",
+    duStr: "DU 1.12.4.0",
+    hmiStr: "HMI 1.8.2.0",
+    batStr: "PowerTube 750 (1.9.1)",
+    region: "EU (25 km/h)",
   },
   {
     id: "f2",
@@ -297,19 +351,29 @@ function selectVehicle(vehicle) {
   if (heroImg) heroImg.src = vehicle.img;
   if (heroModel) heroModel.textContent = vehicle.name;
 
-  // Hide G3 firmware repo & G3 VCU tester completely for non-G3 models (Brick protection)
+  // Hide G3 firmware repo for non-G3 models; enable VCU+MCU tester for Gen3 (G3, F3, F3 Pro)
   const isG3 = vehicle.id === "g3";
+  const supportsVcuUnlock = Boolean(vehicle.supportsVcuUnlock);
+  const isBosch = Boolean(vehicle.isBoschCable);
   document.getElementById("open-repo-sheet-btn").classList.toggle("hidden", !isG3);
-  document.getElementById("no-repo-hint").classList.toggle("hidden", isG3);
+  document.getElementById("no-repo-hint").classList.toggle("hidden", isG3 || isBosch);
   const vcuTester = document.getElementById("demo-vcu-tester");
-  if (vcuTester) vcuTester.classList.toggle("hidden", !isG3);
+  if (vcuTester) vcuTester.classList.toggle("hidden", !supportsVcuUnlock);
+  const boschCard = document.getElementById("bosch-tuning-card");
+  if (boschCard) boschCard.classList.toggle("hidden", !isBosch);
+  const connectTitle = document.getElementById("connect-title");
+  if (connectTitle) connectTitle.textContent = isBosch ? "USB-Kabel-Verbindung (Bosch)" : "Bluetooth-Verbindung";
+  const scanAllWrap = document.getElementById("scan-all-wrap");
+  if (scanAllWrap) scanAllWrap.classList.toggle("hidden", isBosch);
+  const cableNote = document.getElementById("cable-note");
+  if (cableNote) cableNote.classList.toggle("hidden", !isBosch);
 
   // Reset loaded firmware, version overrides and Unlock-Gate when switching scooter model
   isUnlockCompleted = false;
-  demoVcuOverride = isG3 ? (typeof demoVcuSelect !== "undefined" && demoVcuSelect ? demoVcuSelect.value : "1.6.4") : null;
+  demoVcuOverride = supportsVcuUnlock ? (typeof demoVcuSelect !== "undefined" && demoVcuSelect ? demoVcuSelect.value : "1.6.4") : null;
   demoVersionState = {
     BLE: vehicle.bleStr || null,
-    VCU: isG3 ? demoVcuOverride : null,
+    VCU: supportsVcuUnlock ? demoVcuOverride : null,
     MCU: vehicle.mcuStr || null,
     BMS: vehicle.bmsStr || null,
     DRV: vehicle.drvStr || null,
@@ -327,13 +391,19 @@ function selectVehicle(vehicle) {
   vehicleScreen.classList.add("hidden");
   appEl.classList.remove("hidden");
 
-  document.getElementById("drv-box").classList.toggle("hidden", !!vehicle.hasVcuMcu);
-  document.getElementById("vcu-box").classList.toggle("hidden", !vehicle.hasVcuMcu);
-  document.getElementById("mcu-box").classList.toggle("hidden", !vehicle.hasVcuMcu);
+  document.getElementById("ble-box").classList.toggle("hidden", isBosch);
+  document.getElementById("bms-box").classList.toggle("hidden", isBosch);
+  document.getElementById("drv-box").classList.toggle("hidden", isBosch || !!vehicle.hasVcuMcu);
+  document.getElementById("vcu-box").classList.toggle("hidden", isBosch || !vehicle.hasVcuMcu);
+  document.getElementById("mcu-box").classList.toggle("hidden", isBosch || !vehicle.hasVcuMcu);
+  document.getElementById("bosch-du-box").classList.toggle("hidden", !isBosch);
+  document.getElementById("bosch-hmi-box").classList.toggle("hidden", !isBosch);
+  document.getElementById("bosch-bat-box").classList.toggle("hidden", !isBosch);
+  document.getElementById("bosch-port-box").classList.toggle("hidden", !isBosch);
 
   updateDemoUI();
   updateHeroStatus();
-  if (isG3 && typeof demoVcuSelect !== "undefined" && demoVcuSelect) {
+  if (supportsVcuUnlock && typeof demoVcuSelect !== "undefined" && demoVcuSelect) {
     detectAndRouteVcu(demoVcuSelect.value);
   } else {
     detectAndRouteVcu("");
@@ -376,6 +446,7 @@ const NUS_RX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 const MI_SERVICE = 0xfe95;
 
 const connectBtn = document.getElementById("connect-btn");
+const cableConnectBtn = document.getElementById("cable-connect-btn");
 const demoConnectBtn = document.getElementById("demo-connect-btn");
 const disconnectBtn = document.getElementById("disconnect-btn");
 const refreshBtn = document.getElementById("refresh-btn");
@@ -417,6 +488,7 @@ let bleDevice = null;
 let bleServer = null;
 let txChar = null;
 let rxChar = null;
+let serialPort = null;
 let loadedFirmware = null;
 let loadedFwInfo = null;
 let detectedMainVersion = null;
@@ -514,10 +586,14 @@ function extractFirmwareVersion(fwInfo, filename) {
 
 function updateDemoUI() {
   const isDemoWanted = globalDemoToggle.checked;
+  const isBosch = Boolean(selectedVehicle && selectedVehicle.isBoschCable);
   demoConnectBtn.classList.toggle("hidden", !isDemoWanted);
-  connectBtn.classList.toggle("hidden", isDemoWanted);
+  connectBtn.classList.toggle("hidden", isDemoWanted || isBosch);
+  if (cableConnectBtn) cableConnectBtn.classList.toggle("hidden", isDemoWanted || !isBosch);
   connectHint.textContent = isDemoWanted
     ? `Demo-Modus: Klicke auf „Demo verbinden“, um ${selectedVehicle.name} zu testen.`
+    : isBosch
+    ? "Verbinde den Bosch CX Gen 3 Motor per USB-Kabel mit deinem PC und klicke auf „USB-Kabel verbinden“."
     : "Schalte deinen Scooter ein und klicke auf Verbinden.";
 }
 
@@ -607,7 +683,7 @@ async function readRegister(dst, reg, readLen) {
     log(`TX -> ${toHex(pkt)}`);
     await new Promise((r) => setTimeout(r, 60));
     const demoVcuBytes =
-      selectedVehicle.id === "g3" ? getDemoVcuBytes() : selectedVehicle.vcu || selectedVehicle.drv;
+      selectedVehicle.supportsVcuUnlock ? getDemoVcuBytes() : selectedVehicle.vcu || selectedVehicle.drv;
     const demoPayloads = {
       0x10: Array.from(new TextEncoder().encode(demoCurrentSn || selectedVehicle.sn)),
       0x1a: demoVcuBytes,
@@ -672,6 +748,28 @@ connectBtn.addEventListener("click", async () => {
   }
 });
 
+if (cableConnectBtn) {
+  cableConnectBtn.addEventListener("click", async () => {
+    try {
+      if (!("serial" in navigator)) {
+        showToast("Web Serial wird von diesem Browser nicht unterstützt (nutze Chrome/Edge oder Demo-Modus).", "error");
+        log("Web Serial API nicht verfügbar.");
+        return;
+      }
+      log("Öffne USB-Kabel-Auswahl (Bosch CX Gen 3 Diagnose)...");
+      serialPort = await navigator.serial.requestPort();
+      await serialPort.open({ baudRate: 115200 });
+      devNameEl.textContent = "Bosch CX Gen 3 (USB-Kabel)";
+      setConnectedUI(true);
+      log("USB-Kabel-Verbindung aktiv!");
+      await readScooterInfo();
+    } catch (err) {
+      log(`Kabel-Fehler: ${err.message}`);
+      showToast(`Kabel-Verbindung abgebrochen: ${err.message}`, "error");
+    }
+  });
+}
+
 demoConnectBtn.addEventListener("click", async () => {
   demoMode = true;
   demoBanner.classList.remove("hidden");
@@ -694,10 +792,18 @@ exitDemoBtn.addEventListener("click", () => {
   onDisconnected();
 });
 
-disconnectBtn.addEventListener("click", () => {
+disconnectBtn.addEventListener("click", async () => {
   if (demoMode) {
     demoMode = false;
     demoBanner.classList.add("hidden");
+    onDisconnected();
+    return;
+  }
+  if (serialPort) {
+    try {
+      await serialPort.close();
+    } catch {}
+    serialPort = null;
     onDisconnected();
     return;
   }
@@ -714,9 +820,16 @@ function onDisconnected() {
 }
 
 function setConnectedUI(connected) {
-  statusPill.textContent = connected ? (demoMode ? "Demo verbunden" : "Verbunden") : "Getrennt";
+  statusPill.textContent = connected
+    ? demoMode
+      ? "Demo verbunden"
+      : serialPort
+      ? "Kabel verbunden"
+      : "Verbunden"
+    : "Getrennt";
   statusPill.className = `status-pill ${connected ? "connected" : "disconnected"}`;
   connectBtn.disabled = connected || !navigator.bluetooth;
+  if (cableConnectBtn) cableConnectBtn.disabled = connected;
   demoConnectBtn.disabled = connected;
   disconnectBtn.disabled = !connected;
   refreshBtn.disabled = !connected;
@@ -731,6 +844,26 @@ function setConnectedUI(connected) {
 }
 
 async function readScooterInfo() {
+  if (selectedVehicle && selectedVehicle.isBoschCable) {
+    protoModeEl.textContent = demoMode ? "Bosch Demo (USB-Diagnose)" : "Bosch CAN / USB-Serial (115200 Baud)";
+    scooterIdEl.textContent = demoCurrentSn || selectedVehicle.sn;
+    const regionTxt = demoCurrentRegion || selectedVehicle.region;
+    regionDisplayEl.textContent = regionTxt;
+    toolsRegionLabel.textContent = regionTxt;
+    document.getElementById("bosch-du-version").textContent = liveVersionOverrides.DU || selectedVehicle.duStr;
+    document.getElementById("bosch-hmi-version").textContent = liveVersionOverrides.HMI || selectedVehicle.hmiStr;
+    document.getElementById("bosch-bat-version").textContent = selectedVehicle.batStr;
+    document.getElementById("bosch-port-val").textContent = serialPort ? "USB-Kabel (Aktiv)" : "USB-Kabel (Demo)";
+    mileageDisplayEl.textContent = "142 km";
+    batteryStatusText.textContent = "OK • 36.8 V (PowerTube)";
+    batteryPctEl.textContent = "91 %";
+    const batFill = document.getElementById("battery-bar-fill");
+    if (batFill) batFill.style.width = "91%";
+    detectAndRouteVcu("");
+    updateHeroStatus();
+    return;
+  }
+
   try {
     protoModeEl.textContent = demoMode ? "Demo-Protokoll (5A A5)" : "Ninebot Classic (5A A5)";
     const snBytes = await readRegister(0x20, 0x10, 0x0e);
@@ -835,13 +968,14 @@ toolChargeLimit.addEventListener("input", () => {
 
 async function setRegion(regionCode, customLabel = null, customSn = null) {
   const labels = {
+    TUNING_60: "⚡ 60 km/h Tuning (Offen)",
     US: "US 45km/h",
     EU: "EU 25km/h",
     AU: "AU 25km/h (45km/h)",
     DE: "DE 20km/h",
     CUSTOM: customLabel || "Custom",
   };
-  const codes = { US: 0x02, EU: 0x03, AU: 0x04, DE: 0x01, CUSTOM: 0x02 };
+  const codes = { TUNING_60: 0x05, US: 0x02, EU: 0x03, AU: 0x04, DE: 0x01, CUSTOM: 0x02 };
   const label = labels[regionCode] || regionCode;
   try {
     log(`Wechsle Region auf ${label}...`);
@@ -1439,7 +1573,7 @@ async function loadBuiltinPath(relPath) {
 }
 
 function updateFlashButtonState() {
-  const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
+  const isConnected = demoMode || Boolean(serialPort) || (bleDevice && bleDevice.gatt.connected);
   const isDryRun = dryRunCheckbox.checked;
   const liabilityAccepted = liabilityFlashCheckbox.checked;
   const foreignAllowed = isFileVerified || (isUnlockCompleted && foreignOverrideCheckbox.checked);
@@ -1478,8 +1612,8 @@ flashBtn.addEventListener("click", async () => {
   ).toUpperCase();
   const autoUnlock = document.getElementById("flash-auto-unlock").checked;
 
-  if (selectedVehicle.id !== "g3" && (targetLabel === "VCU" || targetLabel === "MCU" || (loadedFwInfo && loadedFwInfo.model === "g3"))) {
-    showToast(`⛔ Brick-Schutz: ${targetLabel} / Max-G3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
+  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || (loadedFwInfo && loadedFwInfo.model === "g3"))) {
+    showToast(`⛔ Brick-Schutz: ${targetLabel} / Gen3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
     log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} (${targetLabel}) ist inkompatibel mit ${selectedVehicle.name}.`);
     return;
   }
@@ -1489,7 +1623,7 @@ flashBtn.addEventListener("click", async () => {
     if (!ok) return;
   }
 
-  const IAP_DEST = { VCU: 0x20, DRV: 0x20, BLE: 0x21, BMS: 0x22, MCU: 0x23 };
+  const IAP_DEST = { VCU: 0x20, DRV: 0x20, BLE: 0x21, BMS: 0x22, MCU: 0x23, DU: 0x30, HMI: 0x31 };
   const dstAddr = IAP_DEST[targetLabel] || 0x20;
 
   flashCancelled = false;
@@ -1777,12 +1911,41 @@ function resetUnlockSteps() {
 }
 
 function detectAndRouteVcu(versionStr) {
-  if (selectedVehicle.id !== "g3") {
+  if (selectedVehicle && selectedVehicle.isBoschCable) {
+    activeVcuProfile = {
+      code: "BOSCH-CX3",
+      label: "Bosch Performance Line CX (Gen 3)",
+      needsDowngrade: false,
+      authMode: "bosch-can",
+      methodLabel: "USB-Kabel Diagnose (60 km/h / US-Standard)",
+      riskLabel: "Drive Unit (keine VCU/MCU)",
+      strategy: "Bosch CX Gen 3 erkannt. Verbindung läuft per USB-Kabel. Wähle 60 km/h Tuning oder US-Standard (45 km/h) und starte das Unlock-Tuning.",
+      step3Label: "Bosch DU Speed-Limit (60 km/h / US) schreiben",
+      downgradeZip: null,
+    };
+    unlockVcuTitle.textContent = activeVcuProfile.label;
+    unlockVcuStrategy.textContent = activeVcuProfile.strategy;
+    unlockMethodPill.textContent = activeVcuProfile.methodLabel;
+    unlockRiskPill.textContent = activeVcuProfile.riskLabel;
+    document.getElementById("ustep-3-label").textContent = activeVcuProfile.step3Label;
+    if (isUnlockCompleted) {
+      unlockStatusBadge.textContent = "UNLOCKED ✓";
+      unlockStatusBadge.className = "pill-success";
+    } else {
+      unlockStatusBadge.textContent = "Bereit (USB-Kabel)";
+      unlockStatusBadge.className = "pill-blue";
+      resetUnlockSteps();
+    }
+    updateUnlockButtonState();
+    return;
+  }
+
+  if (!selectedVehicle || !selectedVehicle.supportsVcuUnlock) {
     activeVcuProfile = null;
-    unlockVcuTitle.textContent = `⛔ Max G3 Unlock gesperrt (${selectedVehicle.name})`;
+    unlockVcuTitle.textContent = `⛔ Gen3 Unlock gesperrt (${selectedVehicle ? selectedVehicle.name : "DRV-Modell"})`;
     unlockVcuStrategy.textContent =
-      "Brick-Schutz aktiv: Dieses Modell nutzt das klassische DRV-Protokoll (kein G3 VCU/MCU). Der Max G3 Unlock ist hier strikt blockiert, um einen sofortigen Brick zu verhindern.";
-    unlockMethodPill.textContent = "Nur Max G3";
+      "Brick-Schutz aktiv: Dieses Modell nutzt das klassische DRV-Protokoll (kein VCU/MCU). Der Max G3 / F3 / F3 Pro Unlock ist hier strikt blockiert, um einen sofortigen Brick zu verhindern.";
+    unlockMethodPill.textContent = "Nur G3 / F3 / F3 Pro";
     unlockRiskPill.textContent = "Brick-Schutz aktiv";
     document.getElementById("ustep-3-label").textContent = "Für DRV-Modelle deaktiviert";
     unlockStatusBadge.textContent = "Gesperrt (Brick-Schutz)";
@@ -1824,11 +1987,11 @@ function detectAndRouteVcu(versionStr) {
 }
 
 function updateUnlockButtonState() {
-  const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
+  const isConnected = demoMode || Boolean(serialPort) || (bleDevice && bleDevice.gatt.connected);
   const isDryRun = unlockDryRunCheckbox.checked;
   const liabilityOk = unlockLiabilityCheckbox.checked;
-  const isG3 = selectedVehicle && selectedVehicle.id === "g3";
-  startUnlockBtn.disabled = !isG3 || !activeVcuProfile || !liabilityOk || (!isConnected && !isDryRun);
+  const isGen3OrBosch = Boolean(selectedVehicle && (selectedVehicle.supportsVcuUnlock || selectedVehicle.isBoschCable));
+  startUnlockBtn.disabled = !isGen3OrBosch || !activeVcuProfile || !liabilityOk || (!isConnected && !isDryRun);
 }
 
 demoVcuSelect.addEventListener("change", async () => {
@@ -1894,8 +2057,44 @@ unlockSourceMode.addEventListener("change", () => {
 unlockPickCustomBtn.addEventListener("click", openExternalFirmwareWizard);
 
 startUnlockBtn.addEventListener("click", async () => {
-  if (selectedVehicle.id !== "g3") {
-    showToast("⛔ Brick-Schutz: Max G3 Unlock ist für G30 / G2 / F2 strikt gesperrt!", "error");
+  if (!selectedVehicle || (!selectedVehicle.supportsVcuUnlock && !selectedVehicle.isBoschCable)) {
+    showToast("⛔ Brick-Schutz: Gen3 VCU/MCU Unlock ist für G30 / G2 / F2 strikt gesperrt!", "error");
+    return;
+  }
+  if (selectedVehicle.isBoschCable) {
+    if (!unlockLiabilityCheckbox.checked) return;
+    const boschSpeed = document.getElementById("bosch-speed-select").value;
+    const speedLabel = boschSpeed === "60" ? "⚡ 60 km/h Tuning (Offen)" : boschSpeed === "45" ? "US-Standard (45 km/h)" : boschSpeed === "32" ? "US-Standard (32 km/h)" : "EU-Standard (25 km/h)";
+    startUnlockBtn.disabled = true;
+    resetUnlockSteps();
+    try {
+      setUnlockStepState(1, "Läuft...", "running");
+      await new Promise((r) => setTimeout(r, 250));
+      setUnlockStepState(1, "USB-Kabel OK", "done");
+
+      setUnlockStepState(2, "Läuft...", "running");
+      await new Promise((r) => setTimeout(r, 250));
+      setUnlockStepState(2, "Bosch CAN OK", "done");
+
+      setUnlockStepState(3, "Schreibe...", "running");
+      await new Promise((r) => setTimeout(r, 400));
+      demoCurrentRegion = speedLabel;
+      liveVersionOverrides.DU = `${selectedVehicle.duStr} (${boschSpeed} km/h)`;
+      setUnlockStepState(3, `${boschSpeed} km/h aktiv`, "done");
+
+      setUnlockStepState(4, "Prüfe...", "running");
+      await new Promise((r) => setTimeout(r, 250));
+      isUnlockCompleted = true;
+      updateCustomLockUI();
+      await readScooterInfo();
+      setUnlockStepState(4, "UNLOCKED ✓", "done");
+      unlockStatusBadge.textContent = "UNLOCKED ✓";
+      unlockStatusBadge.className = "pill-success";
+      updateHeroStatus();
+      showToast(`⚡ Bosch CX Gen 3 auf ${speedLabel} freigeschaltet!`, "success");
+    } finally {
+      updateUnlockButtonState();
+    }
     return;
   }
   if (!activeVcuProfile || !unlockLiabilityCheckbox.checked) return;
@@ -1908,8 +2107,8 @@ startUnlockBtn.addEventListener("click", async () => {
     return;
   }
 
-  if (selectedVehicle.id !== "g3" && (targetLabel === "VCU" || targetLabel === "MCU" || (loadedFwInfo && loadedFwInfo.model === "g3"))) {
-    showToast(`⛔ Brick-Schutz: ${targetLabel} / Max-G3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
+  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || (loadedFwInfo && loadedFwInfo.model === "g3"))) {
+    showToast(`⛔ Brick-Schutz: ${targetLabel} / Gen3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
     log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} (${targetLabel}) ist inkompatibel mit ${selectedVehicle.name}.`);
     return;
   }

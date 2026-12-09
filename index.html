@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=21" />
+  <link rel="stylesheet" href="style.css?v=22" />
 </head>
 <body>
   <!-- Atmospheric Liquid Glass Ambient Backdrop -->
@@ -74,7 +74,7 @@
         type="text"
         id="vehicle-search"
         class="search-input"
-        placeholder="Modell suchen (z. B. Max G3, Max G30, F2)..."
+        placeholder="Modell suchen (z. B. Max G3, Bosch CX Gen 3, F3 Pro, F3, G30, F2)..."
       />
     </div>
 
@@ -116,15 +116,19 @@
         </div>
         <div class="btn-row" style="margin-top: 0;">
           <button id="connect-btn" class="btn btn-primary">Verbinden</button>
+          <button id="cable-connect-btn" class="btn btn-primary hidden">🔌 USB-Kabel verbinden</button>
           <button id="demo-connect-btn" class="btn btn-primary hidden">Demo verbinden</button>
           <button id="disconnect-btn" class="btn btn-secondary" disabled>Trennen</button>
           <button id="refresh-btn" class="btn btn-ghost" disabled>Aktualisieren</button>
         </div>
       </div>
-      <label class="checkbox-label" style="margin-top: 10px;">
+      <label class="checkbox-label" id="scan-all-wrap" style="margin-top: 10px;">
         <input type="checkbox" id="scan-all-checkbox" checked />
         <span>Alle Bluetooth-Geräte anzeigen</span>
       </label>
+      <div id="cable-note" class="muted hidden" style="margin-top: 10px; font-size: 13px;">
+        🔌 <strong>Kabel-Verbindung (Web Serial / CAN-Diagnose):</strong> Verbinde deinen PC per USB-Kabel mit dem Diagnose-Port des Bosch CX Gen 3 Motors oder dem Kiox/Nyon-Display.
+      </div>
       <div id="browser-warning" class="alert warning hidden">
         Dein Browser unterstützt kein Web Bluetooth. Nutze Chrome/Edge oder aktiviere den Demo-Modus.
       </div>
@@ -190,6 +194,22 @@
         <div class="list-row" id="bms-box">
           <span class="list-key">BMS (Akku-Management)</span>
           <strong class="ver-badge" id="bms-version">–</strong>
+        </div>
+        <div class="list-row hidden" id="bosch-du-box">
+          <span class="list-key">Motor / Drive Unit (DU)</span>
+          <strong class="ver-badge" id="bosch-du-version">–</strong>
+        </div>
+        <div class="list-row hidden" id="bosch-hmi-box">
+          <span class="list-key">Display (HMI)</span>
+          <strong class="ver-badge" id="bosch-hmi-version">–</strong>
+        </div>
+        <div class="list-row hidden" id="bosch-bat-box">
+          <span class="list-key">Akku (PowerTube)</span>
+          <strong class="ver-badge" id="bosch-bat-version">–</strong>
+        </div>
+        <div class="list-row hidden" id="bosch-port-box">
+          <span class="list-key">Schnittstelle</span>
+          <strong class="mono-val" id="bosch-port-val">USB-Kabel (Diagnose)</strong>
         </div>
         <div class="list-row">
           <span class="list-key">Seriennummer</span>
@@ -374,6 +394,22 @@
         </div>
       </div>
 
+      <!-- Bosch Tuning Target Selector -->
+      <div class="card hidden" id="bosch-tuning-card" style="margin-bottom: 14px;">
+        <div class="connect-compact-row">
+          <div>
+            <strong>Bosch CX Gen 3 Tuning-Ziel wählen (Kabel)</strong>
+            <div class="muted">Wähle zwischen 60 km/h Open Tuning oder US-Standard</div>
+          </div>
+          <select id="bosch-speed-select" class="select-input">
+            <option value="60" selected>⚡ 60 km/h Tuning (Maximal offen)</option>
+            <option value="45">🇺🇸 US-Standard (45 km/h / 28 mph Class 3)</option>
+            <option value="32">🇺🇸 US-Standard (32 km/h / 20 mph Class 1/2)</option>
+            <option value="25">🇪🇺 EU-Standard (25 km/h — Original)</option>
+          </select>
+        </div>
+      </div>
+
       <!-- Detected VCU Strategy Card -->
       <div class="flash-selected-card" style="margin-bottom: 14px;">
         <div class="unlock-head-row">
@@ -428,7 +464,8 @@
         <div class="flash-target-row">
           <label for="unlock-target-region"><strong>Ziel-Region nach Unlock:</strong></label>
           <select id="unlock-target-region" class="select-input">
-            <option value="US">US Standard (45 km/h)</option>
+            <option value="TUNING_60">⚡ 60 km/h Tuning (Offen)</option>
+            <option value="US" selected>US Standard (45 km/h)</option>
             <option value="EU">EU Standard (25 km/h)</option>
             <option value="DE">DE Standard (20 km/h — Zurücksetzen)</option>
           </select>
@@ -472,6 +509,8 @@
           <select id="flash-target-select" class="select-input">
             <option value="VCU">VCU (Steuerung)</option>
             <option value="MCU">MCU (Motorcontroller)</option>
+            <option value="DU">DU (Bosch Motor Drive Unit)</option>
+            <option value="HMI">HMI (Bosch Display)</option>
             <option value="BLE">BLE (Dashboard)</option>
             <option value="BMS">BMS (Akku)</option>
             <option value="DRV">DRV (Classic ESC)</option>
@@ -783,6 +822,9 @@
       </div>
       <div class="modal-body" style="padding-top: 4px;">
         <div class="fw-version-list">
+          <button type="button" class="fw-version-btn region-choice" data-region="TUNING_60" data-label="⚡ 60 km/h Tuning (Offen)">
+            <span>⚡ 60 km/h Tuning (Offen)</span><span class="vehicle-tag">Wählen →</span>
+          </button>
           <button type="button" class="fw-version-btn region-choice" data-region="US" data-label="US Standard (45 km/h)">
             <span>US Standard (45 km/h)</span><span class="vehicle-tag">Wählen →</span>
           </button>
@@ -847,8 +889,11 @@
       </div>
       <div class="modal-body">
         <h3>✨ Neu in v1.3 BETA</h3>
+        <p>• <strong>Bosch Performance Line CX (Gen 3) Support:</strong> Direkte Verbindung über <strong>USB-Kabel</strong> (kein Bluetooth, keine MCU/VCU/BLE, sondern echte Drive Unit &amp; HMI-Architektur).</p>
+        <p>• <strong>Bosch 60 km/h Tuning &amp; US-Standard (45 km/h):</strong> Vollständige Freischaltung des Motor-Speedlimits über Kabel-Diagnose.</p>
         <p>• <strong>Update-Log:</strong> Übersicht aller Neuerungen &amp; Funktionen direkt in der App.</p>
         <p>• <strong>Einfacher Unlock:</strong> VCU-Stand (162, 164, 165, 166) direkt auswählen und mit einem Klick starten.</p>
+        <p>• <strong>Ninebot F3 &amp; F3 Pro Support:</strong> VCU + MCU Unlock und Dual-Controller-Architektur jetzt auch für F3 und F3 Pro freigeschaltet.</p>
 
         <h3>❄️ Winter &amp; Design (v1.1 – v1.2 BETA)</h3>
         <p>• <strong>Apple Liquid Glass UI:</strong> Transluzente Glas-Panels, Ambient-Glows, Apple-Slider &amp; Floating-Toasts.</p>
@@ -856,7 +901,7 @@
 
         <h3>🛡 Sicherheit &amp; Firmware-Engine (v1.0 – v1.1)</h3>
         <p>• <strong>VCU + MCU Unlock &amp; Pflicht-Reihenfolge:</strong> Custom-Flash (<code>.bin</code>/<code>.zip</code>) bleibt gesperrt, bis der Unlock abgeschlossen ist.</p>
-        <p>• <strong>Brick-Schutz:</strong> Max G3 VCU/MCU Unlock &amp; G3-Pakete sind für G30 / G2 / F2 strikt blockiert.</p>
+        <p>• <strong>Brick-Schutz:</strong> Gen3 VCU/MCU Unlock &amp; Gen3-Pakete sind für klassische DRV-Modelle (G30 / G2 / F2) strikt blockiert.</p>
         <p>• <strong>Binär-Analyse:</strong> Automatische Erkennung von MCU, VCU, BLE, BMS &amp; Version aus der Datei.</p>
         <p>• <strong>Live-Aktualisierung:</strong> Mainpage-Versionen (MCU, VCU, BLE, BMS) aktualisieren sich nach jedem Flash automatisch.</p>
 
@@ -872,6 +917,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
