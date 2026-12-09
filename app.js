@@ -288,7 +288,7 @@ function showVehicleSelector() {
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
-  selectedVehicleSub.textContent = `${vehicle.name} • v1.2 BETA ❄️`;
+  selectedVehicleSub.textContent = `${vehicle.name} • v1.3 BETA ❄️`;
   document.getElementById("header-scooter-img").src = vehicle.img;
   document.getElementById("header-scooter-img").alt = vehicle.name;
 
@@ -333,6 +333,11 @@ function selectVehicle(vehicle) {
 
   updateDemoUI();
   updateHeroStatus();
+  if (isG3 && typeof demoVcuSelect !== "undefined" && demoVcuSelect) {
+    detectAndRouteVcu(demoVcuSelect.value);
+  } else {
+    detectAndRouteVcu("");
+  }
   updateFlashButtonState();
   if (typeof updateUnlockButtonState === "function") updateUnlockButtonState();
 }
@@ -2086,6 +2091,24 @@ syncAllRangeTracks();
   }
   requestAnimationFrame(tick);
 })();
+
+// ============================================================
+// 12. Update-Log / Changelog Modal
+// ============================================================
+const changelogModal = document.getElementById("changelog-modal");
+const openChangelogBtn = document.getElementById("open-changelog-btn");
+const settingsChangelogBtn = document.getElementById("settings-changelog-btn");
+const closeChangelogBtn = document.getElementById("close-changelog-btn");
+
+if (openChangelogBtn && changelogModal) {
+  openChangelogBtn.addEventListener("click", () => changelogModal.classList.remove("hidden"));
+}
+if (settingsChangelogBtn && changelogModal) {
+  settingsChangelogBtn.addEventListener("click", () => changelogModal.classList.remove("hidden"));
+}
+if (closeChangelogBtn && changelogModal) {
+  closeChangelogBtn.addEventListener("click", () => changelogModal.classList.add("hidden"));
+}
 
 // Auto-unlock on load after all DOM refs are initialized
 if (getConsent("nb_unlocked") === "1") {
