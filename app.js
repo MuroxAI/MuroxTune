@@ -367,6 +367,22 @@ function selectVehicle(vehicle) {
   if (scanAllWrap) scanAllWrap.classList.toggle("hidden", isBosch);
   const cableNote = document.getElementById("cable-note");
   if (cableNote) cableNote.classList.toggle("hidden", !isBosch);
+  const unlockTitle = document.getElementById("unlock-section-title");
+  if (unlockTitle) {
+    unlockTitle.textContent = isBosch
+      ? "Bosch CX Gen 3 Tuning (USB-Kabel)"
+      : supportsVcuUnlock
+      ? "VCU & MCU Unlock-Assistent"
+      : "DRV Unlock-Status";
+  }
+  const unlockSourceRow = document.getElementById("unlock-source-row");
+  const unlockRegionRow = document.getElementById("unlock-region-row");
+  if (unlockSourceRow) unlockSourceRow.classList.toggle("hidden", isBosch);
+  if (unlockRegionRow) unlockRegionRow.classList.toggle("hidden", isBosch);
+  if (isBosch) {
+    const customBox = document.getElementById("unlock-custom-box");
+    if (customBox) customBox.classList.add("hidden");
+  }
 
   // Reset loaded firmware, version overrides and Unlock-Gate when switching scooter model
   isUnlockCompleted = false;
@@ -1002,11 +1018,18 @@ regionUsBtn.addEventListener("click", () => setRegion("US"));
 
 const regionSheetModal = document.getElementById("region-sheet-modal");
 quickRegionBtn.addEventListener("click", () => {
-  if (!demoMode && !(bleDevice && bleDevice.gatt.connected)) return;
+  if (!demoMode && !serialPort && !(bleDevice && bleDevice.gatt.connected)) return;
   const showUnsafe = document.getElementById("set-unsafe-regions").checked;
+  const isBosch = Boolean(selectedVehicle && selectedVehicle.isBoschCable);
   document.querySelectorAll(".region-choice").forEach((btn) => {
-    const isDe = btn.dataset.region === "DE";
-    btn.classList.toggle("hidden", !showUnsafe && !isDe);
+    const region = btn.dataset.region;
+    const isDe = region === "DE";
+    const isBoschOnly = region === "TUNING_60";
+    if (isBoschOnly) {
+      btn.classList.toggle("hidden", !isBosch);
+    } else {
+      btn.classList.toggle("hidden", !showUnsafe && !isDe);
+    }
   });
   regionSheetModal.classList.remove("hidden");
 });

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=22" />
+  <link rel="stylesheet" href="style.css?v=23" />
 </head>
 <body>
   <!-- Atmospheric Liquid Glass Ambient Backdrop -->
@@ -374,9 +374,9 @@
       </div>
     </section>
 
-    <!-- TAB: UNLOCK (VCU 162 / 164 / 165 / 166 + MCU) -->
+    <!-- TAB: UNLOCK -->
     <section id="tab-unlock" class="tab-panel hidden">
-      <div class="section-title">VCU &amp; MCU Erkennung &amp; Unlock-Assistent</div>
+      <div class="section-title" id="unlock-section-title">Unlock-Assistent</div>
 
       <!-- VCU Version Selector -->
       <div class="card" id="demo-vcu-tester" style="margin-bottom: 14px;">
@@ -446,25 +446,24 @@
       </div>
 
       <div class="card">
-        <div class="flash-target-row">
+        <div class="flash-target-row" id="unlock-source-row">
           <label for="unlock-source-mode"><strong>Unlock-Quelle:</strong></label>
           <select id="unlock-source-mode" class="select-input">
-            <option value="auto">Automatisch (Repo 1.5.6 Compat / Soft-Unlock)</option>
-            <option value="custom">Eigene Custom-Firmware / Unlock-Paket (.bin / .zip / .shfw)</option>
+            <option value="auto">Automatisch (VCU + MCU Compat)</option>
+            <option value="custom">Eigene Firmware / Unlock-Paket (.bin / .zip)</option>
           </select>
         </div>
 
         <div id="unlock-custom-box" class="hidden" style="margin-bottom: 12px;">
           <div class="btn-row" style="margin-top: 0;">
-            <button type="button" id="unlock-pick-custom-btn" class="btn btn-secondary btn-sm">📁 Eigenes CFW-/Unlock-Paket wählen</button>
+            <button type="button" id="unlock-pick-custom-btn" class="btn btn-secondary btn-sm">📁 Eigenes Unlock-Paket wählen</button>
             <span class="muted" id="unlock-custom-label" style="align-self: center;">Keine eigene Datei gewählt</span>
           </div>
         </div>
 
-        <div class="flash-target-row">
+        <div class="flash-target-row" id="unlock-region-row">
           <label for="unlock-target-region"><strong>Ziel-Region nach Unlock:</strong></label>
           <select id="unlock-target-region" class="select-input">
-            <option value="TUNING_60">⚡ 60 km/h Tuning (Offen)</option>
             <option value="US" selected>US Standard (45 km/h)</option>
             <option value="EU">EU Standard (25 km/h)</option>
             <option value="DE">DE Standard (20 km/h — Zurücksetzen)</option>
@@ -917,6 +916,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
