@@ -36,6 +36,30 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: true, changed: result.meta.changes || 0 });
   }
 
+  if (body.action === "reset_device") {
+    const code = normalizeCode(body.code);
+    if (!code || code.length > 100) return json({ error: "Lizenzcode fehlt." }, 400);
+    const codeHash = await hashText(code);
+    const license = await env.LICENSE_DB.prepare(
+      "SELECT state, expires_at, device_hash FROM licenses WHERE code_hash = ?"
+    ).bind(codeHash).first();
+    if (!license) return json({ error: "Lizenzcode wurde nicht gefunden." }, 404);
+    if (license.state === "revoked") return json({ error: "Der Lizenzcode wurde widerrufen." }, 409);
+    if (license.state === "expired" || (license.expires_at !== null && license.expires_at <= Date.now())) {
+      await env.LICENSE_DB.prepare(
+        "UPDATE licenses SET state = 'expired' WHERE code_hash = ? AND state = 'active'"
+      ).bind(codeHash).run();
+      return json({ error: "Die Lizenz ist abgelaufen." }, 409);
+    }
+    if (license.state !== "active") {
+      return json({ error: "Der Lizenzcode wurde noch nicht aktiviert; es gibt keine Gerätebindung zurückzusetzen." }, 409);
+    }
+    const result = await env.LICENSE_DB.prepare(
+      "UPDATE licenses SET device_hash = NULL WHERE code_hash = ? AND state = 'active' AND (expires_at IS NULL OR expires_at > ?)"
+    ).bind(codeHash, Date.now()).run();
+    return json({ ok: true, changed: result.meta.changes || 0 });
+  }
+
   if (body.action !== "create") return json({ error: "Unbekannte Aktion." }, 400);
   const hours = Number(body.hours);
   const quantity = Number(body.quantity);

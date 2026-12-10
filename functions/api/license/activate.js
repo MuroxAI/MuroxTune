@@ -31,6 +31,14 @@ export async function onRequestPost({ request, env }) {
     await env.LICENSE_DB.prepare(
       "UPDATE licenses SET state = 'active', activated_at = ?, expires_at = ?, device_hash = ? WHERE code_hash = ? AND state = 'unused'"
     ).bind(now, expiry, deviceHash, codeHash).run();
+  } else if (existing.state === "active" && existing.device_hash === null) {
+    if (existing.expires_at !== null && existing.expires_at <= now) {
+      await env.LICENSE_DB.prepare("UPDATE licenses SET state = 'expired' WHERE code_hash = ? AND state = 'active'").bind(codeHash).run();
+      return json({ error: "Die Lizenz ist abgelaufen." }, 403);
+    }
+    await env.LICENSE_DB.prepare(
+      "UPDATE licenses SET device_hash = ? WHERE code_hash = ? AND state = 'active' AND device_hash IS NULL"
+    ).bind(deviceHash, codeHash).run();
   }
 
   const license = await env.LICENSE_DB.prepare(

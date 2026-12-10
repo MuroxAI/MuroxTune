@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MuroxTune Lizenzverwaltung</title>
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=26">
   <style>
     .admin-wrap{max-width:860px;margin:32px auto;padding:20px}
     .admin-card{padding:24px;margin:16px 0}
@@ -47,6 +47,12 @@
       <p class="muted">Der Code wird sofort gesperrt, auch wenn seine Laufzeit noch nicht abgelaufen ist.</p>
       <input id="revoke-code" type="password" autocomplete="off" placeholder="Lizenzcode">
       <button id="revoke-button" class="btn btn-ghost">Lizenz widerrufen</button>
+    </div>
+    <div class="auth-card admin-card">
+      <h2>Gerätebindung zurücksetzen</h2>
+      <p class="muted">Gibt den aktiven Code für ein neues Browser-Geräteprofil frei. Der Timer läuft weiter.</p>
+      <input id="reset-code" type="password" autocomplete="off" placeholder="Lizenzcode">
+      <button id="reset-device-button" class="btn btn-ghost">Gerätebindung zurücksetzen</button>
     </div>
     <div class="auth-card admin-card">
       <div class="connect-compact-row">
@@ -159,6 +165,22 @@
         await adminRequest({ action: "revoke", code });
         document.getElementById("revoke-code").value = "";
         showMessage("Code wurde widerrufen, sofern er gefunden wurde.", false);
+      } catch (error) {
+        showMessage(error.message, true);
+      }
+    });
+
+    document.getElementById("reset-device-button").addEventListener("click", async () => {
+      const code = document.getElementById("reset-code").value.trim();
+      if (!code) {
+        showMessage("Bitte den Lizenzcode eingeben.", true);
+        return;
+      }
+      if (!window.confirm("Gerätebindung für diesen Code zurücksetzen? Die Laufzeit bleibt unverändert.")) return;
+      try {
+        const result = await adminRequest({ action: "reset_device", code });
+        document.getElementById("reset-code").value = "";
+        showMessage(result.changed ? "Gerätebindung zurückgesetzt. Der Timer läuft weiter." : "Die Gerätebindung war bereits frei. Der Timer läuft weiter.", false);
       } catch (error) {
         showMessage(error.message, true);
       }
