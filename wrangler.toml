@@ -5,5 +5,5 @@ pages_build_output_dir = "."
 [[d1_databases]]
 binding = "LICENSE_DB"
 database_name = "muroxtune-licenses"
-database_id = "SET_AFTER_CREATING_D1"
+database_id = "7729bc96-0f57-487f-964f-1b675d03d7aa"
 migrations_dir = "migrations"
