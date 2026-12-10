@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuroxTune Lizenzverwaltung</title>
+  <link rel="stylesheet" href="style.css?v=25">
+  <style>
+    .admin-wrap{max-width:860px;margin:32px auto;padding:20px}
+    .admin-card{padding:24px;margin:16px 0}
+    .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+    .admin-code-output{white-space:pre-wrap;word-break:break-all;font-family:monospace;background:rgba(0,0,0,.25);padding:14px;border-radius:12px}
+    .admin-notice{margin:12px 0;padding:12px;border-radius:10px}
+    .admin-notice.error{color:#fecaca;background:rgba(239,68,68,.12)}
+    .admin-notice.ok{color:#bbf7d0;background:rgba(34,197,94,.12)}
+  </style>
+</head>
+<body>
+  <main class="admin-wrap">
+    <div class="auth-card admin-card">
+      <div class="auth-badge">MUROXTUNE ADMIN</div>
+      <h1>Lizenzverwaltung</h1>
+      <p class="muted">Admin-Token aus dem Hosting-Dashboard eingeben. Der Token wird nicht gespeichert.</p>
+      <input id="admin-token" type="password" autocomplete="off" placeholder="Admin-Token">
+      <div class="admin-grid">
+        <label>Dauer
+          <select id="duration">
+            <option value="1">1 Stunde</option><option value="6">6 Stunden</option>
+            <option value="12">12 Stunden</option><option value="24">1 Tag</option>
+            <option value="72">3 Tage</option><option value="168">1 Woche</option>
+            <option value="336">2 Wochen</option><option value="720">1 Monat</option>
+            <option value="2160">3 Monate</option><option value="4320">6 Monate</option>
+            <option value="8760">1 Jahr</option><option value="0">Lifetime</option>
+          </select>
+        </label>
+        <label>Anzahl
+          <select id="quantity"><option>1</option><option>5</option><option>10</option><option>25</option></select>
+        </label>
+      </div>
+      <button id="create-button" class="btn btn-primary">Codes erstellen</button>
+      <div id="message" class="admin-notice hidden" role="status"></div>
+      <pre id="codes" class="admin-code-output hidden"></pre>
+    </div>
+
+    <div class="auth-card admin-card">
+      <h2>Code widerrufen</h2>
+      <p class="muted">Der Code wird sofort gesperrt, auch wenn seine Laufzeit noch nicht abgelaufen ist.</p>
+      <input id="revoke-code" type="password" autocomplete="off" placeholder="Lizenzcode">
+      <button id="revoke-button" class="btn btn-ghost">Lizenz widerrufen</button>
+    </div>
+    <div class="auth-card admin-card">
+      <div class="connect-compact-row">
+        <h2>Lizenzübersicht</h2>
+        <button id="refresh-button" class="btn btn-ghost">Aktualisieren</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Status</th><th>Dauer</th><th>Aktiviert</th><th>Läuft ab</th></tr></thead>
+          <tbody id="license-list"><tr><td colspan="5">Token eingeben und Aktualisieren klicken.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+  <script>
+    const tokenInput = document.getElementById("admin-token");
+    const message = document.getElementById("message");
+    const codesOutput = document.getElementById("codes");
+
+    async function adminRequest(payload) {
+      const response = await fetch("/api/admin/licenses", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + tokenInput.value,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload),
+        cache: "no-store"
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Anfrage fehlgeschlagen.");
+      return result;
+    }
+
+    function showMessage(text, isError) {
+      message.textContent = text;
+      message.className = "admin-notice " + (isError ? "error" : "ok");
+    }
+
+    function formatDuration(seconds) {
+      if (seconds === 0) return "Lifetime";
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      if (days) return days + " Tage";
+      return hours + " Stunden";
+    }
+
+    async function loadLicenses() {
+      const response = await fetch("/api/admin/licenses", {
+        headers: { "Authorization": "Bearer " + tokenInput.value },
+        cache: "no-store"
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Lizenzliste konnte nicht geladen werden.");
+      const tbody = document.getElementById("license-list");
+      tbody.replaceChildren();
+      for (const license of result.licenses) {
+        const row = document.createElement("tr");
+        const values = [
+          license.id,
+          license.state,
+          formatDuration(license.duration_seconds),
+          license.activated_at ? new Date(license.activated_at).toLocaleString("de-DE") : "—",
+          license.expires_at ? new Date(license.expires_at).toLocaleString("de-DE") : (license.state === "active" ? "Lifetime" : "—")
+        ];
+        for (const value of values) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        }
+        tbody.appendChild(row);
+      }
+      if (!result.licenses.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.textContent = "Noch keine Codes vorhanden.";
+        row.appendChild(cell);
+        tbody.appendChild(row);
+      }
+    }
+
+    document.getElementById("refresh-button").addEventListener("click", async () => {
+      try {
+        await loadLicenses();
+        showMessage("Lizenzliste aktualisiert.", false);
+      } catch (error) {
+        showMessage(error.message, true);
+      }
+    });
+    document.getElementById("create-button").addEventListener("click", async () => {
+      codesOutput.classList.add("hidden");
+      try {
+        const result = await adminRequest({
+          action: "create",
+          hours: Number(document.getElementById("duration").value),
+          quantity: Number(document.getElementById("quantity").value)
+        });
+        codesOutput.textContent = result.codes.join("\n");
+        codesOutput.classList.remove("hidden");
+        showMessage("Codes werden nur jetzt angezeigt. Kopiere sie und bewahre sie sicher auf.", false);
+      } catch (error) {
+        showMessage(error.message, true);
+      }
+    });
+
+    document.getElementById("revoke-button").addEventListener("click", async () => {
+      try {
+        const code = document.getElementById("revoke-code").value.trim();
+        await adminRequest({ action: "revoke", code });
+        document.getElementById("revoke-code").value = "";
+        showMessage("Code wurde widerrufen, sofern er gefunden wurde.", false);
+      } catch (error) {
+        showMessage(error.message, true);
+      }
+    });
+  </script>
+</body>
+</html>

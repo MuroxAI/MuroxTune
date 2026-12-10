@@ -26,53 +26,142 @@ function clearConsent(key) {
 }
 
 // ============================================================
-// 1. Private Access Gate (SHA-256 PIN Check)
-// ============================================================
-const DEFAULT_PIN = "2468";
-
 const authGate = document.getElementById("auth-gate");
 const disclaimerModal = document.getElementById("disclaimer-modal");
 const vehicleScreen = document.getElementById("vehicle-screen");
 const appEl = document.getElementById("app");
 
 const authForm = document.getElementById("auth-form");
-const pinInput = document.getElementById("pin-input");
+const licenseInput = document.getElementById("license-input");
 const authError = document.getElementById("auth-error");
+const licenseBadges = document.querySelectorAll(".license-badge");
 
-async function sha256(text) {
-  const data = new TextEncoder().encode(text);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(hashBuffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+let licenseExpiresAt = null;
+let licenseCountdownInterval = null;
+let licenseCheckInterval = null;
+
+function getDeviceId() {
+  let id = localStorage.getItem("murox_license_device");
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem("murox_license_device", id);
+  }
+  return id;
 }
 
-function lockApp() {
-  clearConsent("nb_unlocked");
+async function licenseRequest(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    cache: "no-store"
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "Lizenz konnte nicht geprüft werden.");
+  return result;
+}
+
+function formatLicenseTime(expiresAt) {
+  if (expiresAt === null) return "Lifetime";
+  const seconds = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainingSeconds = seconds % 60;
+  if (days > 0) return days + " T " + hours + " Std.";
+  if (hours > 0) return hours + " Std. " + minutes + " Min.";
+  if (minutes > 0) return minutes + " Min. " + remainingSeconds + " Sek.";
+  return remainingSeconds + " Sek.";
+}
+
+function updateLicenseBadges() {
+  if (licenseExpiresAt !== null && licenseExpiresAt <= Date.now()) {
+    lockApp("Lizenz abgelaufen. Bitte einen neuen Code eingeben.");
+    return;
+  }
+  const label = licenseExpiresAt === null
+    ? "Lizenz: Lifetime"
+    : "Lizenz: " + formatLicenseTime(licenseExpiresAt);
+  licenseBadges.forEach((badge) => {
+    badge.textContent = label;
+    badge.classList.remove("hidden");
+  });
+}
+
+function startLicenseTimers(expiresAt) {
+  licenseExpiresAt = expiresAt;
+  if (licenseCountdownInterval) clearInterval(licenseCountdownInterval);
+  if (licenseCheckInterval) clearInterval(licenseCheckInterval);
+  updateLicenseBadges();
+  licenseCountdownInterval = setInterval(updateLicenseBadges, 1000);
+  licenseCheckInterval = setInterval(async () => {
+    const code = localStorage.getItem("murox_license_code");
+    if (!code) return;
+    try {
+      const current = await licenseRequest("/api/license/status", { code, deviceId: getDeviceId() });
+      licenseExpiresAt = current.expiresAt;
+      updateLicenseBadges();
+    } catch (error) {
+      lockApp(error.message || "Lizenzprüfung fehlgeschlagen.");
+    }
+  }, 60000);
+}
+
+function lockApp(message) {
+  localStorage.removeItem("murox_license_code");
+  if (licenseCountdownInterval) clearInterval(licenseCountdownInterval);
+  if (licenseCheckInterval) clearInterval(licenseCheckInterval);
+  licenseCountdownInterval = null;
+  licenseCheckInterval = null;
+  licenseExpiresAt = null;
   authGate.classList.remove("hidden");
   disclaimerModal.classList.add("hidden");
   vehicleScreen.classList.add("hidden");
   appEl.classList.add("hidden");
-  pinInput.value = "";
+  licenseBadges.forEach((badge) => badge.classList.add("hidden"));
+  licenseInput.value = "";
+  authError.textContent = message || "Lizenzcode konnte nicht geprüft werden.";
+  authError.classList.toggle("hidden", !message);
 }
 
-document.getElementById("lock-btn-1").addEventListener("click", lockApp);
-document.getElementById("lock-btn-2").addEventListener("click", lockApp);
+document.getElementById("lock-btn-1").addEventListener("click", () => lockApp());
+document.getElementById("lock-btn-2").addEventListener("click", () => lockApp());
 
-authForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const entered = pinInput.value.trim();
-  if ((await sha256(entered)) === (await sha256(DEFAULT_PIN))) {
-    authError.classList.add("hidden");
-    setConsent("nb_unlocked", "1", 30);
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const code = licenseInput.value.trim().toUpperCase();
+  if (!code) return;
+  authError.classList.add("hidden");
+  const submitButton = authForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    const result = await licenseRequest("/api/license/activate", { code, deviceId: getDeviceId() });
+    localStorage.setItem("murox_license_code", code);
     authGate.classList.add("hidden");
+    startLicenseTimers(result.expiresAt);
     startAfterAuth();
-  } else {
+  } catch (error) {
+    authError.textContent = error.message || "Lizenzcode konnte nicht geprüft werden.";
     authError.classList.remove("hidden");
+  } finally {
+    submitButton.disabled = false;
   }
 });
 
-// ============================================================
+async function restoreLicenseSession() {
+  const code = localStorage.getItem("murox_license_code");
+  if (!code) return;
+  try {
+    const result = await licenseRequest("/api/license/status", { code, deviceId: getDeviceId() });
+    authGate.classList.add("hidden");
+    startLicenseTimers(result.expiresAt);
+    startAfterAuth();
+  } catch (error) {
+    localStorage.removeItem("murox_license_code");
+    authError.textContent = error.message || "Bitte Lizenz erneut eingeben.";
+    authError.classList.remove("hidden");
+  }
+}
 // 2. Mandatory Legal & Liability Modals (Saved via Cookie/localStorage)
 // ============================================================
 const modalStepBadge = document.getElementById("modal-step-badge");
@@ -327,7 +416,7 @@ function showVehicleSelector() {
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
-  selectedVehicleSub.textContent = `${vehicle.name} • v1.3 BETA ❄️`;
+  selectedVehicleSub.textContent = `${vehicle.name} • v1.4 BETA ❄️`;
   document.getElementById("header-scooter-img").src = vehicle.img;
   document.getElementById("header-scooter-img").alt = vehicle.name;
 
@@ -2154,8 +2243,5 @@ if (closeChangelogBtn && changelogModal) {
   closeChangelogBtn.addEventListener("click", () => changelogModal.classList.add("hidden"));
 }
 
-// Auto-unlock on load after all DOM refs are initialized
-if (getConsent("nb_unlocked") === "1") {
-  authGate.classList.add("hidden");
-  startAfterAuth();
-}
+// Lizenzstatus beim Laden serverseitig wiederherstellen
+restoreLicenseSession();

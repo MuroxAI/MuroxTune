@@ -187,6 +187,19 @@ h1, h2, h3 {
   box-shadow: var(--shadow-glass);
 }
 
+.license-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 220px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(56, 189, 248, 0.12);
+  color: #bae6fd;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
 /* Auth Gate */
 .auth-gate {
   min-height: 100vh;

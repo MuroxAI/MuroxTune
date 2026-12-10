@@ -1,0 +1,9 @@
+name = "muroxtune"
+compatibility_date = "2026-12-10"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "LICENSE_DB"
+database_name = "muroxtune-licenses"
+database_id = "SET_AFTER_CREATING_D1"
+migrations_dir = "migrations"

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=24" />
+  <link rel="stylesheet" href="style.css?v=25" />
 </head>
 <body>
   <!-- Atmospheric Liquid Glass Ambient Backdrop -->
@@ -17,27 +17,28 @@
   <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- 1. Private Access Gate -->
+  <!-- 1. License Access Gate -->
   <div id="auth-gate" class="auth-gate">
     <div class="auth-card">
-      <div class="auth-badge">PRIVATER ZUGANG</div>
+      <div class="auth-badge">LIZENZ-ZUGANG</div>
       <h1>MuroxTune</h1>
-      <p class="muted">Nur für den persönlichen Gebrauch. Bitte PIN eingeben.</p>
+      <p class="muted">Gib deinen Lizenzcode ein, um MuroxTune auf diesem Gerät zu aktivieren.</p>
       <form id="auth-form">
         <input
           type="password"
-          id="pin-input"
-          placeholder="PIN eingeben"
-          autocomplete="current-password"
+          id="license-input"
+          placeholder="Lizenzcode eingeben"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
           required
         />
-        <button type="submit" class="btn btn-primary">Entsperren</button>
+        <button type="submit" class="btn btn-primary">Lizenz aktivieren</button>
       </form>
-      <p id="auth-error" class="error-text hidden">Falsche PIN.</p>
-      <p class="hint-text">Standard-PIN: <code>2468</code></p>
+      <p id="auth-error" class="error-text hidden" role="alert">Lizenzcode konnte nicht geprüft werden.</p>
+      <p class="hint-text">Der Countdown startet bei der ersten Aktivierung.</p>
     </div>
   </div>
-
   <!-- 2. Mandatory Legal & Liability Modal (saved via Cookie/localStorage) -->
   <div id="disclaimer-modal" class="modal-overlay hidden">
     <div class="modal-card">
@@ -57,7 +58,7 @@
   <div id="vehicle-screen" class="container hidden">
     <header class="topbar">
       <div>
-        <span class="badge">MuroxTune v1.3 BETA ❄️ • Schritt 1</span>
+        <span class="badge">MuroxTune v1.4 BETA ❄️ • Schritt 1</span>
         <h1>Wähle deinen E-Scooter</h1>
       </div>
       <div class="topbar-actions">
@@ -65,6 +66,7 @@
           <input type="checkbox" id="global-demo-toggle" />
           <span>Demo-Modus (ohne echten Scooter testen)</span>
         </label>
+        <span class="license-badge hidden" aria-live="polite"></span>
         <button id="lock-btn-1" class="btn btn-ghost btn-sm">Sperren</button>
       </div>
     </header>
@@ -91,10 +93,11 @@
         </div>
         <div>
           <h1 id="selected-vehicle-title">Ninebot Max G3</h1>
-          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v1.3 BETA ❄️</div>
+          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v1.4 BETA ❄️</div>
         </div>
       </div>
       <div class="topbar-actions">
+        <span class="license-badge hidden" aria-live="polite"></span>
         <button id="open-changelog-btn" class="btn btn-ghost btn-sm" title="Update-Log">✨ Update-Log</button>
         <button id="open-dashboard-btn" class="icon-btn" title="Live Dashboard">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
@@ -766,7 +769,7 @@
 
     <div class="section-title">Über &amp; Rechtliches</div>
     <div class="list-card">
-      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v1.3 BETA ❄️ (Winter Liquid Glass)</strong></div>
+      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v1.4 BETA ❄️ (Winter Liquid Glass)</strong></div>
       <div class="list-row"><span class="list-key">Haftung</span><strong>Nutzung nur auf Privatgelände</strong></div>
     </div>
     <div class="btn-row" style="margin-top: 12px;">
@@ -842,11 +845,13 @@
   <div id="changelog-modal" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <span class="pill-blue">MuroxTune v1.3 BETA ❄️</span>
+        <span class="pill-blue">MuroxTune v1.4 BETA ❄️</span>
         <h2>Update-Log &amp; Funktionen</h2>
       </div>
       <div class="modal-body">
-        <h3>✨ Neu in v1.3 BETA</h3>
+        <h3>✨ Neu in v1.4 BETA</h3>
+        <p>• <strong>Lizenzkarten:</strong> Codes werden beim ersten Einlösen aktiviert; die Laufzeit wird serverseitig geprüft und als Countdown angezeigt.</p>
+        <p>• <strong>Admin-Verwaltung:</strong> Zeitlich begrenzte Codes erstellen und einzelne Lizenzen widerrufen.</p>
         <p>• <strong>Update-Log:</strong> Übersicht aller Neuerungen &amp; Funktionen direkt in der App.</p>
         <p>• <strong>Einfacher Unlock:</strong> VCU-Stand (162, 164, 165, 166) direkt auswählen und mit einem Klick starten.</p>
         <p>• <strong>Ninebot F3 &amp; F3 Pro Support:</strong> VCU + MCU Unlock und Dual-Controller-Architektur jetzt auch für F3 und F3 Pro freigeschaltet.</p>
@@ -865,7 +870,7 @@
         <p>• <strong>22 Stock G3 Pakete</strong> integriert (BLE, BMS, MCU, VCU) + eigener ZIP-Parser.</p>
         <p>• <strong>Live Dashboard:</strong> Tacho (0–60 km/h), Strom, Spannung, Temperaturen &amp; Trip-Aufzeichnung.</p>
         <p>• <strong>Tools &amp; SHCFW Config:</strong> Region-Wechsel (US/EU/AU/DE/Custom), Modi, TCS, Boost, Zero-Start &amp; Tempomat.</p>
-        <p>• <strong>Demo-Modus &amp; PIN-Schutz (2468):</strong> Alles risikofrei ohne echten Scooter testbar.</p>
+        <p>• <strong>Demo-Modus:</strong> Alles risikofrei ohne echten Scooter testbar.</p>
       </div>
       <div class="modal-footer">
         <button type="button" id="close-changelog-btn" class="btn btn-primary">Schließen</button>
@@ -873,6 +878,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=24"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>
