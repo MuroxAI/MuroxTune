@@ -451,6 +451,23 @@ function selectVehicle(vehicle) {
   document.getElementById("no-repo-hint").classList.toggle("hidden", hasRepo);
   const vcuTester = document.getElementById("demo-vcu-tester");
   if (vcuTester) vcuTester.classList.toggle("hidden", !supportsVcuUnlock);
+  if (typeof demoVcuSelect !== "undefined" && demoVcuSelect) {
+    if (vehicle.id === "zt3") {
+      demoVcuSelect.innerHTML = `
+        <option value="1.5.2">ZT3 VCU 1.5.2 (Compat — Direkt-Unlock)</option>
+        <option value="1.4.15">ZT3 VCU 1.4.15 (Compat)</option>
+        <option value="1.4.11">ZT3 VCU 1.4.11 (Compat)</option>
+        <option value="1.6.4" selected>ZT3 VCU Gesperrt (Downgrade → 1.5.2 Compat)</option>
+      `;
+    } else {
+      demoVcuSelect.innerHTML = `
+        <option value="1.6.2">VCU 162 (1.6.2 — Compat / Direkt-Unlock)</option>
+        <option value="1.6.4" selected>VCU 164 (1.6.4 — XTEA Lock)</option>
+        <option value="1.6.5">VCU 165 (1.6.5 — Verstärktes XTEA)</option>
+        <option value="1.6.6">VCU 166 (1.6.6 — Strict Lock)</option>
+      `;
+    }
+  }
   const unlockTitle = document.getElementById("unlock-section-title");
   if (unlockTitle) {
     unlockTitle.textContent = supportsVcuUnlock ? "VCU & MCU Unlock-Assistent" : "DRV Unlock-Status";
@@ -2276,13 +2293,17 @@ startUnlockBtn.addEventListener("click", async () => {
     updateCustomLockUI();
 
     log(`[Unlock 3/4] Schreibe Region/SN-Unlock (${targetRegion}) für VCU + MCU...`);
-    await setRegion(targetRegion);
+    if (!isDryRun || demoMode) {
+      await setRegion(targetRegion);
+    }
     setUnlockStepState(3, "VCU+MCU Gepatcht", "done");
 
     // Schritt 4: Reboot & Reconnect-Prüfung
     setUnlockStepState(4, "Reboot...", "running");
     log("[Unlock 4/4] Sende Reboot & prüfe VCU + MCU Status...");
-    await writeRegister(0x20, 0x78, [0x01]);
+    if (!isDryRun || demoMode) {
+      await writeRegister(0x20, 0x78, [0x01]);
+    }
     await new Promise((r) => setTimeout(r, 350));
     if (demoMode || (bleDevice && bleDevice.gatt.connected)) {
       await readScooterInfo();
