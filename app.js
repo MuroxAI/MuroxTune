@@ -277,7 +277,7 @@ const VEHICLES = [
   {
     id: "f3pro",
     name: "Ninebot F3 Pro",
-    sub: "VCU + MCU + BLE + BMS • Gen3 Unlock verfügbar • Demo verfügbar",
+    sub: "VCU + MCU + BLE + BMS • 12 Pakete verfügbar • Demo verfügbar",
     img: "assets/f3-pro.png",
     hasVcuMcu: true,
     supportsVcuUnlock: true,
@@ -315,7 +315,7 @@ const VEHICLES = [
   {
     id: "f3",
     name: "Ninebot F3",
-    sub: "VCU + MCU + BLE + BMS • Gen3 Unlock verfügbar • Demo verfügbar",
+    sub: "VCU + MCU + BLE + BMS • 12 Pakete verfügbar • Demo verfügbar",
     img: "assets/f3.png",
     hasVcuMcu: true,
     supportsVcuUnlock: true,
@@ -445,7 +445,7 @@ function selectVehicle(vehicle) {
   if (heroModel) heroModel.textContent = vehicle.name;
 
   // Hide G3 firmware repo for non-G3 models; enable VCU+MCU tester for Gen3 (G3, F3, F3 Pro)
-  const hasRepo = vehicle.id === "g3" || vehicle.id === "zt3";
+  const hasRepo = vehicle.id === "g3" || vehicle.id === "zt3" || vehicle.id === "f3pro" || vehicle.id === "f3";
   const supportsVcuUnlock = Boolean(vehicle.supportsVcuUnlock);
   document.getElementById("open-repo-sheet-btn").classList.toggle("hidden", !hasRepo);
   document.getElementById("no-repo-hint").classList.toggle("hidden", hasRepo);
@@ -1209,8 +1209,33 @@ document.getElementById("goto-unlock-btn").addEventListener("click", () => {
   document.querySelector('.tab-btn[data-tab="unlock"]').click();
 });
 
+const F3PRO_FIRMWARE_CATALOG = {
+  BLE: [
+    { label: "BLE 0.3.12", path: "firmware/f3pro/ble/stock f3-ble 0.3.12.zip" },
+    { label: "BLE 0.3.14", path: "firmware/f3pro/ble/stock f3-ble 0.3.14.zip" },
+    { label: "BLE 0.4.0", path: "firmware/f3pro/ble/stock f3-ble 0.4.0.zip" },
+  ],
+  BMS: [
+    { label: "BMS 4.1.4.8", path: "firmware/f3pro/bms/stock f3-bms 4.1.4.8.zip" },
+    { label: "BMS 4.1.5.5", path: "firmware/f3pro/bms/stock f3-bms 4.1.5.5.zip" },
+  ],
+  MCU: [
+    { label: "MCU 1.4.1 (Compat)", path: "firmware/f3pro/mcu/stock f3-mcu 1.4.1 (Compat).zip" },
+    { label: "MCU 1.4.12 (Compat)", path: "firmware/f3pro/mcu/stock f3-mcu 1.4.12 (Compat).zip" },
+    { label: "MCU 1.5.0 (Compat)", path: "firmware/f3pro/mcu/stock f3-mcu 1.5.0 (Compat).zip" },
+  ],
+  VCU: [
+    { label: "VCU 1.5.4 (Compat)", path: "firmware/f3pro/vcu/stock f3-vcu 1.5.4 (Compat).zip" },
+    { label: "VCU 1.5.6 (Compat)", path: "firmware/f3pro/vcu/stock f3-vcu 1.5.6 (Compat).zip" },
+    { label: "VCU 1.5.8 (Compat)", path: "firmware/f3pro/vcu/stock f3-vcu 1.5.8 (Compat).zip" },
+    { label: "VCU 1.5.13 (Compat)", path: "firmware/f3pro/vcu/stock f3-vcu 1.5.13 (Compat).zip" },
+  ],
+};
+
 function getActiveFirmwareCatalog() {
-  return selectedVehicle && selectedVehicle.id === "zt3" ? ZT3_FIRMWARE_CATALOG : G3_FIRMWARE_CATALOG;
+  if (selectedVehicle && selectedVehicle.id === "zt3") return ZT3_FIRMWARE_CATALOG;
+  if (selectedVehicle && (selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3")) return F3PRO_FIRMWARE_CATALOG;
+  return G3_FIRMWARE_CATALOG;
 }
 
 document.getElementById("open-repo-sheet-btn").addEventListener("click", () => {
@@ -1656,17 +1681,23 @@ flashBtn.addEventListener("click", async () => {
 
   const fwModel = loadedFwInfo && loadedFwInfo.model ? loadedFwInfo.model.toLowerCase() : null;
   const lowerName = loadedFirmware.name.toLowerCase();
-  if (selectedVehicle.id === "zt3" && (fwModel === "g3" || lowerName.includes("g3-"))) {
-    showToast("⛔ Brick-Schutz: Max G3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist für Max G3, nicht für ZT3.`);
+  const isF3Gen3 = selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3";
+  if (selectedVehicle.id === "zt3" && (fwModel === "g3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("g3-") || lowerName.includes("f3-"))) {
+    showToast("⛔ Brick-Schutz: Max G3 / F3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ZT3.`);
     return;
   }
-  if (selectedVehicle.id === "g3" && (fwModel === "zt3" || lowerName.includes("zt3-"))) {
-    showToast("⛔ Brick-Schutz: ZT3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist für ZT3, nicht für Max G3.`);
+  if (selectedVehicle.id === "g3" && (fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("zt3-") || lowerName.includes("f3-"))) {
+    showToast("⛔ Brick-Schutz: ZT3 / F3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für Max G3.`);
     return;
   }
-  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || fwModel === "g3" || fwModel === "zt3")) {
+  if (isF3Gen3 && (fwModel === "g3" || fwModel === "zt3" || lowerName.includes("g3-") || lowerName.includes("zt3-"))) {
+    showToast("⛔ Brick-Schutz: Max G3 / ZT3 Firmware darf nicht auf den F3 / F3 Pro geflasht werden!", "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ${selectedVehicle.name}.`);
+    return;
+  }
+  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || fwModel === "g3" || fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro")) {
     showToast(`⛔ Brick-Schutz: ${targetLabel} / Gen3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
     log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} (${targetLabel}) ist inkompatibel mit ${selectedVehicle.name}.`);
     return;
@@ -2146,17 +2177,23 @@ startUnlockBtn.addEventListener("click", async () => {
 
   const fwModel = loadedFwInfo && loadedFwInfo.model ? loadedFwInfo.model.toLowerCase() : null;
   const lowerName = loadedFirmware.name.toLowerCase();
-  if (selectedVehicle.id === "zt3" && (fwModel === "g3" || lowerName.includes("g3-"))) {
-    showToast("⛔ Brick-Schutz: Max G3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist für Max G3, nicht für ZT3.`);
+  const isF3Gen3 = selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3";
+  if (selectedVehicle.id === "zt3" && (fwModel === "g3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("g3-") || lowerName.includes("f3-"))) {
+    showToast("⛔ Brick-Schutz: Max G3 / F3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ZT3.`);
     return;
   }
-  if (selectedVehicle.id === "g3" && (fwModel === "zt3" || lowerName.includes("zt3-"))) {
-    showToast("⛔ Brick-Schutz: ZT3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist für ZT3, nicht für Max G3.`);
+  if (selectedVehicle.id === "g3" && (fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("zt3-") || lowerName.includes("f3-"))) {
+    showToast("⛔ Brick-Schutz: ZT3 / F3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für Max G3.`);
     return;
   }
-  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || fwModel === "g3" || fwModel === "zt3")) {
+  if (isF3Gen3 && (fwModel === "g3" || fwModel === "zt3" || lowerName.includes("g3-") || lowerName.includes("zt3-"))) {
+    showToast("⛔ Brick-Schutz: Max G3 / ZT3 Firmware darf nicht auf den F3 / F3 Pro geflasht werden!", "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ${selectedVehicle.name}.`);
+    return;
+  }
+  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || fwModel === "g3" || fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro")) {
     showToast(`⛔ Brick-Schutz: ${targetLabel} / Gen3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
     log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} (${targetLabel}) ist inkompatibel mit ${selectedVehicle.name}.`);
     return;
@@ -2204,6 +2241,8 @@ startUnlockBtn.addEventListener("click", async () => {
       const downgradePath =
         selectedVehicle.id === "zt3"
           ? "firmware/zt3/vcu/stock zt3-vcu 1.5.2 (Compat).zip"
+          : selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3"
+          ? "firmware/f3pro/vcu/stock f3-vcu 1.5.6 (Compat).zip"
           : activeVcuProfile.downgradeZip;
       const downgradeVer = selectedVehicle.id === "zt3" ? "1.5.2" : "1.5.6";
       log(`[Unlock 3/4] Lade VCU Downgrade-Paket: ${downgradePath}...`);
@@ -2218,7 +2257,12 @@ startUnlockBtn.addEventListener("click", async () => {
         demoVersionState.VCU = downgradeVer;
         liveVersionOverrides.VCU = downgradeVer;
         if (selectedVehicle.hasVcuMcu) {
-          const mcuVer = selectedVehicle.id === "zt3" ? "1.5.2 (Unlocked)" : "1.5.7 (Unlocked)";
+          const mcuVer =
+            selectedVehicle.id === "zt3"
+              ? "1.5.2 (Unlocked)"
+              : selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3"
+              ? "1.5.0 (Unlocked)"
+              : "1.5.7 (Unlocked)";
           demoVersionState.MCU = mcuVer;
           liveVersionOverrides.MCU = mcuVer;
         }
