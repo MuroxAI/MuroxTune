@@ -259,7 +259,7 @@ const VEHICLES = [
     id: "g3",
     name: "Ninebot Max G3",
     sub: "VCU + MCU + BLE + BMS • 22 Pakete verfügbar • Demo verfügbar",
-    img: "assets/max-g3.jpg",
+    img: "assets/max-g3-real.png",
     hasVcuMcu: true,
     supportsVcuUnlock: true,
     bleName: "NBMaxG3_Demo",
