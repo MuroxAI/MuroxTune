@@ -1696,28 +1696,25 @@ flashBtn.addEventListener("click", async () => {
   ).toUpperCase();
   const autoUnlock = document.getElementById("flash-auto-unlock").checked;
 
-  const fwModel = loadedFwInfo && loadedFwInfo.model ? loadedFwInfo.model.toLowerCase() : null;
-  const lowerName = loadedFirmware.name.toLowerCase();
-  const isF3Gen3 = selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3";
-  if (selectedVehicle.id === "zt3" && (fwModel === "g3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("g3-") || lowerName.includes("f3-"))) {
-    showToast("⛔ Brick-Schutz: Max G3 / F3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ZT3.`);
-    return;
-  }
-  if (selectedVehicle.id === "g3" && (fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("zt3-") || lowerName.includes("f3-"))) {
-    showToast("⛔ Brick-Schutz: ZT3 / F3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für Max G3.`);
-    return;
-  }
-  if (isF3Gen3 && (fwModel === "g3" || fwModel === "zt3" || lowerName.includes("g3-") || lowerName.includes("zt3-"))) {
-    showToast("⛔ Brick-Schutz: Max G3 / ZT3 Firmware darf nicht auf den F3 / F3 Pro geflasht werden!", "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ${selectedVehicle.name}.`);
-    return;
-  }
-  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || fwModel === "g3" || fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro")) {
-    showToast(`⛔ Brick-Schutz: ${targetLabel} / Gen3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} (${targetLabel}) ist inkompatibel mit ${selectedVehicle.name}.`);
-    return;
+  if (useCustom && loadedFirmware) {
+    const fwModel = loadedFwInfo && loadedFwInfo.model ? loadedFwInfo.model.toLowerCase() : null;
+    const lowerName = loadedFirmware.name.toLowerCase();
+    const isF3Gen3 = selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3";
+    if (selectedVehicle.id === "zt3" && (fwModel === "g3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("g3-") || lowerName.includes("f3-"))) {
+      showToast("⛔ Brick-Schutz: Max G3 / F3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
+      log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ZT3.`);
+      return;
+    }
+    if (selectedVehicle.id === "g3" && (fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("zt3-") || lowerName.includes("f3-"))) {
+      showToast("⛔ Brick-Schutz: ZT3 / F3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
+      log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für Max G3.`);
+      return;
+    }
+    if (isF3Gen3 && (fwModel === "g3" || fwModel === "zt3" || lowerName.includes("g3-") || lowerName.includes("zt3-"))) {
+      showToast("⛔ Brick-Schutz: Max G3 / ZT3 Firmware darf nicht auf den F3 / F3 Pro geflasht werden!", "error");
+      log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ${selectedVehicle.name}.`);
+      return;
+    }
   }
 
   if (!isDryRun) {
@@ -2202,28 +2199,25 @@ startUnlockBtn.addEventListener("click", async () => {
     return;
   }
 
-  const fwModel = loadedFwInfo && loadedFwInfo.model ? loadedFwInfo.model.toLowerCase() : null;
-  const lowerName = loadedFirmware.name.toLowerCase();
-  const isF3Gen3 = selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3";
-  if (selectedVehicle.id === "zt3" && (fwModel === "g3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("g3-") || lowerName.includes("f3-"))) {
-    showToast("⛔ Brick-Schutz: Max G3 / F3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ZT3.`);
-    return;
-  }
-  if (selectedVehicle.id === "g3" && (fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("zt3-") || lowerName.includes("f3-"))) {
-    showToast("⛔ Brick-Schutz: ZT3 / F3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für Max G3.`);
-    return;
-  }
-  if (isF3Gen3 && (fwModel === "g3" || fwModel === "zt3" || lowerName.includes("g3-") || lowerName.includes("zt3-"))) {
-    showToast("⛔ Brick-Schutz: Max G3 / ZT3 Firmware darf nicht auf den F3 / F3 Pro geflasht werden!", "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ${selectedVehicle.name}.`);
-    return;
-  }
-  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || fwModel === "g3" || fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro")) {
-    showToast(`⛔ Brick-Schutz: ${targetLabel} / Gen3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
-    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} (${targetLabel}) ist inkompatibel mit ${selectedVehicle.name}.`);
-    return;
+  if (useCustom && loadedFirmware) {
+    const fwModel = loadedFwInfo && loadedFwInfo.model ? loadedFwInfo.model.toLowerCase() : null;
+    const lowerName = loadedFirmware.name.toLowerCase();
+    const isF3Gen3 = selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3";
+    if (selectedVehicle.id === "zt3" && (fwModel === "g3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("g3-") || lowerName.includes("f3-"))) {
+      showToast("⛔ Brick-Schutz: Max G3 / F3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
+      log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ZT3.`);
+      return;
+    }
+    if (selectedVehicle.id === "g3" && (fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("zt3-") || lowerName.includes("f3-"))) {
+      showToast("⛔ Brick-Schutz: ZT3 / F3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
+      log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für Max G3.`);
+      return;
+    }
+    if (isF3Gen3 && (fwModel === "g3" || fwModel === "zt3" || lowerName.includes("g3-") || lowerName.includes("zt3-"))) {
+      showToast("⛔ Brick-Schutz: Max G3 / ZT3 Firmware darf nicht auf den F3 / F3 Pro geflasht werden!", "error");
+      log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ${selectedVehicle.name}.`);
+      return;
+    }
   }
 
   if (!isDryRun) {
