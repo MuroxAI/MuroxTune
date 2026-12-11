@@ -39,6 +39,13 @@ export async function onRequestPost({ request, env }) {
     await env.LICENSE_DB.prepare(
       "UPDATE licenses SET device_hash = ? WHERE code_hash = ? AND state = 'active' AND device_hash IS NULL"
     ).bind(deviceHash, codeHash).run();
+  } else if (existing.state === "active" && deviceId.startsWith("SN:") && validDeviceId(body.previousDeviceId)) {
+    const prevHash = await hashText(body.previousDeviceId);
+    if (existing.device_hash === prevHash) {
+      await env.LICENSE_DB.prepare(
+        "UPDATE licenses SET device_hash = ? WHERE code_hash = ? AND state = 'active' AND device_hash = ?"
+      ).bind(deviceHash, codeHash, prevHash).run();
+    }
   }
 
   const license = await env.LICENSE_DB.prepare(

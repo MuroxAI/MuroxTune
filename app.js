@@ -57,7 +57,8 @@ async function bindLicenseToScooterSerial(sn) {
   const code = localStorage.getItem("murox_license_code");
   if (!code) return;
   try {
-    const res = await licenseRequest("/api/license/activate", { code, deviceId: `SN:${cleanSn}` });
+    const previousDeviceId = localStorage.getItem("murox_license_device") || undefined;
+    const res = await licenseRequest("/api/license/activate", { code, deviceId: `SN:${cleanSn}`, previousDeviceId });
     localStorage.setItem("murox_bound_sn", cleanSn);
     licenseExpiresAt = res.expiresAt;
     updateLicenseBadges();
