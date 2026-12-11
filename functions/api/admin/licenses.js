@@ -60,6 +60,21 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: true, changed: result.meta.changes || 0 });
   }
 
+  if (body.action === "reset_all_devices") {
+    const result = await env.LICENSE_DB.prepare(
+      "UPDATE licenses SET device_hash = NULL WHERE state = 'active'"
+    ).run();
+    return json({ ok: true, changed: result.meta.changes || 0 });
+  }
+
+  if (body.action === "delete_expired") {
+    const now = Date.now();
+    const result = await env.LICENSE_DB.prepare(
+      "DELETE FROM licenses WHERE state = 'expired' OR (state = 'active' AND expires_at IS NOT NULL AND expires_at <= ?)"
+    ).bind(now).run();
+    return json({ ok: true, deleted: result.meta.changes || 0 });
+  }
+
   if (body.action !== "create") return json({ error: "Unbekannte Aktion." }, 400);
   const hours = Number(body.hours);
   const quantity = Number(body.quantity);

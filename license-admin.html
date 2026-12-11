@@ -49,6 +49,14 @@
       <button id="revoke-button" class="btn btn-ghost">Lizenz widerrufen</button>
     </div>
     <div class="auth-card admin-card">
+      <h2>Massen-Aktionen</h2>
+      <p class="muted">Alle aktiven Handy-/Scooter-Bindungen freigeben oder alle abgelaufenen Codes endgültig löschen.</p>
+      <div class="btn-row" style="margin-top: 10px;">
+        <button id="reset-all-btn" class="btn btn-secondary">Alle Bindungen zurücksetzen</button>
+        <button id="delete-expired-btn" class="btn btn-ghost">Abgelaufene Codes löschen</button>
+      </div>
+    </div>
+    <div class="auth-card admin-card">
       <h2>Gerätebindung zurücksetzen</h2>
       <p class="muted">Gibt den aktiven Code für ein neues Browser-Geräteprofil frei. Der Timer läuft weiter.</p>
       <input id="reset-code" type="password" autocomplete="off" placeholder="Lizenzcode">
@@ -154,6 +162,28 @@
         codesOutput.textContent = result.codes.join("\n");
         codesOutput.classList.remove("hidden");
         showMessage("Codes werden nur jetzt angezeigt. Kopiere sie und bewahre sie sicher auf.", false);
+      } catch (error) {
+        showMessage(error.message, true);
+      }
+    });
+
+    document.getElementById("reset-all-btn").addEventListener("click", async () => {
+      if (!window.confirm("Wirklich ALLE aktiven Geräte-/Scooter-Bindungen zurücksetzen?")) return;
+      try {
+        const res = await adminRequest({ action: "reset_all_devices" });
+        showMessage(`${res.changed || 0} Bindung(en) zurückgesetzt. Alle Accounts sind wieder frei.`, false);
+        loadList();
+      } catch (error) {
+        showMessage(error.message, true);
+      }
+    });
+
+    document.getElementById("delete-expired-btn").addEventListener("click", async () => {
+      if (!window.confirm("Wirklich ALLE abgelaufenen Codes endgültig löschen?")) return;
+      try {
+        const res = await adminRequest({ action: "delete_expired" });
+        showMessage(`${res.deleted || 0} abgelaufene(r) Code(s) gelöscht.`, false);
+        loadList();
       } catch (error) {
         showMessage(error.message, true);
       }
