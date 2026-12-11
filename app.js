@@ -1087,11 +1087,6 @@ const cfgDriveSpeed = document.getElementById("cfg-drive-speed");
 const configLockedCard = document.getElementById("config-locked-card");
 const configControlsCard = document.getElementById("config-controls-card");
 
-document.getElementById("unlock-demo-config-btn").addEventListener("click", () => {
-  configLockedCard.classList.add("hidden");
-  configControlsCard.classList.remove("hidden");
-});
-
 cfgSportSpeed.addEventListener("input", () => {
   document.getElementById("cfg-sport-speed-val").textContent = cfgSportSpeed.value;
 });
@@ -1107,8 +1102,8 @@ applyConfigBtn.addEventListener("click", async () => {
   try {
     await writeRegister(0x20, 0x72, [sportKmh, driveKmh]);
     await writeRegister(0x20, 0x7c, [zeroStart, cruise]);
-    log(`SHCFW Config gesendet: Sport=${sportKmh}km/h, Drive=${driveKmh}km/h, ZeroStart=${zeroStart}, Tempomat=${cruise}`);
-    showToast("SHCFW-Konfiguration angewendet!", "success");
+    log(`SHFW Config gesendet: Sport=${sportKmh}km/h, Drive=${driveKmh}km/h, ZeroStart=${zeroStart}, Tempomat=${cruise}`);
+    showToast("SHFW-Konfiguration angewendet!", "success");
   } catch (err) {
     log(`Config-Fehler: ${err.message}`);
     showToast(`Config-Fehler: ${err.message}`, "error");
@@ -1659,7 +1654,19 @@ flashBtn.addEventListener("click", async () => {
   ).toUpperCase();
   const autoUnlock = document.getElementById("flash-auto-unlock").checked;
 
-  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || (loadedFwInfo && loadedFwInfo.model === "g3"))) {
+  const fwModel = loadedFwInfo && loadedFwInfo.model ? loadedFwInfo.model.toLowerCase() : null;
+  const lowerName = loadedFirmware.name.toLowerCase();
+  if (selectedVehicle.id === "zt3" && (fwModel === "g3" || lowerName.includes("g3-"))) {
+    showToast("⛔ Brick-Schutz: Max G3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist für Max G3, nicht für ZT3.`);
+    return;
+  }
+  if (selectedVehicle.id === "g3" && (fwModel === "zt3" || lowerName.includes("zt3-"))) {
+    showToast("⛔ Brick-Schutz: ZT3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist für ZT3, nicht für Max G3.`);
+    return;
+  }
+  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || fwModel === "g3" || fwModel === "zt3")) {
     showToast(`⛔ Brick-Schutz: ${targetLabel} / Gen3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
     log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} (${targetLabel}) ist inkompatibel mit ${selectedVehicle.name}.`);
     return;
@@ -1789,14 +1796,43 @@ function updateGauge(speedKmh) {
   document.getElementById("dash-speed").textContent = Math.round(clamped);
 }
 
-document.getElementById("open-dashboard-btn").addEventListener("click", () => {
+async function refreshLiveDashboardTelemetry() {
+  if (demoMode) {
+    document.getElementById("dash-battery-top").textContent = "86 %";
+    document.getElementById("dash-voltage").textContent = "41.2";
+    document.getElementById("dash-rem-km").textContent = "38";
+    document.getElementById("dash-temp").textContent = "26";
+    document.getElementById("dash-bat-temp").textContent = "24";
+    return;
+  }
+  document.getElementById("dash-battery-top").textContent = batteryPctEl.textContent || "0 %";
+  if (!(bleDevice && bleDevice.gatt.connected)) return;
+  try {
+    const bmsPct = await readRegister(0x22, 0x32, 0x02);
+    const pct = bmsPct[0] | (bmsPct[1] << 8);
+    if (pct >= 0 && pct <= 100) document.getElementById("dash-battery-top").textContent = `${pct} %`;
+  } catch {}
+  try {
+    const bmsVolt = await readRegister(0x22, 0x34, 0x02);
+    const v = (bmsVolt[0] | (bmsVolt[1] << 8)) / 100;
+    if (v > 0 && v < 100) document.getElementById("dash-voltage").textContent = v.toFixed(1);
+  } catch {}
+  try {
+    const escInfo = await readRegister(0x20, 0xb0, 0x20);
+    if (escInfo.length >= 18) {
+      const speedRaw = escInfo[10] | (escInfo[11] << 8);
+      const speedKmh = Math.abs(speedRaw) / 1000;
+      const tempC = (escInfo[16] | (escInfo[17] << 8)) / 10;
+      if (tempC > -20 && tempC < 120) document.getElementById("dash-temp").textContent = Math.round(tempC);
+      updateGauge(speedKmh);
+    }
+  } catch {}
+}
+
+document.getElementById("open-dashboard-btn").addEventListener("click", async () => {
   appEl.classList.add("hidden");
   dashboardScreen.classList.remove("hidden");
-  document.getElementById("dash-battery-top").textContent = demoMode ? "86 %" : batteryPctEl.textContent || "0 %";
-  document.getElementById("dash-voltage").textContent = demoMode ? "41.2" : "0";
-  document.getElementById("dash-rem-km").textContent = demoMode ? "38" : "0";
-  document.getElementById("dash-temp").textContent = demoMode ? "26" : "0";
-  document.getElementById("dash-bat-temp").textContent = demoMode ? "24" : "0";
+  await refreshLiveDashboardTelemetry();
 });
 
 document.getElementById("dash-back-btn").addEventListener("click", () => {
@@ -1816,12 +1852,22 @@ tripToggleBtn.addEventListener("click", () => {
   }
   tripToggleBtn.textContent = "■ Stop";
   tripDot.classList.add("active");
-  tripInterval = setInterval(() => {
+  tripInterval = setInterval(async () => {
     tripSeconds += 1;
-    const speed = demoMode ? 22 + Math.sin(tripSeconds / 2) * 8 : 0;
+    let speed = 0;
+    if (demoMode) {
+      speed = 22 + Math.sin(tripSeconds / 2) * 8;
+      document.getElementById("dash-current").textContent = (8 + Math.random() * 6).toFixed(1);
+    } else if (bleDevice && bleDevice.gatt.connected) {
+      try {
+        const escInfo = await readRegister(0x20, 0xb0, 0x20);
+        if (escInfo.length >= 12) {
+          speed = Math.abs(escInfo[10] | (escInfo[11] << 8)) / 1000;
+        }
+      } catch {}
+    }
     tripKm += speed / 3600;
     updateGauge(speed);
-    document.getElementById("dash-current").textContent = demoMode ? (8 + Math.random() * 6).toFixed(1) : "0";
     document.getElementById("dash-trip-km").textContent = tripKm.toFixed(2);
     document.getElementById("dash-trip-time").textContent = `${tripSeconds}s`;
   }, 1000);
@@ -1985,7 +2031,16 @@ function detectAndRouteVcu(versionStr) {
     step3Label: "Kompatibilitäts-Downgrade + SN-Patch",
     downgradeZip: "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip",
   };
-  activeVcuProfile = profile;
+  const isZt3 = selectedVehicle.id === "zt3";
+  const compatVer = isZt3 ? "1.5.2 (Compat)" : "1.5.6 (Compat)";
+  activeVcuProfile = {
+    ...profile,
+    methodLabel: profile.needsDowngrade ? `Weg B: Downgrade (${compatVer}) + Unlock` : profile.methodLabel,
+    strategy: profile.needsDowngrade
+      ? `${profile.label} nutzt Sperre. Zuerst Downgrade auf ${isZt3 ? "ZT3 " : ""}VCU ${compatVer}, danach Region/SN-Unlock.`
+      : profile.strategy,
+    step3Label: profile.needsDowngrade ? `Downgrade auf ${compatVer} + SN-Patch` : profile.step3Label,
+  };
   unlockVcuTitle.textContent = profile.label;
   unlockVcuStrategy.textContent = profile.strategy;
   unlockMethodPill.textContent = profile.methodLabel;
@@ -2089,7 +2144,19 @@ startUnlockBtn.addEventListener("click", async () => {
     return;
   }
 
-  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || (loadedFwInfo && loadedFwInfo.model === "g3"))) {
+  const fwModel = loadedFwInfo && loadedFwInfo.model ? loadedFwInfo.model.toLowerCase() : null;
+  const lowerName = loadedFirmware.name.toLowerCase();
+  if (selectedVehicle.id === "zt3" && (fwModel === "g3" || lowerName.includes("g3-"))) {
+    showToast("⛔ Brick-Schutz: Max G3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist für Max G3, nicht für ZT3.`);
+    return;
+  }
+  if (selectedVehicle.id === "g3" && (fwModel === "zt3" || lowerName.includes("zt3-"))) {
+    showToast("⛔ Brick-Schutz: ZT3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
+    log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist für ZT3, nicht für Max G3.`);
+    return;
+  }
+  if (!selectedVehicle.supportsVcuUnlock && (targetLabel === "VCU" || targetLabel === "MCU" || fwModel === "g3" || fwModel === "zt3")) {
     showToast(`⛔ Brick-Schutz: ${targetLabel} / Gen3-Firmware darf nicht auf ${selectedVehicle.name} geflasht werden!`, "error");
     log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} (${targetLabel}) ist inkompatibel mit ${selectedVehicle.name}.`);
     return;
