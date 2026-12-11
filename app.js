@@ -2175,6 +2175,7 @@ unlockSourceMode.addEventListener("change", () => {
 unlockPickCustomBtn.addEventListener("click", openExternalFirmwareWizard);
 
 startUnlockBtn.addEventListener("click", async () => {
+  log("[Unlock] Start-Button geklickt.");
   if (!selectedVehicle || !selectedVehicle.supportsVcuUnlock) {
     showToast("⛔ Brick-Schutz: Gen3 VCU/MCU Unlock ist für G30 / G2 / F2 strikt gesperrt!", "error");
     return;
