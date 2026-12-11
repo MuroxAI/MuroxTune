@@ -2108,11 +2108,8 @@ function detectAndRouteVcu(versionStr) {
 }
 
 function updateUnlockButtonState() {
-  const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
-  const isDryRun = unlockDryRunCheckbox.checked;
-  const liabilityOk = unlockLiabilityCheckbox.checked;
   const isGen3 = Boolean(selectedVehicle && selectedVehicle.supportsVcuUnlock);
-  startUnlockBtn.disabled = !isGen3 || !activeVcuProfile || !liabilityOk || (!isConnected && !isDryRun);
+  startUnlockBtn.disabled = !isGen3 || !activeVcuProfile;
 }
 
 demoVcuSelect.addEventListener("change", async () => {
@@ -2182,8 +2179,20 @@ startUnlockBtn.addEventListener("click", async () => {
     showToast("⛔ Brick-Schutz: Gen3 VCU/MCU Unlock ist für G30 / G2 / F2 strikt gesperrt!", "error");
     return;
   }
-  if (!activeVcuProfile || !unlockLiabilityCheckbox.checked) return;
+  if (!activeVcuProfile) {
+    showToast("⚠ Bitte zuerst eine VCU-Version auswählen.", "error");
+    return;
+  }
+  if (!unlockLiabilityCheckbox.checked) {
+    showToast("⚠ Bitte zuerst unten den Haftungshinweis anhaken!", "error");
+    return;
+  }
+  const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
   const isDryRun = unlockDryRunCheckbox.checked || demoMode;
+  if (!isConnected && !unlockDryRunCheckbox.checked) {
+    showToast("⚠ Bitte Scooter per Bluetooth verbinden, Demo-Modus starten oder Test-Modus (Dry-Run) aktivieren!", "error");
+    return;
+  }
   const targetRegion = document.getElementById("unlock-target-region").value;
   const useCustom = unlockSourceMode.value === "custom";
 
