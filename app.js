@@ -296,7 +296,7 @@ const VEHICLES = [
   {
     id: "zt3",
     name: "Ninebot Segway ZT3 / ZT3 Pro",
-    sub: "VCU + MCU + BLE + BMS • Gen3 Unlock verfügbar • Demo verfügbar",
+    sub: "VCU + MCU + BMS • 8 Pakete verfügbar • Demo verfügbar",
     img: "assets/max-g3.jpg",
     hasVcuMcu: true,
     supportsVcuUnlock: true,
@@ -445,10 +445,10 @@ function selectVehicle(vehicle) {
   if (heroModel) heroModel.textContent = vehicle.name;
 
   // Hide G3 firmware repo for non-G3 models; enable VCU+MCU tester for Gen3 (G3, F3, F3 Pro)
-  const isG3 = vehicle.id === "g3";
+  const hasRepo = vehicle.id === "g3" || vehicle.id === "zt3";
   const supportsVcuUnlock = Boolean(vehicle.supportsVcuUnlock);
-  document.getElementById("open-repo-sheet-btn").classList.toggle("hidden", !isG3);
-  document.getElementById("no-repo-hint").classList.toggle("hidden", isG3);
+  document.getElementById("open-repo-sheet-btn").classList.toggle("hidden", !hasRepo);
+  document.getElementById("no-repo-hint").classList.toggle("hidden", hasRepo);
   const vcuTester = document.getElementById("demo-vcu-tester");
   if (vcuTester) vcuTester.classList.toggle("hidden", !supportsVcuUnlock);
   const unlockTitle = document.getElementById("unlock-section-title");
@@ -1151,6 +1151,23 @@ const G3_FIRMWARE_CATALOG = {
   ],
 };
 
+const ZT3_FIRMWARE_CATALOG = {
+  BMS: [
+    { label: "BMS 4.1.3.0", path: "firmware/zt3/bms/stock zt3-bms 4.1.3.0.zip" },
+    { label: "BMS 4.1.3.9", path: "firmware/zt3/bms/stock zt3-bms 4.1.3.9.zip" },
+    { label: "BMS 4.1.5.5", path: "firmware/zt3/bms/stock zt3-bms 4.1.5.5.zip" },
+  ],
+  MCU: [
+    { label: "MCU 1.4.3 (Compat)", path: "firmware/zt3/mcu/stock zt3-mcu 1.4.3 (Compat).zip" },
+    { label: "MCU 1.5.2 (Compat)", path: "firmware/zt3/mcu/stock zt3-mcu 1.5.2 (Compat).zip" },
+  ],
+  VCU: [
+    { label: "VCU 1.4.11 (Compat)", path: "firmware/zt3/vcu/stock zt3-vcu 1.4.11 (Compat).zip" },
+    { label: "VCU 1.4.15 (Compat)", path: "firmware/zt3/vcu/stock zt3-vcu 1.4.15 (Compat).zip" },
+    { label: "VCU 1.5.2 (Compat)", path: "firmware/zt3/vcu/stock zt3-vcu 1.5.2 (Compat).zip" },
+  ],
+};
+
 const repoSheetModal = document.getElementById("repo-sheet-modal");
 const sheetTitle = document.getElementById("sheet-title");
 const fwTypeGrid = document.getElementById("fw-type-grid");
@@ -1197,7 +1214,19 @@ document.getElementById("goto-unlock-btn").addEventListener("click", () => {
   document.querySelector('.tab-btn[data-tab="unlock"]').click();
 });
 
+function getActiveFirmwareCatalog() {
+  return selectedVehicle && selectedVehicle.id === "zt3" ? ZT3_FIRMWARE_CATALOG : G3_FIRMWARE_CATALOG;
+}
+
 document.getElementById("open-repo-sheet-btn").addEventListener("click", () => {
+  const catalog = getActiveFirmwareCatalog();
+  document.querySelectorAll(".fw-type-row").forEach((row) => {
+    const type = row.dataset.fwType;
+    const list = catalog[type] || [];
+    row.classList.toggle("hidden", list.length === 0);
+    const infoSpan = row.querySelector(".fw-type-info span");
+    if (infoSpan) infoSpan.textContent = `${list.length} Versionen verfügbar`;
+  });
   sheetTitle.textContent = "Firmware-Typ wählen";
   fwTypeGrid.classList.remove("hidden");
   fwVersionPicker.classList.add("hidden");
@@ -1211,7 +1240,7 @@ document.getElementById("close-repo-sheet-btn").addEventListener("click", () => 
 document.querySelectorAll(".fw-type-row").forEach((row) => {
   row.addEventListener("click", () => {
     const type = row.dataset.fwType;
-    const list = G3_FIRMWARE_CATALOG[type] || [];
+    const list = getActiveFirmwareCatalog()[type] || [];
     sheetTitle.textContent = `${type} — ${list.length} Versionen`;
     fwVersionList.innerHTML = "";
     for (const item of list) {
@@ -2105,20 +2134,26 @@ startUnlockBtn.addEventListener("click", async () => {
       configLockedCard.classList.add("hidden");
       configControlsCard.classList.remove("hidden");
     } else if (activeVcuProfile.needsDowngrade && activeVcuProfile.downgradeZip) {
-      log(`[Unlock 3/4] Lade VCU Downgrade-Paket: ${activeVcuProfile.downgradeZip}...`);
-      const resp = await fetch(encodeURI(activeVcuProfile.downgradeZip));
+      const downgradePath =
+        selectedVehicle.id === "zt3"
+          ? "firmware/zt3/vcu/stock zt3-vcu 1.5.2 (Compat).zip"
+          : activeVcuProfile.downgradeZip;
+      const downgradeVer = selectedVehicle.id === "zt3" ? "1.5.2" : "1.5.6";
+      log(`[Unlock 3/4] Lade VCU Downgrade-Paket: ${downgradePath}...`);
+      const resp = await fetch(encodeURI(downgradePath));
       if (!resp.ok) throw new Error(`Downgrade-Paket nicht gefunden (HTTP ${resp.status})`);
       const entries = await extractZipEntries(await resp.arrayBuffer());
       const fwBytes = entries["FIRM.bin.enc"] || entries["FIRM.bin"];
       if (!fwBytes) throw new Error("FIRM.bin.enc fehlt im Downgrade-Paket");
-      await runIapTransfer(fwBytes, `VCU + MCU Unlock (${activeVcuProfile.code} → 1.5.6 Compat)...`, isDryRun);
+      await runIapTransfer(fwBytes, `VCU + MCU Unlock (${activeVcuProfile.code} → ${downgradeVer} Compat)...`, isDryRun);
       if (demoMode || !unlockDryRunCheckbox.checked) {
-        demoVcuOverride = "1.5.6";
-        demoVersionState.VCU = "1.5.6";
-        liveVersionOverrides.VCU = "1.5.6";
+        demoVcuOverride = downgradeVer;
+        demoVersionState.VCU = downgradeVer;
+        liveVersionOverrides.VCU = downgradeVer;
         if (selectedVehicle.hasVcuMcu) {
-          demoVersionState.MCU = "1.5.7 (Unlocked)";
-          liveVersionOverrides.MCU = "1.5.7 (Unlocked)";
+          const mcuVer = selectedVehicle.id === "zt3" ? "1.5.2 (Unlocked)" : "1.5.7 (Unlocked)";
+          demoVersionState.MCU = mcuVer;
+          liveVersionOverrides.MCU = mcuVer;
         }
       }
     } else if (selectedVehicle.hasVcuMcu && (demoMode || !unlockDryRunCheckbox.checked)) {
