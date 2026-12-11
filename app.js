@@ -41,12 +41,34 @@ let licenseCountdownInterval = null;
 let licenseCheckInterval = null;
 
 function getDeviceId() {
+  const boundSn = localStorage.getItem("murox_bound_sn");
+  if (boundSn) return `SN:${boundSn}`;
   let id = localStorage.getItem("murox_license_device");
   if (!id) {
     id = crypto.randomUUID();
     localStorage.setItem("murox_license_device", id);
   }
   return id;
+}
+
+async function bindLicenseToScooterSerial(sn) {
+  const cleanSn = String(sn || "").trim().toUpperCase();
+  if (!cleanSn || cleanSn.length < 6) return;
+  const code = localStorage.getItem("murox_license_code");
+  if (!code) return;
+  try {
+    const res = await licenseRequest("/api/license/activate", { code, deviceId: `SN:${cleanSn}` });
+    localStorage.setItem("murox_bound_sn", cleanSn);
+    licenseExpiresAt = res.expiresAt;
+    updateLicenseBadges();
+    log(`[Lizenz] Code fest an Scooter-Seriennummer ${cleanSn} gebunden.`);
+  } catch (err) {
+    if (bleDevice && bleDevice.gatt.connected) {
+      bleDevice.gatt.disconnect();
+    }
+    lockApp("Dieser Lizenzcode ist bereits an einen anderen Scooter gebunden.");
+    throw err;
+  }
 }
 
 async function licenseRequest(path, body) {
@@ -905,6 +927,9 @@ async function readScooterInfo() {
     const snBytes = await readRegister(0x20, 0x10, 0x0e);
     const sn = new TextDecoder().decode(snBytes).replace(/\0/g, "").trim();
     scooterIdEl.textContent = sn || toHex(snBytes);
+    if (!demoMode && sn && sn.length >= 6) {
+      await bindLicenseToScooterSerial(sn);
+    }
 
     const detectedRegion = demoMode
       ? demoCurrentRegion
