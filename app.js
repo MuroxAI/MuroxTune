@@ -1673,7 +1673,7 @@ async function loadBuiltinPath(relPath) {
 }
 
 function updateFlashButtonState() {
-  flashBtn.disabled = !loadedFirmware;
+  flashBtn.disabled = false;
 }
 
 dryRunCheckbox.addEventListener("change", updateFlashButtonState);
