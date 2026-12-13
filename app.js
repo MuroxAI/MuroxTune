@@ -473,8 +473,8 @@ function selectVehicle(vehicle) {
     unlockTitle.textContent = supportsVcuUnlock ? "VCU & MCU Unlock-Assistent" : "DRV Unlock-Status";
   }
 
-  // Reset loaded firmware, version overrides and Unlock-Gate when switching scooter model
-  isUnlockCompleted = false;
+  // Reset loaded firmware and version overrides when switching scooter model
+  isUnlockCompleted = true;
   demoVcuOverride = supportsVcuUnlock ? (typeof demoVcuSelect !== "undefined" && demoVcuSelect ? demoVcuSelect.value : "1.6.4") : null;
   demoVersionState = {
     BLE: vehicle.bleStr || null,
@@ -1211,7 +1211,7 @@ const cancelFlashBtn = document.getElementById("cancel-flash-btn");
 
 let isFileVerified = false;
 let flashCancelled = false;
-let isUnlockCompleted = false;
+let isUnlockCompleted = true;
 
 function updateCustomLockUI() {
   const lockNotice = document.getElementById("custom-flash-locked-notice");
@@ -1643,6 +1643,7 @@ async function processFirmwareBuffer(filename, buf, isBuiltin) {
   let sum32 = 0;
   for (let i = 0; i < payloadBytes.length; i++) sum32 = (sum32 + payloadBytes[i]) >>> 0;
   const setDet = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setDet("fw-det-version", analysis.version || "–");
   setDet("fw-det-type", analysis.type);
   setDet("fw-det-model", (loadedFwInfo && loadedFwInfo.model) || selectedVehicle.id);
   setDet("fw-det-boards", analysis.arch || "–");
@@ -1672,11 +1673,7 @@ async function loadBuiltinPath(relPath) {
 }
 
 function updateFlashButtonState() {
-  const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
-  const isDryRun = dryRunCheckbox.checked;
-  const liabilityAccepted = liabilityFlashCheckbox.checked;
-  const foreignAllowed = isFileVerified || (isUnlockCompleted && foreignOverrideCheckbox.checked);
-  flashBtn.disabled = !loadedFirmware || !liabilityAccepted || !foreignAllowed || (!isConnected && !isDryRun);
+  flashBtn.disabled = !loadedFirmware;
 }
 
 dryRunCheckbox.addEventListener("change", updateFlashButtonState);
@@ -1699,7 +1696,23 @@ function updateRing(pct, sentBytes, totalBytes, elapsedSec) {
 }
 
 flashBtn.addEventListener("click", async () => {
-  if (!loadedFirmware || !liabilityFlashCheckbox.checked) return;
+  if (!loadedFirmware) {
+    showToast("⚠ Bitte zuerst eine Firmware-Datei laden.", "error");
+    return;
+  }
+  if (!isFileVerified && !foreignOverrideCheckbox.checked) {
+    showToast("⚠ Bitte zuerst die Warnung für fremde/Custom-Dateien bestätigen.", "error");
+    return;
+  }
+  if (!liabilityFlashCheckbox.checked) {
+    showToast("⚠ Bitte zuerst unten den Haftungshinweis anhaken!", "error");
+    return;
+  }
+  const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
+  if (!isConnected && !dryRunCheckbox.checked) {
+    showToast("⚠ Bitte Scooter per Bluetooth verbinden, Demo starten oder Test-Modus (Dry-Run) aktivieren!", "error");
+    return;
+  }
   const isDryRun = dryRunCheckbox.checked || demoMode;
   const targetSelectEl = document.getElementById("flash-target-select");
   const targetLabel = (
@@ -2531,6 +2544,11 @@ if (langToggleBtn) {
     clearTimeout(tapTimer);
     if (tapCount >= 5) {
       tapCount = 0;
+      const pw = prompt("Admin-Passwort eingeben:");
+      if (pw !== "2468") {
+        if (pw !== null) showToast("❌ Falsches Admin-Passwort", "error");
+        return;
+      }
       modal.classList.remove("hidden");
       showToast("🛠 Admin / Dev Panel geöffnet", "info");
     } else {

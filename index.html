@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <script>if (location.hostname === 'muroxai.github.io') location.replace('https://muroxtune.pages.dev/');</script>
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=29" />
+  <link rel="stylesheet" href="style.css?v=30" />
 </head>
 <body>
   <!-- Atmospheric Liquid Glass Ambient Backdrop -->
@@ -334,8 +334,8 @@
             <span>Signal-Lautstärke</span>
             <strong class="accent-val"><span id="tool-vol-val">53</span> %</strong>
           </div>
-          <input type="range" id="tool-vol" min="5" max="100" value="53" />
-          <div class="slider-bounds"><span>5</span><span>100</span></div>
+          <input type="range" id="tool-vol" min="0" max="100" value="53" />
+          <div class="slider-bounds"><span>0</span><span>100</span></div>
         </div>
         <div class="tool-card-slider">
           <div class="tool-slider-head">
@@ -362,6 +362,9 @@
     <!-- TAB: UNLOCK -->
     <section id="tab-unlock" class="tab-panel hidden">
       <div class="section-title" id="unlock-section-title">Unlock-Assistent</div>
+      <div class="alert warning" style="margin-top: 0; margin-bottom: 14px;">
+        <strong>⚠ Unlock im Moment nicht richtig möglich</strong> — bitte mache deinen Scooter nicht kaputt (aktuell nur für Test / Emulator gedacht).
+      </div>
 
       <!-- VCU Version Selector -->
       <div class="card" id="demo-vcu-tester" style="margin-bottom: 14px;">
@@ -473,6 +476,7 @@
           <span class="pill-dark" id="fw-size">58.0 KB</span>
         </div>
         <div class="list-card" id="fw-detail-table" style="margin-top: 12px;">
+          <div class="list-row"><span class="list-key">Version</span><strong id="fw-det-version">–</strong></div>
           <div class="list-row"><span class="list-key">Baugruppe</span><strong id="fw-det-type">–</strong></div>
           <div class="list-row"><span class="list-key">Modell</span><strong id="fw-det-model">–</strong></div>
           <div class="list-row"><span class="list-key">Boards</span><strong id="fw-det-boards">–</strong></div>
@@ -492,7 +496,7 @@
       </div>
 
       <div class="section-title" style="margin-top: 18px;">Firmware laden</div>
-      <div id="custom-flash-locked-notice" class="alert warning" style="margin-bottom: 12px;">
+      <div id="custom-flash-locked-notice" class="alert warning hidden" style="margin-bottom: 12px;">
         <strong>🔒 Custom-Firmware-Bereich gesperrt</strong><br />
         Eigene / Custom-Firmware-Dateien (<code>.bin</code> / <code>.zip</code>) können erst hochgeladen und geflasht werden, nachdem der <strong>Unlock- / Basis-Software-Schritt</strong> erfolgreich abgeschlossen wurde.
         <div class="btn-row" style="margin-top: 10px;">
@@ -504,7 +508,7 @@
       </div>
       <div class="btn-row">
         <button type="button" id="open-repo-sheet-btn" class="btn btn-secondary">☁ Basis-Software / Repo wählen</button>
-        <button type="button" id="select-file-btn" class="btn btn-secondary" disabled>📁 Eigene / Custom-Datei (.zip/.bin)</button>
+        <button type="button" id="select-file-btn" class="btn btn-secondary">📁 Eigene / Custom-Datei (.zip/.bin)</button>
         <input type="file" id="fw-file" accept=".bin,.zip,.shfw" hidden />
       </div>
       <p id="no-repo-hint" class="muted hidden" style="margin-top: 8px;">
@@ -917,6 +921,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=29"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>
