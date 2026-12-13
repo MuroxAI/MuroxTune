@@ -1639,6 +1639,16 @@ async function processFirmwareBuffer(filename, buf, isBuiltin) {
     ? `${selectedVehicle.id} / ${inferredType}`
     : `CUSTOM / ZIEL: ${inferredType}`;
   fwSizeEl.textContent = `${(payloadBytes.length / 1024).toFixed(1)} KB`;
+
+  let sum32 = 0;
+  for (let i = 0; i < payloadBytes.length; i++) sum32 = (sum32 + payloadBytes[i]) >>> 0;
+  const setDet = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setDet("fw-det-type", analysis.type);
+  setDet("fw-det-model", (loadedFwInfo && loadedFwInfo.model) || selectedVehicle.id);
+  setDet("fw-det-boards", analysis.arch || "–");
+  setDet("fw-det-pages", `${payloadBytes.length} B • ${Math.ceil(payloadBytes.length / 128)} × 128 B`);
+  setDet("fw-det-sum", `0x${sum32.toString(16).padStart(8, "0")}`);
+
   foreignFileWarning.classList.toggle("hidden", isFileVerified);
 
   const customLbl = document.getElementById("unlock-custom-label");
@@ -1776,9 +1786,10 @@ flashBtn.addEventListener("click", async () => {
     if (!isDryRun) await sendAndWait(resetPkt, 2000);
 
     const flashedVersion = extractFirmwareVersion(loadedFwInfo, loadedFirmware.name);
+    const isNumericVer = /^\d+\.\d+/.test(flashedVersion);
     const shouldApplyToState = demoMode || !dryRunCheckbox.checked;
 
-    if (shouldApplyToState) {
+    if (shouldApplyToState && isNumericVer) {
       demoVersionState[targetLabel] = flashedVersion;
       liveVersionOverrides[targetLabel] = flashedVersion;
       if (targetLabel === "VCU") {
@@ -2505,6 +2516,79 @@ if (langToggleBtn) {
     applyLanguage(next);
   });
 }
+
+// ============================================================
+// 14. Secret 5-Tap Developer / Admin Panel
+// ============================================================
+(function initDevAdminPanel() {
+  const modal = document.getElementById("dev-admin-modal");
+  if (!modal) return;
+  let tapCount = 0;
+  let tapTimer = null;
+
+  function handleSecretTap() {
+    tapCount += 1;
+    clearTimeout(tapTimer);
+    if (tapCount >= 5) {
+      tapCount = 0;
+      modal.classList.remove("hidden");
+      showToast("🛠 Admin / Dev Panel geöffnet", "info");
+    } else {
+      tapTimer = setTimeout(() => { tapCount = 0; }, 1600);
+    }
+  }
+
+  [selectedVehicleTitle, document.getElementById("info-hero-model")].forEach((el) => {
+    if (el) el.addEventListener("click", handleSecretTap);
+  });
+
+  document.getElementById("close-dev-admin-btn").addEventListener("click", () => modal.classList.add("hidden"));
+
+  document.getElementById("adm-unlock-all-btn").addEventListener("click", () => {
+    isUnlockCompleted = true;
+    updateCustomLockUI();
+    configLockedCard.classList.add("hidden");
+    configControlsCard.classList.remove("hidden");
+    updateHeroStatus();
+    showToast("🔓 Custom-Flash & SHFW freigeschaltet", "success");
+  });
+
+  document.getElementById("adm-lock-all-btn").addEventListener("click", () => {
+    isUnlockCompleted = false;
+    updateCustomLockUI();
+    configLockedCard.classList.remove("hidden");
+    configControlsCard.classList.add("hidden");
+    updateHeroStatus();
+    showToast("🔒 Custom-Flash & SHFW gesperrt", "info");
+  });
+
+  document.getElementById("adm-apply-ver-btn").addEventListener("click", async () => {
+    const vcu = document.getElementById("adm-vcu-input").value.trim();
+    const mcu = document.getElementById("adm-mcu-input").value.trim();
+    if (vcu) { demoVcuOverride = vcu; demoVersionState.VCU = vcu; liveVersionOverrides.VCU = vcu; }
+    if (mcu) { demoVersionState.MCU = mcu; liveVersionOverrides.MCU = mcu; }
+    await readScooterInfo();
+    showToast("✓ Versionen aktualisiert", "success");
+  });
+
+  document.getElementById("adm-send-raw-btn").addEventListener("click", async () => {
+    const raw = document.getElementById("adm-raw-hex").value.trim().split(/\s+/).map((h) => parseInt(h, 16)).filter((n) => !Number.isNaN(n));
+    if (raw.length < 3) { showToast("Mindestens: dst cmd arg", "error"); return; }
+    const [dst, cmd, arg, ...payload] = raw;
+    try {
+      const pkt = buildNinebotPacket(0x3e, dst, cmd, arg, payload);
+      if (demoMode) {
+        log(`[Admin Raw TX] -> ${toHex(pkt)}`);
+      } else {
+        const resp = await sendAndWait(pkt, 2000);
+        log(`[Admin Raw RX] <- ${toHex(resp)}`);
+      }
+      showToast("✓ Raw-Paket gesendet (siehe Experten-Log)", "success");
+    } catch (err) {
+      showToast(`Fehler: ${err.message}`, "error");
+    }
+  });
+})();
 
 // Lizenzstatus beim Laden serverseitig wiederherstellen
 restoreLicenseSession();

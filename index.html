@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <script>if (location.hostname === 'muroxai.github.io') location.replace('https://muroxtune.pages.dev/');</script>
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=28" />
+  <link rel="stylesheet" href="style.css?v=29" />
 </head>
 <body>
   <!-- Atmospheric Liquid Glass Ambient Backdrop -->
@@ -472,6 +472,13 @@
           <span class="pill-dark" id="fw-compat">g3 / VCU</span>
           <span class="pill-dark" id="fw-size">58.0 KB</span>
         </div>
+        <div class="list-card" id="fw-detail-table" style="margin-top: 12px;">
+          <div class="list-row"><span class="list-key">Baugruppe</span><strong id="fw-det-type">–</strong></div>
+          <div class="list-row"><span class="list-key">Modell</span><strong id="fw-det-model">–</strong></div>
+          <div class="list-row"><span class="list-key">Boards</span><strong id="fw-det-boards">–</strong></div>
+          <div class="list-row"><span class="list-key">Größe / Seiten</span><strong id="fw-det-pages">–</strong></div>
+          <div class="list-row"><span class="list-key">09-Summe</span><strong class="mono-val" id="fw-det-sum">–</strong></div>
+        </div>
         <div id="flash-target-wrap" class="flash-target-row hidden" style="margin-top: 14px; margin-bottom: 0;">
           <label for="flash-target-select"><strong>Ziel-Controller:</strong></label>
           <select id="flash-target-select" class="select-input">
@@ -879,6 +886,37 @@
     </div>
   </div>
 
-  <script src="app.js?v=28"></script>
+  <!-- Secret 5-Tap Developer / Admin Panel Modal -->
+  <div id="dev-admin-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="pill-purple">ADMIN / DEV PANEL</span>
+        <h2>MuroxTune Master Control</h2>
+      </div>
+      <div class="modal-body">
+        <div class="btn-row" style="margin-top: 0; margin-bottom: 14px;">
+          <button type="button" id="adm-unlock-all-btn" class="btn btn-primary btn-sm">🔓 Custom-Flash &amp; SHFW freischalten</button>
+          <button type="button" id="adm-lock-all-btn" class="btn btn-secondary btn-sm">🔒 Sperren</button>
+          <a href="license-admin.html" target="_blank" class="btn btn-ghost btn-sm" style="text-decoration:none;">🔑 Lizenz-Admin öffnen</a>
+        </div>
+        <div class="flash-target-row">
+          <label for="adm-vcu-input"><strong>VCU / MCU setzen:</strong></label>
+          <input type="text" id="adm-vcu-input" class="select-input" placeholder="VCU z.B. 1.6.6" style="width:110px;" />
+          <input type="text" id="adm-mcu-input" class="select-input" placeholder="MCU z.B. 1.5.7" style="width:110px;" />
+          <button type="button" id="adm-apply-ver-btn" class="btn btn-secondary btn-sm">Setzen</button>
+        </div>
+        <div class="flash-target-row" style="margin-top: 10px;">
+          <label for="adm-raw-hex"><strong>Raw BLE (dst cmd arg hex):</strong></label>
+          <input type="text" id="adm-raw-hex" class="select-input" placeholder="20 01 10 0e" style="flex:1;" />
+          <button type="button" id="adm-send-raw-btn" class="btn btn-primary btn-sm">Senden</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="close-dev-admin-btn" class="btn btn-primary">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=29"></script>
 </body>
 </html>
