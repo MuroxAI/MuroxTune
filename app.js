@@ -1742,7 +1742,7 @@ flashBtn.addEventListener("click", async () => {
   flashingStatusText.textContent = `Flashing ${targetLabel}...`;
 
   const data = loadedFirmware.bytes;
-  const chunkSize = 256;
+  const chunkSize = 128;
   const totalChunks = Math.ceil(data.length / chunkSize);
   const startTime = Date.now();
   updateRing(0, 0, data.length, 0);
@@ -2132,7 +2132,7 @@ async function runIapTransfer(bytes, label, isDryRun) {
   flashCancelled = false;
   flashingOverlay.classList.remove("hidden");
   flashingStatusText.textContent = label;
-  const chunkSize = 256;
+  const chunkSize = 128;
   const totalChunks = Math.ceil(bytes.length / chunkSize);
   const startTime = Date.now();
   updateRing(0, 0, bytes.length, 0);
