@@ -1393,6 +1393,10 @@ function showExtStep(index) {
 }
 
 function openExternalFirmwareWizard() {
+  if (getConsent("nb_ext_fw_ok") === "1") {
+    fwFileInput.click();
+    return;
+  }
   extFwModal.classList.remove("hidden");
   showExtStep(0);
 }
@@ -1409,6 +1413,7 @@ extNextBtn.addEventListener("click", () => {
     showExtStep(extCurrentStep + 1);
   } else {
     if (extTimerId) clearInterval(extTimerId);
+    setConsent("nb_ext_fw_ok", "1", 365);
     extFwModal.classList.add("hidden");
     fwFileInput.click();
   }
@@ -1953,6 +1958,7 @@ document.getElementById("set-load-zip-btn").addEventListener("click", () => {
 
 document.getElementById("set-clear-consent-btn").addEventListener("click", () => {
   clearConsent("nb_disclaimer_ok");
+  clearConsent("nb_ext_fw_ok");
   showToast("Haftungs-Zustimmung zurückgesetzt.", "info");
 });
 
@@ -2431,6 +2437,73 @@ if (settingsChangelogBtn && changelogModal) {
 }
 if (closeChangelogBtn && changelogModal) {
   closeChangelogBtn.addEventListener("click", () => changelogModal.classList.add("hidden"));
+}
+
+// ============================================================
+// 13. DE / EN Language Switcher
+// ============================================================
+const langToggleBtn = document.getElementById("lang-toggle-btn");
+const I18N_MAP = {
+  en: {
+    connectBtn: "Connect",
+    demoConnectBtn: "Connect Demo",
+    disconnectBtn: "Disconnect",
+    refreshBtn: "Refresh",
+    openChangelogBtn: "✨ Changelog",
+    lockBtn2: "Lock",
+    startUnlockBtn: "🔓 START UNLOCK",
+    flashBtn: "⚡ FLASH FIRMWARE",
+    openRepoBtn: "☁ Base Firmware / Repo",
+    selectFileBtn: "📁 Custom File (.zip/.bin)",
+    applyToolsBtn: "Save Tools Settings",
+    applyConfigBtn: "Apply Config to Scooter",
+  },
+  de: {
+    connectBtn: "Verbinden",
+    demoConnectBtn: "Demo verbinden",
+    disconnectBtn: "Trennen",
+    refreshBtn: "Aktualisieren",
+    openChangelogBtn: "✨ Update-Log",
+    lockBtn2: "Sperren",
+    startUnlockBtn: "🔓 UNLOCK-ABLAUF STARTEN",
+    flashBtn: "⚡ FLASH FIRMWARE",
+    openRepoBtn: "☁ Basis-Software / Repo wählen",
+    selectFileBtn: "📁 Eigene / Custom-Datei (.zip/.bin)",
+    applyToolsBtn: "Tools-Einstellungen speichern",
+    applyConfigBtn: "Config auf Scooter anwenden",
+  },
+};
+
+function applyLanguage(lang) {
+  const dict = I18N_MAP[lang] || I18N_MAP.de;
+  if (langToggleBtn) langToggleBtn.textContent = lang === "en" ? "🇬🇧 EN" : "🇩🇪 DE";
+  const setTxt = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+  setTxt("connect-btn", dict.connectBtn);
+  setTxt("demo-connect-btn", dict.demoConnectBtn);
+  setTxt("disconnect-btn", dict.disconnectBtn);
+  setTxt("refresh-btn", dict.refreshBtn);
+  setTxt("open-changelog-btn", dict.openChangelogBtn);
+  setTxt("lock-btn-2", dict.lockBtn2);
+  setTxt("start-unlock-btn", dict.startUnlockBtn);
+  setTxt("flash-btn", dict.flashBtn);
+  setTxt("open-repo-sheet-btn", dict.openRepoBtn);
+  setTxt("select-file-btn", dict.selectFileBtn);
+  setTxt("apply-tools-btn", dict.applyToolsBtn);
+  setTxt("apply-config-btn", dict.applyConfigBtn);
+  document.documentElement.lang = lang;
+  localStorage.setItem("murox_lang", lang);
+}
+
+if (langToggleBtn) {
+  const savedLang = localStorage.getItem("murox_lang") || "de";
+  applyLanguage(savedLang);
+  langToggleBtn.addEventListener("click", () => {
+    const next = (localStorage.getItem("murox_lang") || "de") === "de" ? "en" : "de";
+    applyLanguage(next);
+  });
 }
 
 // Lizenzstatus beim Laden serverseitig wiederherstellen
