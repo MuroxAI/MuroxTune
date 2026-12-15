@@ -1193,8 +1193,8 @@ applyConfigBtn.addEventListener("click", async () => {
   try {
     await writeRegister(0x20, 0x72, [sportKmh, driveKmh]);
     await writeRegister(0x20, 0x7c, [zeroStart, cruise]);
-    log(`SHFW Config gesendet: Sport=${sportKmh}km/h, Drive=${driveKmh}km/h, ZeroStart=${zeroStart}, Tempomat=${cruise}`);
-    showToast("SHFW-Konfiguration angewendet!", "success");
+    log(`CFW-Konfiguration gesendet: Sport=${sportKmh}km/h, Drive=${driveKmh}km/h, ZeroStart=${zeroStart}, Tempomat=${cruise}`);
+    showToast("CFW-Konfiguration angewendet!", "success");
   } catch (err) {
     log(`Config-Fehler: ${err.message}`);
     showToast(`Config-Fehler: ${err.message}`, "error");
@@ -2642,7 +2642,7 @@ if (langToggleBtn) {
     configLockedCard.classList.add("hidden");
     configControlsCard.classList.remove("hidden");
     updateHeroStatus();
-    showToast("🔓 Custom-Flash & SHFW freigeschaltet", "success");
+    showToast("🔓 Custom-Flash & CFW freigeschaltet", "success");
   });
 
   document.getElementById("adm-lock-all-btn").addEventListener("click", () => {
@@ -2651,7 +2651,7 @@ if (langToggleBtn) {
     configLockedCard.classList.remove("hidden");
     configControlsCard.classList.add("hidden");
     updateHeroStatus();
-    showToast("🔒 Custom-Flash & SHFW gesperrt", "info");
+    showToast("🔒 Custom-Flash & CFW gesperrt", "info");
   });
 
   document.getElementById("adm-apply-ver-btn").addEventListener("click", async () => {
