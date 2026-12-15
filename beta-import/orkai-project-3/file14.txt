@@ -1,0 +1,4 @@
+
+`index.html` im Browser öffnen, FW-Datei (`.bin`, `.hex`, `.fw`) wählen, **"Unlock starten"** klicken.
+
+## Projektstruktur

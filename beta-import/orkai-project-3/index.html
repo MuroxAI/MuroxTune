@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ninebot Max G3 – Unlock</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #1a1a2e; color: #e0e0e0; padding: 1rem; }
+    h1 { margin-bottom: .5rem; }
+    #app { max-width: 700px; margin: 0 auto; }
+    .spoof-table { margin: 1rem 0; }
+    .spoof-table h3 { margin-bottom: .3rem; }
+    .spoof-table table { border-collapse: collapse; width: 100%; }
+    .spoof-table th, .spoof-table td { border: 1px solid #444; padding: .3rem .6rem; text-align: left; }
+    .spoof-table th { background: #16213e; }
+    .file-section { margin: 1rem 0; display: flex; align-items: center; gap: .5rem; }
+    .file-label { color: #aaa; font-size: .9rem; }
+    .start-btn {
+      background: #0f3460; color: #fff; border: none; padding: .6rem 1.6rem;
+      border-radius: 6px; cursor: pointer; font-size: 1rem;
+    }
+    .start-btn:disabled { opacity: .5; cursor: default; }
+    .status { margin: .8rem 0; font-weight: 600; min-height: 1.4em; }
+    .progress-outer { background: #16213e; border-radius: 6px; height: 1.4rem; overflow: hidden; margin-bottom: .8rem; }
+    .progress-inner { background: #e94560; height: 100%; width: 0%; text-align: center; font-size: .8rem; line-height: 1.4rem; transition: width .3s; color: #fff; }
+    .log-console { background: #16213e; border-radius: 6px; padding: .5rem; max-height: 260px; overflow-y: auto; font-family: monospace; font-size: .85rem; }
+    .log-info    { color: #8899aa; }
+    .log-ok      { color: #55efc4; }
+    .log-warn    { color: #ffeaa7; }
+    .log-error   { color: #ff7675; }
+    .log-time    { color: #636e72; margin-right: .4rem; }
+  </style>
+</head>
+<body>
+  <h1>🛴 Ninebot Max G3 – Unlock-Konsole</h1>
+  <div id="app"></div>
+  <script type="module" src="dist/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "ninebot-max-g3-unlock",
+  "version": "1.0.0",
+  "description": "MCU-Unlock-Konsole für den Ninebot Max G3 Scooter",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "npx serve .",
+    "dev": "tsc --watch &  npx serve ."
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}
