@@ -59,7 +59,7 @@
   <div id="vehicle-screen" class="container hidden">
     <header class="topbar">
       <div>
-        <span class="badge">MuroxTune v1.5 BETA ❄️ • Schritt 1</span>
+        <span class="badge">MuroxTune v1.6 BETA ❄️ • Schritt 1</span>
         <h1>Wähle deinen E-Scooter</h1>
       </div>
       <div class="topbar-actions">
@@ -94,7 +94,7 @@
         </div>
         <div>
           <h1 id="selected-vehicle-title">Ninebot Max G3</h1>
-          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v1.5 BETA ❄️</div>
+          <div class="scooter-subtitle" id="selected-vehicle-sub">Ninebot Max G3 • v1.6 BETA ❄️</div>
         </div>
       </div>
       <div class="topbar-actions">
@@ -779,7 +779,7 @@
 
     <div class="section-title">Über &amp; Rechtliches</div>
     <div class="list-card">
-      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v1.5 BETA ❄️ (Winter Liquid Glass)</strong></div>
+      <div class="list-row"><span class="list-key">MuroxTune</span><strong>v1.6 BETA ❄️ (Winter Liquid Glass)</strong></div>
       <div class="list-row"><span class="list-key">Haftung</span><strong>Nutzung nur auf Privatgelände</strong></div>
     </div>
     <div class="btn-row" style="margin-top: 12px;">
@@ -855,12 +855,12 @@
   <div id="changelog-modal" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <span class="pill-blue">MuroxTune Beta 1.6</span>
+        <span class="pill-blue">MuroxTune v1.6 BETA</span>
         <h2>Update-Log &amp; Funktionen</h2>
       </div>
       <div class="modal-body">
-        <h3>🧪 Beta 1.6</h3>
-        <p>• <strong>Beta-Tab hinzugefügt:</strong> Enthaltene Beta-Dateien und Funktionen sind noch nicht vollständig geprüft.</p>
+        <h3>🧪 Neu in v1.6 BETA</h3>
+        <p>• <strong>Beta-Tab mit direkter Scooter- und Demo-Verbindung:</strong> Weitere Beta-Dateien und Funktionen sind noch nicht vollständig geprüft.</p>
 
         <h3>✨ Neu in v1.5 BETA</h3>
         <p>• <strong>Lizenzkarten:</strong> Codes werden beim ersten Einlösen aktiviert; die Laufzeit wird serverseitig geprüft und als Countdown angezeigt.</p>
@@ -931,7 +931,7 @@
               <span class="admin-beta-kicker">EXPERIMENTELL · NINEBOT MAX G3</span>
               <h3>Beta-Werkzeuge</h3>
             </div>
-            <span class="admin-beta-status">Vorschau</span>
+            <span class="admin-beta-status">Beta 1.6</span>
           </div>
 
           <div id="admin-beta-model-warning" class="admin-beta-notice hidden" role="status">
@@ -950,7 +950,7 @@
 
           <div id="admin-beta-content" class="hidden" aria-hidden="true">
             <div class="admin-beta-notice" role="status">
-              <strong>UI-Vorschau:</strong> Die gelieferte JavaScript-Datei ist noch nicht einsatzbereit. BLE-Befehle, Firmware-Erstellung, Downgrade und Flashen bleiben deshalb deaktiviert.
+              Die Verbindung in diesem Beta-Tab nutzt dieselbe Scooter-Verbindung wie der Hauptbildschirm. Downgrade, CFW-Erstellung und Flashen bleiben gesperrt, bis die gelieferten Dateien vollständig geprüft sind.
             </div>
             <nav class="admin-beta-tabs" role="tablist" aria-label="Max G3 Beta-Werkzeuge">
               <button type="button" class="admin-beta-tab active" role="tab" aria-selected="true" data-beta-panel="admin-beta-connect">Verbindung</button>
@@ -962,14 +962,20 @@
 
             <section id="admin-beta-connect" class="admin-beta-panel active" role="tabpanel">
               <h4>BLE-Verbindung</h4>
-              <p class="muted">Die Max-G3-spezifische BLE-Anbindung wird ergänzt, sobald das JavaScript geprüft und fertig ist.</p>
-              <div class="admin-beta-data-grid">
-                <div><span>Status</span><strong>Nicht verbunden</strong></div>
-                <div><span>Gerät</span><strong>Ninebot Max G3</strong></div>
-                <div><span>Services</span><strong>Noch nicht geladen</strong></div>
+              <p class="muted">Verbinde den Ninebot Max G3 direkt hier oder verwende die Demo-Verbindung.</p>
+              <div class="btn-row admin-beta-connect-actions">
+                <button type="button" id="admin-beta-connect-btn" class="btn btn-primary btn-sm">Scooter verbinden</button>
+                <button type="button" id="admin-beta-demo-connect-btn" class="btn btn-secondary btn-sm">Demo verbinden</button>
+                <button type="button" id="admin-beta-disconnect-btn" class="btn btn-ghost btn-sm" disabled>Trennen</button>
               </div>
+              <div class="admin-beta-data-grid">
+                <div><span>Status</span><strong id="admin-beta-connection-state">Getrennt</strong></div>
+                <div><span>Gerät</span><strong id="admin-beta-connection-device">Ninebot Max G3</strong></div>
+                <div><span>Verbindung</span><strong id="admin-beta-connection-service">Nicht aktiv</strong></div>
+              </div>
+              <div id="admin-beta-browser-warning" class="admin-beta-notice hidden" role="status">Dieser Browser unterstützt Web Bluetooth nicht. Öffne MuroxTune in Chrome oder Edge.</div>
               <h4>Hex-Live-Log</h4>
-              <div class="admin-beta-log" aria-live="polite">Noch keine Beta-Daten.</div>
+              <div id="admin-beta-connect-log" class="admin-beta-log" aria-live="polite">Noch keine Beta-Verbindung gestartet.</div>
             </section>
 
             <section id="admin-beta-protocol" class="admin-beta-panel hidden" role="tabpanel">
@@ -1018,6 +1024,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=31"></script>
+  <script src="app.js?v=32"></script>
 </body>
 </html>

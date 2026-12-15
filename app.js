@@ -435,7 +435,7 @@ function showVehicleSelector() {
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
-  selectedVehicleSub.textContent = `${vehicle.name} • v1.5 BETA ❄️`;
+  selectedVehicleSub.textContent = `${vehicle.name} • v1.6 BETA ❄️`;
   document.getElementById("header-scooter-img").src = vehicle.img;
   document.getElementById("header-scooter-img").alt = vehicle.name;
 
@@ -550,6 +550,14 @@ const disconnectBtn = document.getElementById("disconnect-btn");
 const refreshBtn = document.getElementById("refresh-btn");
 const scanAllCheckbox = document.getElementById("scan-all-checkbox");
 const browserWarning = document.getElementById("browser-warning");
+const betaConnectBtn = document.getElementById("admin-beta-connect-btn");
+const betaDemoConnectBtn = document.getElementById("admin-beta-demo-connect-btn");
+const betaDisconnectBtn = document.getElementById("admin-beta-disconnect-btn");
+const betaConnectionState = document.getElementById("admin-beta-connection-state");
+const betaConnectionDevice = document.getElementById("admin-beta-connection-device");
+const betaConnectionService = document.getElementById("admin-beta-connection-service");
+const betaConnectionLog = document.getElementById("admin-beta-connect-log");
+const betaBrowserWarning = document.getElementById("admin-beta-browser-warning");
 const statusPill = document.getElementById("status-pill");
 const connectHint = document.getElementById("connect-hint");
 
@@ -804,9 +812,12 @@ async function writeRegister(dst, reg, payload) {
   await sendAndWait(pkt, 2000);
 }
 
-connectBtn.addEventListener("click", async () => {
+async function connectToScooter() {
   try {
     log("Starte BLE-Gerätesuche...");
+    if (betaConnectionState) betaConnectionState.textContent = "Suche Scooter…";
+    if (betaConnectionService) betaConnectionService.textContent = "Bluetooth-Auswahl geöffnet";
+    if (betaConnectionLog) betaConnectionLog.textContent = "Bluetooth-Geräte werden gesucht. Wähle im Browser den Ninebot Max G3 aus.";
     const options = scanAllCheckbox.checked
       ? { acceptAllDevices: true, optionalServices: [NUS_SERVICE, MI_SERVICE] }
       : {
@@ -835,14 +846,21 @@ connectBtn.addEventListener("click", async () => {
 
     setConnectedUI(true);
     log("BLE-Verbindung aktiv!");
+    if (betaConnectionLog) betaConnectionLog.textContent = "Bluetooth-Verbindung aktiv. Der Scooter ist verbunden.";
     await readScooterInfo();
   } catch (err) {
     log(`Fehler: ${err.message}`);
+    if (betaConnectionLog) betaConnectionLog.textContent = `Verbindungsfehler: ${err.message}`;
+    syncBetaConnectionUI();
   }
-});
+}
 
-demoConnectBtn.addEventListener("click", async () => {
+connectBtn.addEventListener("click", connectToScooter);
+betaConnectBtn.addEventListener("click", connectToScooter);
+
+async function connectDemoScooter() {
   demoMode = true;
+  if (betaConnectionLog) betaConnectionLog.textContent = "Demo-Verbindung wird gestartet…";
   demoBanner.classList.remove("hidden");
   selectedVehicleTitle.textContent = `Demo ${selectedVehicle.name}`;
   demoCurrentSn = selectedVehicle.sn;
@@ -851,8 +869,12 @@ demoConnectBtn.addEventListener("click", async () => {
   log(`Demo-Modus gestartet: "${selectedVehicle.bleName}"`);
   await new Promise((r) => setTimeout(r, 150));
   setConnectedUI(true);
+  if (betaConnectionLog) betaConnectionLog.textContent = "Demo-Scooter verbunden.";
   await readScooterInfo();
-});
+}
+
+demoConnectBtn.addEventListener("click", connectDemoScooter);
+betaDemoConnectBtn.addEventListener("click", connectDemoScooter);
 
 exitDemoBtn.addEventListener("click", () => {
   demoMode = false;
@@ -863,22 +885,28 @@ exitDemoBtn.addEventListener("click", () => {
   onDisconnected();
 });
 
-disconnectBtn.addEventListener("click", () => {
+function disconnectScooter() {
   if (demoMode) {
     demoMode = false;
     demoBanner.classList.add("hidden");
+    if (betaConnectionLog) betaConnectionLog.textContent = "Demo-Verbindung getrennt.";
     onDisconnected();
     return;
   }
   if (bleDevice && bleDevice.gatt.connected) {
+    if (betaConnectionLog) betaConnectionLog.textContent = "Scooter-Verbindung wird getrennt…";
     bleDevice.gatt.disconnect();
   }
-});
+}
+
+disconnectBtn.addEventListener("click", disconnectScooter);
+betaDisconnectBtn.addEventListener("click", disconnectScooter);
 
 refreshBtn.addEventListener("click", readScooterInfo);
 
 function onDisconnected() {
   log("Verbindung getrennt.");
+  if (betaConnectionLog) betaConnectionLog.textContent = "Die Scooter-Verbindung wurde getrennt.";
   setConnectedUI(false);
 }
 
@@ -894,10 +922,32 @@ function setConnectedUI(connected) {
   regionDeBtn.disabled = !connected;
   regionUsBtn.disabled = !connected;
   rebootScooterBtn.disabled = !connected;
+  syncBetaConnectionUI();
   updateHeroStatus();
   updateFlashButtonState();
   if (typeof updateUnlockButtonState === "function") updateUnlockButtonState();
 }
+
+function syncBetaConnectionUI() {
+  const connected = statusPill.classList.contains("connected");
+  if (betaConnectionState) {
+    betaConnectionState.textContent = connected ? (demoMode ? "Demo verbunden" : "Verbunden") : "Getrennt";
+  }
+  if (betaConnectionDevice) {
+    betaConnectionDevice.textContent = connected
+      ? (demoMode ? selectedVehicle.name : (bleDevice.name || selectedVehicle.name))
+      : selectedVehicle?.name || "Ninebot Max G3";
+  }
+  if (betaConnectionService) {
+    betaConnectionService.textContent = connected ? (demoMode ? "Demo aktiv" : "Ninebot BLE aktiv") : "Nicht aktiv";
+  }
+  if (betaConnectBtn) betaConnectBtn.disabled = connected || !navigator.bluetooth;
+  if (betaDemoConnectBtn) betaDemoConnectBtn.disabled = connected;
+  if (betaDisconnectBtn) betaDisconnectBtn.disabled = !connected;
+  if (betaBrowserWarning) betaBrowserWarning.classList.toggle("hidden", Boolean(navigator.bluetooth));
+}
+
+syncBetaConnectionUI();
 
 async function readScooterInfo() {
   try {
