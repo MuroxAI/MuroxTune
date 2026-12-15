@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <script>if (location.hostname === 'muroxai.github.io') location.replace('https://muroxtune.pages.dev/');</script>
   <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=30" />
+  <link rel="stylesheet" href="style.css?v=31" />
 </head>
 <body>
   <!-- Atmospheric Liquid Glass Ambient Backdrop -->
@@ -855,10 +855,13 @@
   <div id="changelog-modal" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <span class="pill-blue">MuroxTune v1.5 BETA ❄️</span>
+        <span class="pill-blue">MuroxTune Beta 1.6</span>
         <h2>Update-Log &amp; Funktionen</h2>
       </div>
       <div class="modal-body">
+        <h3>🧪 Beta 1.6</h3>
+        <p>• <strong>Beta-Tab hinzugefügt:</strong> Enthaltene Beta-Dateien und Funktionen sind noch nicht vollständig geprüft.</p>
+
         <h3>✨ Neu in v1.5 BETA</h3>
         <p>• <strong>Lizenzkarten:</strong> Codes werden beim ersten Einlösen aktiviert; die Laufzeit wird serverseitig geprüft und als Countdown angezeigt.</p>
         <p>• <strong>Admin-Verwaltung:</strong> Zeitlich begrenzte Codes erstellen und einzelne Lizenzen widerrufen.</p>
@@ -898,22 +901,116 @@
         <h2>MuroxTune Master Control</h2>
       </div>
       <div class="modal-body">
-        <div class="btn-row" style="margin-top: 0; margin-bottom: 14px;">
-          <button type="button" id="adm-unlock-all-btn" class="btn btn-primary btn-sm">🔓 Custom-Flash &amp; SHFW freischalten</button>
-          <button type="button" id="adm-lock-all-btn" class="btn btn-secondary btn-sm">🔒 Sperren</button>
-          <a href="license-admin.html" target="_blank" class="btn btn-ghost btn-sm" style="text-decoration:none;">🔑 Lizenz-Admin öffnen</a>
-        </div>
-        <div class="flash-target-row">
-          <label for="adm-vcu-input"><strong>VCU / MCU setzen:</strong></label>
-          <input type="text" id="adm-vcu-input" class="select-input" placeholder="VCU z.B. 1.6.6" style="width:110px;" />
-          <input type="text" id="adm-mcu-input" class="select-input" placeholder="MCU z.B. 1.5.7" style="width:110px;" />
-          <button type="button" id="adm-apply-ver-btn" class="btn btn-secondary btn-sm">Setzen</button>
-        </div>
-        <div class="flash-target-row" style="margin-top: 10px;">
-          <label for="adm-raw-hex"><strong>Raw BLE (dst cmd arg hex):</strong></label>
-          <input type="text" id="adm-raw-hex" class="select-input" placeholder="20 01 10 0e" style="flex:1;" />
-          <button type="button" id="adm-send-raw-btn" class="btn btn-primary btn-sm">Senden</button>
-        </div>
+        <nav class="admin-panel-tabs" role="tablist" aria-label="Admin-Bereiche">
+          <button type="button" class="admin-panel-tab active" role="tab" aria-selected="true" data-admin-panel="admin-controls-panel">Steuerung</button>
+          <button type="button" id="admin-beta-tab-btn" class="admin-panel-tab" role="tab" aria-selected="false" data-admin-panel="admin-beta-g3-panel">🧪 Beta</button>
+        </nav>
+
+        <section id="admin-controls-panel" class="admin-panel-section" role="tabpanel">
+          <div class="btn-row" style="margin-top: 0; margin-bottom: 14px;">
+            <button type="button" id="adm-unlock-all-btn" class="btn btn-primary btn-sm">🔓 Custom-Flash &amp; SHFW freischalten</button>
+            <button type="button" id="adm-lock-all-btn" class="btn btn-secondary btn-sm">🔒 Sperren</button>
+            <a href="license-admin.html" target="_blank" class="btn btn-ghost btn-sm" style="text-decoration:none;">🔑 Lizenz-Admin öffnen</a>
+          </div>
+          <div class="flash-target-row">
+            <label for="adm-vcu-input"><strong>VCU / MCU setzen:</strong></label>
+            <input type="text" id="adm-vcu-input" class="select-input" placeholder="VCU z.B. 1.6.6" style="width:110px;" />
+            <input type="text" id="adm-mcu-input" class="select-input" placeholder="MCU z.B. 1.5.7" style="width:110px;" />
+            <button type="button" id="adm-apply-ver-btn" class="btn btn-secondary btn-sm">Setzen</button>
+          </div>
+          <div class="flash-target-row" style="margin-top: 10px;">
+            <label for="adm-raw-hex"><strong>Raw BLE (dst cmd arg hex):</strong></label>
+            <input type="text" id="adm-raw-hex" class="select-input" placeholder="20 01 10 0e" style="flex:1;" />
+            <button type="button" id="adm-send-raw-btn" class="btn btn-primary btn-sm">Senden</button>
+          </div>
+        </section>
+
+        <section id="admin-beta-g3-panel" class="admin-panel-section hidden" role="tabpanel" aria-labelledby="admin-beta-tab-btn">
+          <div class="admin-beta-heading">
+            <div>
+              <span class="admin-beta-kicker">EXPERIMENTELL · NINEBOT MAX G3</span>
+              <h3>Beta-Werkzeuge</h3>
+            </div>
+            <span class="admin-beta-status">Vorschau</span>
+          </div>
+
+          <div id="admin-beta-model-warning" class="admin-beta-notice hidden" role="status">
+            Der Beta-Bereich ist ausschließlich für den Ninebot Max G3 verfügbar. Wähle den Max G3 aus, um fortzufahren.
+          </div>
+          <div id="admin-beta-consent" class="admin-beta-consent hidden">
+            <h4>Bitte vor der Beta-Nutzung lesen</h4>
+            <p>Diese Funktionen sind experimentell und nicht vollständig geprüft. Firmware-Änderungen können den Scooter beschädigen oder unbrauchbar machen und Garantie, Zulassung oder Versicherungsschutz beeinflussen. Nutze Änderungen ausschließlich auf abgesperrtem Privatgelände und prüfe vorher die für dich geltenden Regeln.</p>
+            <p>Die Bestätigung dokumentiert, dass du diese Risiken zur Kenntnis genommen hast. Sie ist keine pauschale Haftungsfreistellung und setzt gesetzliche Rechte nicht außer Kraft.</p>
+            <label class="admin-beta-ack-label">
+              <input type="checkbox" id="admin-beta-ack-checkbox" />
+              <span>Ich habe den Risikohinweis gelesen und verstanden.</span>
+            </label>
+            <button type="button" id="admin-beta-ack-btn" class="btn btn-primary btn-sm" disabled>Hinweis bestätigen und Beta öffnen</button>
+          </div>
+
+          <div id="admin-beta-content" class="hidden" aria-hidden="true">
+            <div class="admin-beta-notice" role="status">
+              <strong>UI-Vorschau:</strong> Die gelieferte JavaScript-Datei ist noch nicht einsatzbereit. BLE-Befehle, Firmware-Erstellung, Downgrade und Flashen bleiben deshalb deaktiviert.
+            </div>
+            <nav class="admin-beta-tabs" role="tablist" aria-label="Max G3 Beta-Werkzeuge">
+              <button type="button" class="admin-beta-tab active" role="tab" aria-selected="true" data-beta-panel="admin-beta-connect">Verbindung</button>
+              <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-protocol">Protokoll</button>
+              <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-downgrade">Downgrade</button>
+              <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-cfw">CFW-Builder</button>
+              <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-flash">Flash</button>
+            </nav>
+
+            <section id="admin-beta-connect" class="admin-beta-panel active" role="tabpanel">
+              <h4>BLE-Verbindung</h4>
+              <p class="muted">Die Max-G3-spezifische BLE-Anbindung wird ergänzt, sobald das JavaScript geprüft und fertig ist.</p>
+              <div class="admin-beta-data-grid">
+                <div><span>Status</span><strong>Nicht verbunden</strong></div>
+                <div><span>Gerät</span><strong>Ninebot Max G3</strong></div>
+                <div><span>Services</span><strong>Noch nicht geladen</strong></div>
+              </div>
+              <h4>Hex-Live-Log</h4>
+              <div class="admin-beta-log" aria-live="polite">Noch keine Beta-Daten.</div>
+            </section>
+
+            <section id="admin-beta-protocol" class="admin-beta-panel hidden" role="tabpanel">
+              <h4>Paket-Builder und Parser</h4>
+              <div class="admin-beta-form-grid">
+                <label>Befehl-ID<input type="text" value="0x10" disabled /></label>
+                <label>Nutzdaten (Hex)<input type="text" value="01 02 FF" disabled /></label>
+                <label class="admin-beta-wide">Paket zum Parsen<input type="text" placeholder="Hex-Paket" disabled /></label>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" disabled>Builder/Parser noch nicht verfügbar</button>
+              <div class="admin-beta-log">Paketformat und Prüfsumme sind noch nicht verifiziert.</div>
+            </section>
+
+            <section id="admin-beta-downgrade" class="admin-beta-panel hidden" role="tabpanel">
+              <h4>Firmware-Downgrade</h4>
+              <p class="muted">Datei- und Versionsprüfung werden erst nach Fertigstellung der G3-spezifischen Logik freigeschaltet.</p>
+              <div class="admin-beta-data-grid"><div><span>Aktuelle Firmware</span><strong>—</strong></div><div><span>Zielversion</span><strong>—</strong></div></div>
+              <label class="admin-beta-file">Firmware-Datei<input type="file" accept=".bin" disabled /></label>
+              <button type="button" class="btn btn-secondary btn-sm" disabled>Downgrade noch nicht verfügbar</button>
+            </section>
+
+            <section id="admin-beta-cfw" class="admin-beta-panel hidden" role="tabpanel">
+              <h4>Custom-Firmware-Konfigurator</h4>
+              <div class="admin-beta-data-grid">
+                <label>Max. Geschwindigkeit<input type="range" min="10" max="45" value="25" disabled /><strong>25 km/h</strong></label>
+                <label>Stromstärke<input type="range" min="5" max="25" value="15" disabled /><strong>15 A</strong></label>
+                <label>Rekuperation<input type="range" min="0" max="10" value="3" disabled /><strong>3</strong></label>
+                <label>Region<select disabled><option>EU</option><option>US</option><option>CN</option></select></label>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" disabled>Firmware-Image noch nicht verfügbar</button>
+            </section>
+
+            <section id="admin-beta-flash" class="admin-beta-panel hidden" role="tabpanel">
+              <h4>Firmware flashen</h4>
+              <p class="muted">Flashen ist gesperrt, bis Protokoll, Dateiprüfung, Abbruchverhalten und Max-G3-Kompatibilität geprüft sind.</p>
+              <div class="admin-beta-progress"><span></span></div>
+              <button type="button" class="btn btn-secondary btn-sm" disabled>Flashen noch nicht verfügbar</button>
+              <div class="admin-beta-log">Kein Flash-Vorgang aktiv.</div>
+            </section>
+          </div>
+        </section>
       </div>
       <div class="modal-footer">
         <button type="button" id="close-dev-admin-btn" class="btn btn-primary">Schließen</button>
@@ -921,6 +1018,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=30"></script>
+  <script src="app.js?v=31"></script>
 </body>
 </html>

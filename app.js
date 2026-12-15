@@ -2536,6 +2536,90 @@ if (langToggleBtn) {
 (function initDevAdminPanel() {
   const modal = document.getElementById("dev-admin-modal");
   if (!modal) return;
+  const adminPanelTabs = Array.from(modal.querySelectorAll(".admin-panel-tab"));
+  const betaTabButton = document.getElementById("admin-beta-tab-btn");
+  const betaConsent = document.getElementById("admin-beta-consent");
+  const betaAckCheckbox = document.getElementById("admin-beta-ack-checkbox");
+  const betaAckButton = document.getElementById("admin-beta-ack-btn");
+  const betaContent = document.getElementById("admin-beta-content");
+  const betaModelWarning = document.getElementById("admin-beta-model-warning");
+  let betaAccessGranted = false;
+
+  function prepareAdminPanel() {
+    betaTabButton.classList.remove("hidden");
+  }
+
+  function resetBetaConsent() {
+    betaConsent.classList.add("hidden");
+    betaContent.classList.add("hidden");
+    betaContent.setAttribute("aria-hidden", "true");
+    betaModelWarning.classList.add("hidden");
+    betaAckCheckbox.checked = false;
+    betaAckButton.disabled = true;
+  }
+
+  function activateAdminPanel(button) {
+    adminPanelTabs.forEach((tab) => {
+      const active = tab === button;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    modal.querySelectorAll(".admin-panel-section").forEach((panel) => {
+      panel.classList.toggle("hidden", panel.id !== button.dataset.adminPanel);
+    });
+  }
+
+  adminPanelTabs.forEach((button) => {
+    button.addEventListener("click", () => {
+      if (button.dataset.adminPanel !== "admin-beta-g3-panel") {
+        activateAdminPanel(button);
+        return;
+      }
+
+      if (!betaAccessGranted) {
+        const password = prompt("Beta-Passwort eingeben:");
+        if (password !== "2468") {
+          if (password !== null) showToast("❌ Falsches Beta-Passwort", "error");
+          return;
+        }
+        betaAccessGranted = true;
+      }
+
+      activateAdminPanel(button);
+      const isMaxG3 = selectedVehicle?.id === "g3";
+      betaModelWarning.classList.toggle("hidden", isMaxG3);
+      betaConsent.classList.toggle("hidden", !isMaxG3);
+      betaContent.classList.add("hidden");
+      betaContent.setAttribute("aria-hidden", "true");
+      betaAckCheckbox.checked = false;
+      betaAckButton.disabled = true;
+    });
+  });
+
+  betaAckCheckbox.addEventListener("change", () => {
+    betaAckButton.disabled = !betaAckCheckbox.checked;
+  });
+  betaAckButton.addEventListener("click", () => {
+    if (!betaAckCheckbox.checked || selectedVehicle?.id !== "g3") return;
+    betaConsent.classList.add("hidden");
+    betaContent.classList.remove("hidden");
+    betaContent.setAttribute("aria-hidden", "false");
+  });
+
+  const betaTabs = Array.from(modal.querySelectorAll(".admin-beta-tab"));
+  betaTabs.forEach((button) => {
+    button.addEventListener("click", () => {
+      betaTabs.forEach((tab) => {
+        const active = tab === button;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+      modal.querySelectorAll(".admin-beta-panel").forEach((panel) => {
+        panel.classList.toggle("hidden", panel.id !== button.dataset.betaPanel);
+      });
+    });
+  });
+
   let tapCount = 0;
   let tapTimer = null;
 
@@ -2549,6 +2633,10 @@ if (langToggleBtn) {
         if (pw !== null) showToast("❌ Falsches Admin-Passwort", "error");
         return;
       }
+      activateAdminPanel(adminPanelTabs[0]);
+      prepareAdminPanel();
+      betaAccessGranted = false;
+      resetBetaConsent();
       modal.classList.remove("hidden");
       showToast("🛠 Admin / Dev Panel geöffnet", "info");
     } else {
