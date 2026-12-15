@@ -142,6 +142,7 @@
       <button class="tab-btn" data-tab="unlock">Unlock</button>
       <button class="tab-btn" data-tab="flash">Flash</button>
       <button class="tab-btn" data-tab="config">Config</button>
+      <button class="tab-btn" data-tab="beta">🧪 Beta</button>
     </nav>
 
     <!-- DEMO MODE Banner -->
@@ -592,6 +593,51 @@
       </div>
     </section>
 
+    <!-- TAB: BETA -->
+    <section id="tab-beta" class="tab-panel hidden">
+      <div class="admin-beta-heading">
+        <div>
+          <span class="admin-beta-kicker">EXPERIMENTELL · NINEBOT MAX G3</span>
+          <h3>Beta-Werkzeuge</h3>
+        </div>
+        <span class="admin-beta-status">Beta 1.6</span>
+      </div>
+      <div id="admin-beta-model-warning" class="admin-beta-notice hidden" role="status">Der Beta-Bereich ist ausschließlich für den Ninebot Max G3 verfügbar. Wähle den Max G3 aus, um fortzufahren.</div>
+      <div id="admin-beta-consent" class="admin-beta-consent hidden">
+        <h4>Bitte vor der Beta-Nutzung lesen</h4>
+        <p>Diese Funktionen sind experimentell und nicht vollständig geprüft. Firmware-Änderungen können den Scooter beschädigen oder unbrauchbar machen und Garantie, Zulassung oder Versicherungsschutz beeinflussen. Nutze Änderungen ausschließlich auf abgesperrtem Privatgelände und prüfe vorher die für dich geltenden Regeln.</p>
+        <p>Die Bestätigung dokumentiert, dass du diese Risiken zur Kenntnis genommen hast. Sie ist keine pauschale Haftungsfreistellung und setzt gesetzliche Rechte nicht außer Kraft.</p>
+        <label class="admin-beta-ack-label"><input type="checkbox" id="admin-beta-ack-checkbox" /><span>Ich habe den Risikohinweis gelesen und verstanden.</span></label>
+        <button type="button" id="admin-beta-ack-btn" class="btn btn-primary btn-sm" disabled>Hinweis bestätigen und Beta öffnen</button>
+      </div>
+      <div id="admin-beta-content" class="hidden" aria-hidden="true">
+        <div class="admin-beta-notice" role="status">Die Verbindung in diesem Beta-Tab nutzt dieselbe Scooter-Verbindung wie der Hauptbildschirm. Downgrade, CFW-Erstellung und Flashen bleiben gesperrt, bis die gelieferten Dateien vollständig geprüft sind.</div>
+        <nav class="admin-beta-tabs" role="tablist" aria-label="Max G3 Beta-Werkzeuge">
+          <button type="button" class="admin-beta-tab active" role="tab" aria-selected="true" data-beta-panel="admin-beta-connect">Verbindung</button>
+          <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-protocol">Protokoll</button>
+          <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-downgrade">Downgrade</button>
+          <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-cfw">CFW-Builder</button>
+          <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-flash">Flash</button>
+        </nav>
+        <section id="admin-beta-connect" class="admin-beta-panel active" role="tabpanel">
+          <h4>BLE-Verbindung</h4><p class="muted">Verbinde den Ninebot Max G3 direkt hier oder verwende die Demo-Verbindung.</p>
+          <div class="btn-row admin-beta-connect-actions"><button type="button" id="admin-beta-connect-btn" class="btn btn-primary btn-sm">Scooter verbinden</button><button type="button" id="admin-beta-demo-connect-btn" class="btn btn-secondary btn-sm">Demo verbinden</button><button type="button" id="admin-beta-disconnect-btn" class="btn btn-ghost btn-sm" disabled>Trennen</button></div>
+          <div class="admin-beta-data-grid"><div><span>Status</span><strong id="admin-beta-connection-state">Getrennt</strong></div><div><span>Gerät</span><strong id="admin-beta-connection-device">Ninebot Max G3</strong></div><div><span>Verbindung</span><strong id="admin-beta-connection-service">Nicht aktiv</strong></div></div>
+          <div id="admin-beta-browser-warning" class="admin-beta-notice hidden" role="status">Dieser Browser unterstützt Web Bluetooth nicht. Öffne MuroxTune in Chrome oder Edge.</div>
+          <h4>Ausgelesene Firmware</h4>
+          <p class="muted">Werte werden nach einer erfolgreichen Verbindung angezeigt. Nicht verfügbare Register werden als n/v markiert.</p>
+          <div class="admin-beta-notice" role="note">Hinweis zum Max G3: Das derzeitige klassische Register-Protokoll kann dessen geschützte Firmwaredaten nicht auslesen. Dafür fehlt noch der G3-spezifische verschlüsselte Leseablauf.</div>
+          <div class="admin-beta-data-grid"><div><span>VCU</span><strong id="beta-fw-vcu">Noch nicht gelesen</strong></div><div><span>MCU</span><strong id="beta-fw-mcu">Noch nicht gelesen</strong></div><div><span>BLE</span><strong id="beta-fw-ble">Noch nicht gelesen</strong></div><div><span>BMS</span><strong id="beta-fw-bms">Noch nicht gelesen</strong></div></div>
+          <button type="button" id="beta-fw-refresh-btn" class="btn btn-secondary btn-sm">Firmware erneut auslesen</button>
+          <h4>Hex-Live-Log</h4><div id="admin-beta-connect-log" class="admin-beta-log" aria-live="polite">Noch keine Beta-Verbindung gestartet.</div>
+        </section>
+        <section id="admin-beta-protocol" class="admin-beta-panel hidden" role="tabpanel"><h4>Paket-Builder und Parser</h4><div class="admin-beta-form-grid"><label>Befehl-ID<input type="text" value="0x10" disabled /></label><label>Nutzdaten (Hex)<input type="text" value="01 02 FF" disabled /></label><label class="admin-beta-wide">Paket zum Parsen<input type="text" placeholder="Hex-Paket" disabled /></label></div><button type="button" class="btn btn-secondary btn-sm" disabled>Builder/Parser noch nicht verfügbar</button><div class="admin-beta-log">Paketformat und Prüfsumme sind noch nicht verifiziert.</div></section>
+        <section id="admin-beta-downgrade" class="admin-beta-panel hidden" role="tabpanel"><h4>Firmware-Downgrade</h4><p class="muted">Datei- und Versionsprüfung werden erst nach Fertigstellung der G3-spezifischen Logik freigeschaltet.</p><div class="admin-beta-data-grid"><div><span>Aktuelle Firmware</span><strong id="beta-current-firmware">Noch nicht gelesen</strong></div><div><span>Zielversion</span><strong>Noch nicht ausgewählt</strong></div></div><label class="admin-beta-file">Firmware-Datei<input type="file" accept=".bin" disabled /></label><button type="button" class="btn btn-secondary btn-sm" disabled>Downgrade noch nicht verfügbar</button></section>
+        <section id="admin-beta-cfw" class="admin-beta-panel hidden" role="tabpanel"><h4>Custom-Firmware-Konfigurator</h4><div class="admin-beta-data-grid"><label>Max. Geschwindigkeit<input type="range" min="10" max="45" value="25" disabled /><strong>25 km/h</strong></label><label>Stromstärke<input type="range" min="5" max="25" value="15" disabled /><strong>15 A</strong></label><label>Rekuperation<input type="range" min="0" max="10" value="3" disabled /><strong>3</strong></label><label>Region<select disabled><option>EU</option><option>US</option><option>CN</option></select></label></div><button type="button" class="btn btn-secondary btn-sm" disabled>Firmware-Image noch nicht verfügbar</button></section>
+        <section id="admin-beta-flash" class="admin-beta-panel hidden" role="tabpanel"><h4>Firmware flashen</h4><p class="muted">Flashen ist gesperrt, bis Protokoll, Dateiprüfung, Abbruchverhalten und Max-G3-Kompatibilität geprüft sind.</p><div class="admin-beta-progress"><span></span></div><button type="button" class="btn btn-secondary btn-sm" disabled>Flashen noch nicht verfügbar</button><div class="admin-beta-log">Kein Flash-Vorgang aktiv.</div></section>
+      </div>
+    </section>
+
     <!-- Collapsible BLE Log -->
     <section class="card" style="margin-top: 18px;">
       <details>
@@ -901,11 +947,6 @@
         <h2>MuroxTune Master Control</h2>
       </div>
       <div class="modal-body">
-        <nav class="admin-panel-tabs" role="tablist" aria-label="Admin-Bereiche">
-          <button type="button" class="admin-panel-tab active" role="tab" aria-selected="true" data-admin-panel="admin-controls-panel">Steuerung</button>
-          <button type="button" id="admin-beta-tab-btn" class="admin-panel-tab" role="tab" aria-selected="false" data-admin-panel="admin-beta-g3-panel">🧪 Beta</button>
-        </nav>
-
         <section id="admin-controls-panel" class="admin-panel-section" role="tabpanel">
           <div class="btn-row" style="margin-top: 0; margin-bottom: 14px;">
             <button type="button" id="adm-unlock-all-btn" class="btn btn-primary btn-sm">🔓 Custom-Flash &amp; SHFW freischalten</button>
@@ -925,98 +966,6 @@
           </div>
         </section>
 
-        <section id="admin-beta-g3-panel" class="admin-panel-section hidden" role="tabpanel" aria-labelledby="admin-beta-tab-btn">
-          <div class="admin-beta-heading">
-            <div>
-              <span class="admin-beta-kicker">EXPERIMENTELL · NINEBOT MAX G3</span>
-              <h3>Beta-Werkzeuge</h3>
-            </div>
-            <span class="admin-beta-status">Beta 1.6</span>
-          </div>
-
-          <div id="admin-beta-model-warning" class="admin-beta-notice hidden" role="status">
-            Der Beta-Bereich ist ausschließlich für den Ninebot Max G3 verfügbar. Wähle den Max G3 aus, um fortzufahren.
-          </div>
-          <div id="admin-beta-consent" class="admin-beta-consent hidden">
-            <h4>Bitte vor der Beta-Nutzung lesen</h4>
-            <p>Diese Funktionen sind experimentell und nicht vollständig geprüft. Firmware-Änderungen können den Scooter beschädigen oder unbrauchbar machen und Garantie, Zulassung oder Versicherungsschutz beeinflussen. Nutze Änderungen ausschließlich auf abgesperrtem Privatgelände und prüfe vorher die für dich geltenden Regeln.</p>
-            <p>Die Bestätigung dokumentiert, dass du diese Risiken zur Kenntnis genommen hast. Sie ist keine pauschale Haftungsfreistellung und setzt gesetzliche Rechte nicht außer Kraft.</p>
-            <label class="admin-beta-ack-label">
-              <input type="checkbox" id="admin-beta-ack-checkbox" />
-              <span>Ich habe den Risikohinweis gelesen und verstanden.</span>
-            </label>
-            <button type="button" id="admin-beta-ack-btn" class="btn btn-primary btn-sm" disabled>Hinweis bestätigen und Beta öffnen</button>
-          </div>
-
-          <div id="admin-beta-content" class="hidden" aria-hidden="true">
-            <div class="admin-beta-notice" role="status">
-              Die Verbindung in diesem Beta-Tab nutzt dieselbe Scooter-Verbindung wie der Hauptbildschirm. Downgrade, CFW-Erstellung und Flashen bleiben gesperrt, bis die gelieferten Dateien vollständig geprüft sind.
-            </div>
-            <nav class="admin-beta-tabs" role="tablist" aria-label="Max G3 Beta-Werkzeuge">
-              <button type="button" class="admin-beta-tab active" role="tab" aria-selected="true" data-beta-panel="admin-beta-connect">Verbindung</button>
-              <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-protocol">Protokoll</button>
-              <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-downgrade">Downgrade</button>
-              <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-cfw">CFW-Builder</button>
-              <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-flash">Flash</button>
-            </nav>
-
-            <section id="admin-beta-connect" class="admin-beta-panel active" role="tabpanel">
-              <h4>BLE-Verbindung</h4>
-              <p class="muted">Verbinde den Ninebot Max G3 direkt hier oder verwende die Demo-Verbindung.</p>
-              <div class="btn-row admin-beta-connect-actions">
-                <button type="button" id="admin-beta-connect-btn" class="btn btn-primary btn-sm">Scooter verbinden</button>
-                <button type="button" id="admin-beta-demo-connect-btn" class="btn btn-secondary btn-sm">Demo verbinden</button>
-                <button type="button" id="admin-beta-disconnect-btn" class="btn btn-ghost btn-sm" disabled>Trennen</button>
-              </div>
-              <div class="admin-beta-data-grid">
-                <div><span>Status</span><strong id="admin-beta-connection-state">Getrennt</strong></div>
-                <div><span>Gerät</span><strong id="admin-beta-connection-device">Ninebot Max G3</strong></div>
-                <div><span>Verbindung</span><strong id="admin-beta-connection-service">Nicht aktiv</strong></div>
-              </div>
-              <div id="admin-beta-browser-warning" class="admin-beta-notice hidden" role="status">Dieser Browser unterstützt Web Bluetooth nicht. Öffne MuroxTune in Chrome oder Edge.</div>
-              <h4>Hex-Live-Log</h4>
-              <div id="admin-beta-connect-log" class="admin-beta-log" aria-live="polite">Noch keine Beta-Verbindung gestartet.</div>
-            </section>
-
-            <section id="admin-beta-protocol" class="admin-beta-panel hidden" role="tabpanel">
-              <h4>Paket-Builder und Parser</h4>
-              <div class="admin-beta-form-grid">
-                <label>Befehl-ID<input type="text" value="0x10" disabled /></label>
-                <label>Nutzdaten (Hex)<input type="text" value="01 02 FF" disabled /></label>
-                <label class="admin-beta-wide">Paket zum Parsen<input type="text" placeholder="Hex-Paket" disabled /></label>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm" disabled>Builder/Parser noch nicht verfügbar</button>
-              <div class="admin-beta-log">Paketformat und Prüfsumme sind noch nicht verifiziert.</div>
-            </section>
-
-            <section id="admin-beta-downgrade" class="admin-beta-panel hidden" role="tabpanel">
-              <h4>Firmware-Downgrade</h4>
-              <p class="muted">Datei- und Versionsprüfung werden erst nach Fertigstellung der G3-spezifischen Logik freigeschaltet.</p>
-              <div class="admin-beta-data-grid"><div><span>Aktuelle Firmware</span><strong>—</strong></div><div><span>Zielversion</span><strong>—</strong></div></div>
-              <label class="admin-beta-file">Firmware-Datei<input type="file" accept=".bin" disabled /></label>
-              <button type="button" class="btn btn-secondary btn-sm" disabled>Downgrade noch nicht verfügbar</button>
-            </section>
-
-            <section id="admin-beta-cfw" class="admin-beta-panel hidden" role="tabpanel">
-              <h4>Custom-Firmware-Konfigurator</h4>
-              <div class="admin-beta-data-grid">
-                <label>Max. Geschwindigkeit<input type="range" min="10" max="45" value="25" disabled /><strong>25 km/h</strong></label>
-                <label>Stromstärke<input type="range" min="5" max="25" value="15" disabled /><strong>15 A</strong></label>
-                <label>Rekuperation<input type="range" min="0" max="10" value="3" disabled /><strong>3</strong></label>
-                <label>Region<select disabled><option>EU</option><option>US</option><option>CN</option></select></label>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm" disabled>Firmware-Image noch nicht verfügbar</button>
-            </section>
-
-            <section id="admin-beta-flash" class="admin-beta-panel hidden" role="tabpanel">
-              <h4>Firmware flashen</h4>
-              <p class="muted">Flashen ist gesperrt, bis Protokoll, Dateiprüfung, Abbruchverhalten und Max-G3-Kompatibilität geprüft sind.</p>
-              <div class="admin-beta-progress"><span></span></div>
-              <button type="button" class="btn btn-secondary btn-sm" disabled>Flashen noch nicht verfügbar</button>
-              <div class="admin-beta-log">Kein Flash-Vorgang aktiv.</div>
-            </section>
-          </div>
-        </section>
       </div>
       <div class="modal-footer">
         <button type="button" id="close-dev-admin-btn" class="btn btn-primary">Schließen</button>
@@ -1024,6 +973,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=32"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>

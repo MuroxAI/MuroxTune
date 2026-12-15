@@ -531,10 +531,53 @@ const tabPanels = document.querySelectorAll(".tab-panel");
 tabBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     const target = btn.dataset.tab;
+    if (target === "beta") {
+      const password = prompt("Beta-Passwort eingeben:");
+      if (password !== "2468") {
+        if (password !== null) showToast("❌ Falsches Beta-Passwort", "error");
+        return;
+      }
+      const consent = document.getElementById("admin-beta-consent");
+      const content = document.getElementById("admin-beta-content");
+      const warning = document.getElementById("admin-beta-model-warning");
+      const checkbox = document.getElementById("admin-beta-ack-checkbox");
+      const ackButton = document.getElementById("admin-beta-ack-btn");
+      const isMaxG3 = selectedVehicle?.id === "g3";
+      warning.classList.toggle("hidden", isMaxG3);
+      consent.classList.toggle("hidden", !isMaxG3);
+      content.classList.add("hidden");
+      content.setAttribute("aria-hidden", "true");
+      checkbox.checked = false;
+      ackButton.disabled = true;
+    }
     tabBtns.forEach((b) => b.classList.toggle("active", b === btn));
     tabPanels.forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${target}`));
   });
 });
+
+document.getElementById("admin-beta-ack-checkbox").addEventListener("change", (event) => {
+  document.getElementById("admin-beta-ack-btn").disabled = !event.target.checked;
+});
+document.getElementById("admin-beta-ack-btn").addEventListener("click", () => {
+  if (!document.getElementById("admin-beta-ack-checkbox").checked || selectedVehicle?.id !== "g3") return;
+  document.getElementById("admin-beta-consent").classList.add("hidden");
+  const content = document.getElementById("admin-beta-content");
+  content.classList.remove("hidden");
+  content.setAttribute("aria-hidden", "false");
+});
+document.querySelectorAll(".admin-beta-tab").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".admin-beta-tab").forEach((tab) => {
+      const active = tab === button;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll(".admin-beta-panel").forEach((panel) => {
+      panel.classList.toggle("hidden", panel.id !== button.dataset.betaPanel);
+    });
+  });
+});
+document.getElementById("beta-fw-refresh-btn").addEventListener("click", readScooterInfo);
 
 // ============================================================
 // 5. Web Bluetooth & Ninebot Protocol Logic
@@ -950,6 +993,8 @@ function syncBetaConnectionUI() {
 syncBetaConnectionUI();
 
 async function readScooterInfo() {
+  const betaFirmwareStatus = document.getElementById("admin-beta-connection-state");
+  if (betaFirmwareStatus && statusPill.classList.contains("connected")) betaFirmwareStatus.textContent = "Firmware wird gelesen …";
   try {
     protoModeEl.textContent = demoMode ? "Demo-Protokoll (5A A5)" : "Ninebot Classic (5A A5)";
     const snBytes = await readRegister(0x20, 0x10, 0x0e);
@@ -972,7 +1017,7 @@ async function readScooterInfo() {
         : (liveVersionOverrides.VCU || regMainVersion);
       vcuVersionEl.textContent = detectedMainVersion;
 
-      // Try reading MCU register 0x23:0x1a on live hardware; fallback to flashed override / baseline
+      // Only display a live register response or an explicit app override as the live MCU version.
       let resolvedMcu = demoMode
         ? (demoVersionState.MCU || parseVersionBytes(selectedVehicle.mcu[0], selectedVehicle.mcu[1]))
         : liveVersionOverrides.MCU;
@@ -981,7 +1026,7 @@ async function readScooterInfo() {
           const mcuBytes = await readRegister(0x23, 0x1a, 0x02);
           resolvedMcu = liveVersionOverrides.MCU || parseVersionBytes(mcuBytes[0], mcuBytes[1]);
         } catch {
-          resolvedMcu = liveVersionOverrides.MCU || selectedVehicle.mcuStr || parseVersionBytes(selectedVehicle.mcu[0], selectedVehicle.mcu[1]);
+          resolvedMcu = liveVersionOverrides.MCU || "n/v";
         }
       }
       mcuVersionEl.textContent = resolvedMcu;
@@ -993,7 +1038,6 @@ async function readScooterInfo() {
       drvVersionEl.textContent = detectedMainVersion;
       detectAndRouteVcu(detectedMainVersion);
     }
-
     try {
       const bleBytes = await readRegister(0x21, 0x68, 0x02);
       bleVersionEl.textContent = demoMode
@@ -1011,6 +1055,8 @@ async function readScooterInfo() {
     } catch {
       bmsVersionEl.textContent = liveVersionOverrides.BMS || "n/v";
     }
+    syncBetaFirmwareUI();
+    if (betaFirmwareStatus && statusPill.classList.contains("connected")) betaFirmwareStatus.textContent = "Verbunden · Firmwarewerte aktualisiert";
 
     if (demoMode) {
       mileageDisplayEl.textContent = "0 km";
@@ -1022,9 +1068,35 @@ async function readScooterInfo() {
     updateHeroStatus();
   } catch (err) {
     protoModeEl.textContent = "Keine Klartext-Antwort";
+    if (!demoMode) {
+      vcuVersionEl.textContent = "n/v";
+      mcuVersionEl.textContent = "n/v";
+      drvVersionEl.textContent = "n/v";
+      bleVersionEl.textContent = "n/v";
+      bmsVersionEl.textContent = "n/v";
+    }
+    syncBetaFirmwareUI();
+    if (betaFirmwareStatus) betaFirmwareStatus.textContent = selectedVehicle?.id === "g3" && !demoMode
+      ? "Verbunden · G3-Firmwareprotokoll nicht verfügbar"
+      : "Verbunden · Firmwarelesen fehlgeschlagen";
     log(`Auslesen fehlgeschlagen: ${err.message}`);
     updateHeroStatus();
   }
+}
+
+function syncBetaFirmwareUI() {
+  const values = {
+    VCU: selectedVehicle?.hasVcuMcu ? vcuVersionEl.textContent : drvVersionEl.textContent,
+    MCU: selectedVehicle?.hasVcuMcu ? mcuVersionEl.textContent : "n/v",
+    BLE: bleVersionEl.textContent,
+    BMS: bmsVersionEl.textContent,
+  };
+  for (const [component, value] of Object.entries(values)) {
+    const el = document.getElementById(`beta-fw-${component.toLowerCase()}`);
+    if (el) el.textContent = value || "n/v";
+  }
+  const currentFirmware = document.getElementById("beta-current-firmware");
+  if (currentFirmware) currentFirmware.textContent = `VCU ${values.VCU || "n/v"} · MCU ${values.MCU || "n/v"}`;
 }
 
 // ============================================================
@@ -2586,90 +2658,6 @@ if (langToggleBtn) {
 (function initDevAdminPanel() {
   const modal = document.getElementById("dev-admin-modal");
   if (!modal) return;
-  const adminPanelTabs = Array.from(modal.querySelectorAll(".admin-panel-tab"));
-  const betaTabButton = document.getElementById("admin-beta-tab-btn");
-  const betaConsent = document.getElementById("admin-beta-consent");
-  const betaAckCheckbox = document.getElementById("admin-beta-ack-checkbox");
-  const betaAckButton = document.getElementById("admin-beta-ack-btn");
-  const betaContent = document.getElementById("admin-beta-content");
-  const betaModelWarning = document.getElementById("admin-beta-model-warning");
-  let betaAccessGranted = false;
-
-  function prepareAdminPanel() {
-    betaTabButton.classList.remove("hidden");
-  }
-
-  function resetBetaConsent() {
-    betaConsent.classList.add("hidden");
-    betaContent.classList.add("hidden");
-    betaContent.setAttribute("aria-hidden", "true");
-    betaModelWarning.classList.add("hidden");
-    betaAckCheckbox.checked = false;
-    betaAckButton.disabled = true;
-  }
-
-  function activateAdminPanel(button) {
-    adminPanelTabs.forEach((tab) => {
-      const active = tab === button;
-      tab.classList.toggle("active", active);
-      tab.setAttribute("aria-selected", String(active));
-    });
-    modal.querySelectorAll(".admin-panel-section").forEach((panel) => {
-      panel.classList.toggle("hidden", panel.id !== button.dataset.adminPanel);
-    });
-  }
-
-  adminPanelTabs.forEach((button) => {
-    button.addEventListener("click", () => {
-      if (button.dataset.adminPanel !== "admin-beta-g3-panel") {
-        activateAdminPanel(button);
-        return;
-      }
-
-      if (!betaAccessGranted) {
-        const password = prompt("Beta-Passwort eingeben:");
-        if (password !== "2468") {
-          if (password !== null) showToast("❌ Falsches Beta-Passwort", "error");
-          return;
-        }
-        betaAccessGranted = true;
-      }
-
-      activateAdminPanel(button);
-      const isMaxG3 = selectedVehicle?.id === "g3";
-      betaModelWarning.classList.toggle("hidden", isMaxG3);
-      betaConsent.classList.toggle("hidden", !isMaxG3);
-      betaContent.classList.add("hidden");
-      betaContent.setAttribute("aria-hidden", "true");
-      betaAckCheckbox.checked = false;
-      betaAckButton.disabled = true;
-    });
-  });
-
-  betaAckCheckbox.addEventListener("change", () => {
-    betaAckButton.disabled = !betaAckCheckbox.checked;
-  });
-  betaAckButton.addEventListener("click", () => {
-    if (!betaAckCheckbox.checked || selectedVehicle?.id !== "g3") return;
-    betaConsent.classList.add("hidden");
-    betaContent.classList.remove("hidden");
-    betaContent.setAttribute("aria-hidden", "false");
-  });
-
-  const betaTabs = Array.from(modal.querySelectorAll(".admin-beta-tab"));
-  betaTabs.forEach((button) => {
-    button.addEventListener("click", () => {
-      betaTabs.forEach((tab) => {
-        const active = tab === button;
-        tab.classList.toggle("active", active);
-        tab.setAttribute("aria-selected", String(active));
-      });
-      modal.querySelectorAll(".admin-beta-panel").forEach((panel) => {
-        panel.classList.toggle("hidden", panel.id !== button.dataset.betaPanel);
-      });
-    });
-  });
-
   let tapCount = 0;
   let tapTimer = null;
 
@@ -2683,10 +2671,6 @@ if (langToggleBtn) {
         if (pw !== null) showToast("❌ Falsches Admin-Passwort", "error");
         return;
       }
-      activateAdminPanel(adminPanelTabs[0]);
-      prepareAdminPanel();
-      betaAccessGranted = false;
-      resetBetaConsent();
       modal.classList.remove("hidden");
       showToast("🛠 Admin / Dev Panel geöffnet", "info");
     } else {
