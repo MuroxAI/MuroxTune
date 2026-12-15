@@ -331,54 +331,6 @@ const VEHICLES = [
     bmsStr: "4.1.5.5",
     region: "DE (20 km/h)",
   },
-  {
-    id: "g30",
-    name: "Ninebot Max G30 / G30D / G30P",
-    sub: "Klassisches DRV-Protokoll • Demo verfügbar",
-    img: "assets/max-g30.jpg",
-    hasVcuMcu: false,
-    bleName: "NBG30Max_Demo",
-    sn: "N4GSD2140K0123",
-    ble: [0x17, 0x01],
-    drv: [0x63, 0x01],
-    bms: [0x58, 0x01],
-    bleStr: "1.1.7",
-    drvStr: "1.6.3",
-    bmsStr: "1.5.8",
-    region: "DE (20 km/h)",
-  },
-  {
-    id: "g2",
-    name: "Ninebot Max G2 / G2 D",
-    sub: "G-Serie (DRV)",
-    img: "assets/max-g30.jpg",
-    hasVcuMcu: false,
-    bleName: "NBMaxG2_Demo",
-    sn: "N5G2D2405B0311",
-    ble: [0x21, 0x01],
-    drv: [0x76, 0x01],
-    bms: [0x62, 0x01],
-    bleStr: "1.2.1",
-    drvStr: "1.7.6",
-    bmsStr: "1.6.2",
-    region: "DE (20 km/h)",
-  },
-  {
-    id: "f2",
-    name: "Ninebot F2 / F2 Plus / F2 Pro",
-    sub: "F2-Serie (DRV)",
-    img: "assets/max-g3.jpg",
-    hasVcuMcu: false,
-    bleName: "NBF2Pro_Demo",
-    sn: "N5F2D2411C0199",
-    ble: [0x19, 0x01],
-    drv: [0x54, 0x01],
-    bms: [0x51, 0x01],
-    bleStr: "1.1.9",
-    drvStr: "1.5.4",
-    bmsStr: "1.5.1",
-    region: "DE (20 km/h)",
-  },
 ];
 
 const vehicleSearch = document.getElementById("vehicle-search");
@@ -2326,7 +2278,7 @@ unlockPickCustomBtn.addEventListener("click", openExternalFirmwareWizard);
 startUnlockBtn.addEventListener("click", async () => {
   log("[Unlock] Start-Button geklickt.");
   if (!selectedVehicle || !selectedVehicle.supportsVcuUnlock) {
-    showToast("⛔ Brick-Schutz: Gen3 VCU/MCU Unlock ist für G30 / G2 / F2 strikt gesperrt!", "error");
+    showToast("⛔ Brick-Schutz: Gen3 VCU/MCU Unlock ist für dieses DRV-Modell gesperrt!", "error");
     return;
   }
   if (!activeVcuProfile) {
