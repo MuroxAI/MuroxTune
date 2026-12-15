@@ -530,6 +530,50 @@ document.querySelectorAll(".admin-beta-tab").forEach((button) => {
   });
 });
 document.getElementById("beta-fw-refresh-btn").addEventListener("click", readScooterInfo);
+const orkaiFirmwareFile = document.getElementById("orkai-firmware-file");
+const orkaiTargetVersion = document.getElementById("orkai-target-version");
+const orkaiPreviewButton = document.getElementById("orkai-preview-btn");
+const orkaiProgressFill = document.getElementById("orkai-progress-fill");
+const orkaiSimulationState = document.getElementById("orkai-simulation-state");
+let orkaiPreviewRunning = false;
+
+orkaiFirmwareFile.addEventListener("change", () => {
+  const file = orkaiFirmwareFile.files?.[0];
+  const version = file?.name.match(/\d+\.\d+\.\d+/)?.[0];
+  orkaiTargetVersion.textContent = file ? (version || "Version nicht im Dateinamen") : "Keine Datei gewählt";
+  orkaiSimulationState.textContent = file
+    ? `Datei ausgewählt: ${file.name} (${file.size} Bytes). Noch keine Scooter-Aktion ausgeführt.`
+    : "Bereit. Für die Vorschau eine Firmware-Datei auswählen.";
+  orkaiProgressFill.style.width = "0%";
+});
+
+orkaiPreviewButton.addEventListener("click", async () => {
+  const file = orkaiFirmwareFile.files?.[0];
+  if (!file) {
+    showToast("Bitte zuerst eine Firmware-Datei für die Vorschau auswählen.", "error");
+    return;
+  }
+  if (orkaiPreviewRunning) return;
+  orkaiPreviewRunning = true;
+  orkaiPreviewButton.disabled = true;
+  const steps = [
+    [5, "Datei ausgewählt und Versionsnamen geprüft"],
+    [25, "Versionszuordnungen angezeigt (nicht verifiziert)"],
+    [55, "Übertragung würde vorbereitet (hier nur Simulation)"],
+    [85, "Keine Daten an den Scooter gesendet"],
+    [100, "Vorschau beendet · Scooter unverändert"],
+  ];
+  try {
+    for (const [percent, message] of steps) {
+      orkaiProgressFill.style.width = `${percent}%`;
+      orkaiSimulationState.textContent = `${percent}% · ${message}`;
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    }
+  } finally {
+    orkaiPreviewRunning = false;
+    orkaiPreviewButton.disabled = false;
+  }
+});
 
 // ============================================================
 // 5. Web Bluetooth & Ninebot Protocol Logic
@@ -1049,6 +1093,8 @@ function syncBetaFirmwareUI() {
   }
   const currentFirmware = document.getElementById("beta-current-firmware");
   if (currentFirmware) currentFirmware.textContent = `VCU ${values.VCU || "n/v"} · MCU ${values.MCU || "n/v"}`;
+  const orkaiCurrentVersion = document.getElementById("orkai-current-version");
+  if (orkaiCurrentVersion) orkaiCurrentVersion.textContent = `VCU ${values.VCU || "n/v"} · MCU ${values.MCU || "n/v"}`;
 }
 
 // ============================================================

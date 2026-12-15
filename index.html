@@ -618,6 +618,7 @@
           <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-downgrade">Downgrade</button>
           <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-cfw">CFW-Builder</button>
           <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-flash">Flash</button>
+          <button type="button" class="admin-beta-tab" role="tab" aria-selected="false" data-beta-panel="admin-beta-orkai">Orkai-Konsole</button>
         </nav>
         <section id="admin-beta-connect" class="admin-beta-panel active" role="tabpanel">
           <h4>BLE-Verbindung</h4><p class="muted">Verbinde den Ninebot Max G3 direkt hier oder verwende die Demo-Verbindung.</p>
@@ -635,6 +636,18 @@
         <section id="admin-beta-downgrade" class="admin-beta-panel hidden" role="tabpanel"><h4>Firmware-Downgrade</h4><p class="muted">Datei- und Versionsprüfung werden erst nach Fertigstellung der G3-spezifischen Logik freigeschaltet.</p><div class="admin-beta-data-grid"><div><span>Aktuelle Firmware</span><strong id="beta-current-firmware">Noch nicht gelesen</strong></div><div><span>Zielversion</span><strong>Noch nicht ausgewählt</strong></div></div><label class="admin-beta-file">Firmware-Datei<input type="file" accept=".bin" disabled /></label><button type="button" class="btn btn-secondary btn-sm" disabled>Downgrade noch nicht verfügbar</button></section>
         <section id="admin-beta-cfw" class="admin-beta-panel hidden" role="tabpanel"><h4>Custom-Firmware-Konfigurator</h4><div class="admin-beta-data-grid"><label>Max. Geschwindigkeit<input type="range" min="10" max="45" value="25" disabled /><strong>25 km/h</strong></label><label>Stromstärke<input type="range" min="5" max="25" value="15" disabled /><strong>15 A</strong></label><label>Rekuperation<input type="range" min="0" max="10" value="3" disabled /><strong>3</strong></label><label>Region<select disabled><option>EU</option><option>US</option><option>CN</option></select></label></div><button type="button" class="btn btn-secondary btn-sm" disabled>Firmware-Image noch nicht verfügbar</button></section>
         <section id="admin-beta-flash" class="admin-beta-panel hidden" role="tabpanel"><h4>Firmware flashen</h4><p class="muted">Flashen ist gesperrt, bis Protokoll, Dateiprüfung, Abbruchverhalten und Max-G3-Kompatibilität geprüft sind.</p><div class="admin-beta-progress"><span></span></div><button type="button" class="btn btn-secondary btn-sm" disabled>Flashen noch nicht verfügbar</button><div class="admin-beta-log">Kein Flash-Vorgang aktiv.</div></section>
+        <section id="admin-beta-orkai" class="admin-beta-panel hidden" role="tabpanel">
+          <h4>Orkai Unlock-Konsole</h4>
+          <div class="admin-beta-notice" role="status"><strong>Simulation:</strong> Die bereitgestellten Dateien simulieren Unlock und Flash. Diese Konsole sendet keine Unlock-, Spoof- oder Flash-Befehle an den Scooter. Der Scooter bleibt unverändert.</div>
+          <div class="admin-beta-data-grid"><div><span>Aktuelle Firmware aus der App</span><strong id="orkai-current-version">Noch nicht gelesen</strong></div><div><span>Zielversion aus Dateiname</span><strong id="orkai-target-version">Keine Datei gewählt</strong></div></div>
+          <label class="admin-beta-file">Firmware-Datei für die Ablaufvorschau<input type="file" id="orkai-firmware-file" accept=".bin,.hex,.fw" /></label>
+          <button type="button" class="btn btn-secondary btn-sm" id="orkai-preview-btn">Ablaufvorschau starten</button>
+          <div class="admin-beta-progress" aria-label="Simulationsfortschritt"><span id="orkai-progress-fill"></span></div>
+          <div id="orkai-simulation-state" class="admin-beta-log" role="status" aria-live="polite">Bereit. Für die Vorschau eine Firmware-Datei auswählen.</div>
+          <h4>Versionszuordnungen aus dem gelieferten Projekt</h4>
+          <p class="muted">Diese Angaben sind nicht verifiziert und werden nicht zum Freischalten oder Flashen verwendet.</p>
+          <div class="admin-beta-data-grid"><div><span>Angezeigt</span><strong>1.6.7 → intern 1.6.0</strong></div><div><span>Angezeigt</span><strong>1.6.3 → intern 1.6.0</strong></div><div><span>Angezeigt</span><strong>1.5.9 → intern 1.5.0</strong></div><div><span>Angezeigt</span><strong>1.5.5 → intern 1.5.0</strong></div></div>
+        </section>
       </div>
     </section>
 
@@ -973,6 +986,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=33"></script>
+  <script src="app.js?v=34"></script>
 </body>
 </html>
