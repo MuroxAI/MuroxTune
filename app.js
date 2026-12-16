@@ -2833,9 +2833,9 @@ restoreLicenseSession();
 
       await simFlash(targetFile.name, targetFile.version, 180);
       currentVersion = targetFile.version;
-      statusEl.textContent = `[done] Unlock abgeschlossen ✓ Jetzt: ${currentVersion}`;
-      betaLog("ok", `Unlock abgeschlossen ✓ Jetzt: ${currentVersion}`);
-      showToast(`✓ Beta Unlock abgeschlossen (${currentVersion})`, "success");
+      statusEl.textContent = `[done] Downgrade abgeschlossen ✓ Jetzt: ${currentVersion}`;
+      betaLog("ok", `Downgrade abgeschlossen ✓ Jetzt: ${currentVersion}`);
+      showToast(`✓ Beta Downgrade abgeschlossen (${currentVersion})`, "success");
     } finally {
       startBtn.disabled = false;
     }
