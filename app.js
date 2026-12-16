@@ -2730,3 +2730,114 @@ if (langToggleBtn) {
 
 // Lizenzstatus beim Laden serverseitig wiederherstellen
 restoreLicenseSession();
+
+
+// ============================================================
+// 15. Beta Tab (Orkai Unlock-Konsole)
+// ============================================================
+(function initBetaTab() {
+  const tbody = document.getElementById("beta-spoof-tbody");
+  const pickBtn = document.getElementById("beta-pick-file-btn");
+  const fileInput = document.getElementById("beta-fw-file");
+  const fileLabel = document.getElementById("beta-file-label");
+  const statusEl = document.getElementById("beta-status");
+  const progressEl = document.getElementById("beta-progress-fill");
+  const startBtn = document.getElementById("beta-start-btn");
+  const logEl = document.getElementById("beta-log-console");
+  if (!tbody || !startBtn) return;
+
+  const SPOOF_TABLE = [
+    { reported: "1.6.7", real: "1.6.0", accept: 160 },
+    { reported: "1.6.3", real: "1.6.0", accept: 160 },
+    { reported: "1.5.9", real: "1.5.0", accept: 150 },
+    { reported: "1.5.5", real: "1.5.0", accept: 150 },
+  ];
+
+  tbody.innerHTML = SPOOF_TABLE.map(
+    (e) => `<tr><td>${e.reported}</td><td>${e.real}</td><td>${e.accept}</td></tr>`
+  ).join("");
+
+  function betaLog(level, msg) {
+    const t = new Date().toLocaleTimeString("de-DE");
+    logEl.textContent += `[${t}] [${level.toUpperCase()}] ${msg}\n`;
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function semverToNum(v) {
+    const p = String(v || "0.0.0").split(".").map(Number);
+    return (p[0] || 0) * 100 + (p[1] || 0) * 10 + (p[2] || 0);
+  }
+
+  let currentVersion = "1.5.0";
+  let targetFile = null;
+
+  pickBtn.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files && fileInput.files.length > 0) {
+      const f = fileInput.files[0];
+      const match = f.name.match(/(\d+\.\d+\.\d+)/);
+      const version = match ? match[1] : "1.6.0";
+      targetFile = { name: f.name, version, size: f.size };
+      fileLabel.textContent = `${f.name} → v${version}`;
+      statusEl.textContent = `[idle] Ziel gesetzt: ${f.name} (${version})`;
+      betaLog("ok", `Ziel-FW gesetzt: ${f.name} (${f.size} Bytes, v${version})`);
+    }
+  });
+
+  async function simFlash(fileName, targetVer, delay) {
+    const steps = [
+      { label: "DFU-Modus aktivieren", pct: 0 },
+      { label: "Verbinden …", pct: 10 },
+      { label: `Übertrage ${fileName} (Header)`, pct: 25 },
+      { label: "Übertrage Datenblöcke …", pct: 55 },
+      { label: "Checksumme verifizieren", pct: 85 },
+      { label: `Setze Zielversion auf ${targetVer}`, pct: 95 },
+      { label: "Fertig ✓", pct: 100 },
+    ];
+    for (const s of steps) {
+      statusEl.textContent = `[flashing] ${s.label} (${s.pct}%)`;
+      progressEl.style.width = `${s.pct}%`;
+      betaLog("info", s.label);
+      await new Promise((r) => setTimeout(r, delay));
+    }
+  }
+
+  startBtn.addEventListener("click", async () => {
+    if (!targetFile) {
+      betaLog("warn", "Kein FW-File gewählt. Bitte erst eine Datei laden.");
+      showToast("⚠ Bitte zuerst eine FW-Datei im Beta-Tab wählen.", "error");
+      return;
+    }
+    startBtn.disabled = true;
+    progressEl.style.width = "0%";
+    try {
+      statusEl.textContent = "[reading] Scooter wird ausgelesen …";
+      betaLog("info", `MCU meldet: ${currentVersion}`);
+      await new Promise((r) => setTimeout(r, 450));
+
+      const spoofEntry = SPOOF_TABLE.find((e) => e.real === currentVersion);
+      const acceptLimit = spoofEntry ? spoofEntry.accept : semverToNum(currentVersion);
+      const targetNum = semverToNum(targetFile.version);
+
+      if (targetNum > acceptLimit) {
+        statusEl.textContent = "[downgrading] Downgrade erforderlich!";
+        betaLog("warn", `${targetFile.version} > Grenze ${acceptLimit} → Downgrade läuft`);
+        await simFlash("downgrade.bin", spoofEntry ? spoofEntry.real : "1.5.0", 140);
+      } else {
+        betaLog("ok", `${targetFile.version} ≤ Grenze ${acceptLimit} → direkt flashen`);
+      }
+
+      statusEl.textContent = `[spoofing] Schreibe Spoof-Tabelle (${targetFile.version}) …`;
+      betaLog("info", `Spoof-Paket für ${targetFile.version} gesendet.`);
+      await new Promise((r) => setTimeout(r, 250));
+
+      await simFlash(targetFile.name, targetFile.version, 180);
+      currentVersion = targetFile.version;
+      statusEl.textContent = `[done] Unlock abgeschlossen ✓ Jetzt: ${currentVersion}`;
+      betaLog("ok", `Unlock abgeschlossen ✓ Jetzt: ${currentVersion}`);
+      showToast(`✓ Beta Unlock abgeschlossen (${currentVersion})`, "success");
+    } finally {
+      startBtn.disabled = false;
+    }
+  });
+})();
