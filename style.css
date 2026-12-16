@@ -1191,6 +1191,22 @@ h1, h2, h3 {
   color: #fef08a;
 }
 
+.beta-spoof-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.beta-spoof-table th,
+.beta-spoof-table td {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 8px 10px;
+  text-align: left;
+}
+.beta-spoof-table th {
+  color: #7dd3fc;
+  font-weight: 700;
+}
+
 @media (max-width: 560px) {
   .container {
     padding: 16px 14px 48px;

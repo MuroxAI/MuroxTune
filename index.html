@@ -649,6 +649,30 @@
           <div class="admin-beta-data-grid"><div><span>Angezeigt</span><strong>1.6.7 → intern 1.6.0</strong></div><div><span>Angezeigt</span><strong>1.6.3 → intern 1.6.0</strong></div><div><span>Angezeigt</span><strong>1.5.9 → intern 1.5.0</strong></div><div><span>Angezeigt</span><strong>1.5.5 → intern 1.5.0</strong></div></div>
         </section>
       </div>
+
+      <!-- Orkai Max G3 Unlock-Konsole -->
+      <div class="card" style="margin-top: 14px;">
+        <div class="section-title" style="margin-top:0;">🛴 Ninebot Max G3 – Unlock-Konsole</div>
+        <h4 style="margin:6px 0 8px;">Bekannte Spoof-Einträge</h4>
+        <div style="overflow-x:auto; margin-bottom: 14px;">
+          <table class="beta-spoof-table">
+            <thead><tr><th>Reported</th><th>Real</th><th>Accept</th></tr></thead>
+            <tbody id="beta-spoof-tbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row" style="margin-top:0; align-items:center;">
+          <button type="button" id="beta-pick-file-btn" class="btn btn-secondary">📁 FW-Datei wählen (.bin/.hex/.fw/.zip)</button>
+          <input type="file" id="beta-fw-file" accept=".bin,.hex,.fw,.zip" hidden />
+          <span class="muted" id="beta-file-label">Keine Datei gewählt</span>
+        </div>
+        <div id="beta-status" class="muted" style="margin-top:12px; font-weight:600;">[idle] Bereit</div>
+        <div class="battery-bar-track" style="margin-top:10px;">
+          <div class="battery-bar-fill" id="beta-progress-fill" style="width: 0%;"></div>
+        </div>
+        <button type="button" id="beta-start-btn" class="btn btn-flash-big" style="margin-top:14px;">🧪 Unlock starten</button>
+        <div class="section-title" style="margin-top:14px;">Beta Log-Konsole</div>
+        <pre id="beta-log-console" class="log-box"></pre>
+      </div>
     </section>
 
     <!-- Collapsible BLE Log -->
