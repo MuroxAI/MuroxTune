@@ -2947,12 +2947,26 @@ restoreLicenseSession();
         return;
       }
       setStatus("Scanne nach Ninebot…");
-      bDevice = await navigator.bluetooth.requestDevice({
-        filters: [{ services: [NINEBOT_SERVICE] }],
-        optionalServices: [NINEBOT_SERVICE],
-      });
+      const useAll = typeof scanAllCheckbox !== "undefined" && scanAllCheckbox && scanAllCheckbox.checked;
+      const bleOptions = useAll
+        ? { acceptAllDevices: true, optionalServices: [NUS_SERVICE, MI_SERVICE, NINEBOT_SERVICE] }
+        : {
+            filters: [
+              { services: [NUS_SERVICE] },
+              { namePrefix: "NB" },
+              { namePrefix: "MIScooter" },
+              { namePrefix: "Ninebot" },
+            ],
+            optionalServices: [NUS_SERVICE, MI_SERVICE, NINEBOT_SERVICE],
+          };
+      bDevice = await navigator.bluetooth.requestDevice(bleOptions);
       const server = await bDevice.gatt.connect();
-      const service = await server.getPrimaryService(NINEBOT_SERVICE);
+      let service = null;
+      try {
+        service = await server.getPrimaryService(NINEBOT_SERVICE);
+      } catch {
+        service = await server.getPrimaryService(NUS_SERVICE);
+      }
       try { bCharVer = await service.getCharacteristic(CHAR_FW_VER); } catch {}
       try { bCharData = await service.getCharacteristic(CHAR_FW_DATA); } catch {}
       try { bCharCtrl = await service.getCharacteristic(CHAR_CTRL); } catch {}
