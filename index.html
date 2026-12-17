@@ -650,26 +650,48 @@
         </section>
       </div>
 
-      <!-- Orkai Max G3 Unlock-Konsole -->
+      <!-- Komplette Max G3 Downgrade-Konsole -->
       <div class="card" style="margin-top: 14px;">
-        <div class="section-title" style="margin-top:0;">🛴 Ninebot Max G3 – Downgrade</div>
-        <h4 style="margin:6px 0 8px;">Bekannte Spoof-Einträge</h4>
+        <div class="unlock-head-row" style="margin-bottom: 10px;">
+          <div class="section-title" style="margin:0;">🛴 Ninebot Max G3 – Komplette Konsole</div>
+          <span class="pill-dark" id="beta-ble-badge">nicht verbunden</span>
+        </div>
+
+        <div class="btn-row" style="margin-top:0; margin-bottom:12px;">
+          <button type="button" id="beta-ble-connect" class="btn btn-primary btn-sm">🔵 BLE verbinden</button>
+          <button type="button" id="beta-ble-disconnect" class="btn btn-secondary btn-sm" disabled>Trennen</button>
+          <button type="button" id="beta-export-btn" class="btn btn-ghost btn-sm">⬇ Backup Export</button>
+          <button type="button" id="beta-import-btn" class="btn btn-ghost btn-sm">⬆ Import</button>
+          <input type="file" id="beta-import-file" accept=".json" hidden />
+          <button type="button" id="beta-clear-btn" class="btn btn-ghost btn-sm">🗑 Reset</button>
+        </div>
+
+        <div class="list-card" id="beta-version-panel" style="margin-bottom:12px;"></div>
+
+        <h4 style="margin:6px 0 8px;">Spoof-Tabelle</h4>
         <div style="overflow-x:auto; margin-bottom: 14px;">
           <table class="beta-spoof-table">
-            <thead><tr><th>Reported</th><th>Real</th><th>Accept</th></tr></thead>
+            <thead><tr><th>Chip</th><th>Echte Version</th><th>Ziel-Version</th><th>Status</th></tr></thead>
             <tbody id="beta-spoof-tbody"></tbody>
           </table>
         </div>
-        <div class="btn-row" style="margin-top:0; align-items:center;">
-          <button type="button" id="beta-pick-file-btn" class="btn btn-secondary">📁 FW-Datei wählen (.bin/.hex/.fw/.zip)</button>
-          <input type="file" id="beta-fw-file" accept=".bin,.hex,.fw,.zip" hidden />
-          <span class="muted" id="beta-file-label">Keine Datei gewählt</span>
+
+        <div id="beta-drop-zone" class="drag-zone" style="border:2px dashed rgba(255,255,255,0.2); border-radius:14px; padding:16px; text-align:center; cursor:pointer; margin-bottom:10px;">
+          📁 FW-Dateien hier ablegen oder klicken (.bin / .hex / .fw / .zip)
         </div>
-        <div id="beta-status" class="muted" style="margin-top:12px; font-weight:600;">[idle] Bereit</div>
-        <div class="battery-bar-track" style="margin-top:10px;">
+        <input type="file" id="beta-fw-file" accept=".bin,.hex,.fw,.zip" multiple hidden />
+        <div id="beta-file-mgr-list" style="margin-bottom:12px;"></div>
+
+        <div id="beta-status" class="muted" style="font-weight:600;">Bereit</div>
+        <div class="battery-bar-track" style="margin-top:8px;">
           <div class="battery-bar-fill" id="beta-progress-fill" style="width: 0%;"></div>
         </div>
-        <button type="button" id="beta-start-btn" class="btn btn-flash-big" style="margin-top:14px;">🧪 Downgrade starten</button>
+
+        <div class="btn-row" style="margin-top:12px;">
+          <button type="button" id="beta-start-btn" class="btn btn-primary">🧪 Downgrade starten</button>
+          <button type="button" id="beta-flash-btn" class="btn btn-secondary">⚡ Nur Flash (MCU)</button>
+        </div>
+
         <div class="section-title" style="margin-top:14px;">Beta Log-Konsole</div>
         <pre id="beta-log-console" class="log-box"></pre>
       </div>
