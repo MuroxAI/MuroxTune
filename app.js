@@ -2737,6 +2737,17 @@ restoreLicenseSession();
 // 15. Beta Tab (Komplette Max G3 Konsole)
 // ============================================================
 (function initBetaTab() {
+  const orkaiCard = document.getElementById("beta-orkai-card");
+  const betaToggle = document.getElementById("set-beta-console");
+  if (betaToggle && orkaiCard) {
+    const saved = localStorage.getItem("murox_show_beta_console") === "1";
+    betaToggle.checked = saved;
+    orkaiCard.classList.toggle("hidden", !saved);
+    betaToggle.addEventListener("change", () => {
+      localStorage.setItem("murox_show_beta_console", betaToggle.checked ? "1" : "0");
+      orkaiCard.classList.toggle("hidden", !betaToggle.checked);
+    });
+  }
   const bleBadge = document.getElementById("beta-ble-badge");
   const connBtn = document.getElementById("beta-ble-connect");
   const discBtn = document.getElementById("beta-ble-disconnect");
