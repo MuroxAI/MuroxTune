@@ -258,7 +258,7 @@ const VEHICLES = [
   {
     id: "g3",
     name: "Ninebot Max G3",
-    sub: "VCU + MCU + BLE + BMS â€¢ 22 Pakete verfÃ¼gbar â€¢ Demo verfÃ¼gbar",
+    sub: "VCU + MCU + BLE + BMS • 22 Pakete verfÃ¼gbar • Demo verfÃ¼gbar",
     img: "assets/max-g3-real.png",
     hasVcuMcu: true,
     supportsVcuUnlock: true,
@@ -277,7 +277,7 @@ const VEHICLES = [
   {
     id: "f3pro",
     name: "Ninebot F3 / F3 Pro",
-    sub: "VCU + MCU + BLE + BMS â€¢ 12 Pakete verfÃ¼gbar â€¢ Demo verfÃ¼gbar",
+    sub: "VCU + MCU + BLE + BMS • 12 Pakete verfÃ¼gbar • Demo verfÃ¼gbar",
     img: "assets/f3.png",
     hasVcuMcu: true,
     supportsVcuUnlock: true,
@@ -296,7 +296,7 @@ const VEHICLES = [
   {
     id: "zt3",
     name: "Ninebot Segway ZT3 / ZT3 Pro",
-    sub: "VCU + MCU + BMS â€¢ 8 Pakete verfÃ¼gbar â€¢ Demo verfÃ¼gbar",
+    sub: "VCU + MCU + BMS • 8 Pakete verfÃ¼gbar • Demo verfÃ¼gbar",
     img: "assets/zt3-pro.png",
     hasVcuMcu: true,
     supportsVcuUnlock: true,
@@ -315,7 +315,7 @@ const VEHICLES = [
   {
     id: "gt3",
     name: "Ninebot GT3",
-    sub: "Nur MCU â€¢ Noch kein Unlock / keine Pakete hinterlegt",
+    sub: "Nur MCU • Noch kein Unlock / keine Pakete hinterlegt",
     img: "assets/max-g3.png",
     hasVcuMcu: true,
     supportsVcuUnlock: false,
@@ -326,7 +326,7 @@ const VEHICLES = [
     mcu: [0x48, 0x01],
     bms: [0x55, 0x04],
     bleStr: "0.4.0",
-    vcuStr: "â€“",
+    vcuStr: "–",
     mcuStr: "1.4.8",
     bmsStr: "4.1.5.5",
     region: "DE (20 km/h)",
@@ -387,7 +387,7 @@ function showVehicleSelector() {
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
-  selectedVehicleSub.textContent = `${vehicle.name} â€¢ v1.6 BETA â„ï¸`;
+  selectedVehicleSub.textContent = `${vehicle.name} • v1.6 BETA â„ï¸`;
   document.getElementById("header-scooter-img").src = vehicle.img;
   document.getElementById("header-scooter-img").alt = vehicle.name;
 
@@ -406,17 +406,17 @@ function selectVehicle(vehicle) {
   if (typeof demoVcuSelect !== "undefined" && demoVcuSelect) {
     if (vehicle.id === "zt3") {
       demoVcuSelect.innerHTML = `
-        <option value="1.5.2">ZT3 VCU 1.5.2 (Compat â€” Direkt-Unlock)</option>
+        <option value="1.5.2">ZT3 VCU 1.5.2 (Compat — Direkt-Unlock)</option>
         <option value="1.4.15">ZT3 VCU 1.4.15 (Compat)</option>
         <option value="1.4.11">ZT3 VCU 1.4.11 (Compat)</option>
         <option value="1.6.4" selected>ZT3 VCU Gesperrt (Downgrade â†’ 1.5.2 Compat)</option>
       `;
     } else {
       demoVcuSelect.innerHTML = `
-        <option value="1.6.2">VCU 162 (1.6.2 â€” Compat / Direkt-Unlock)</option>
-        <option value="1.6.4" selected>VCU 164 (1.6.4 â€” XTEA Lock)</option>
-        <option value="1.6.5">VCU 165 (1.6.5 â€” VerstÃ¤rktes XTEA)</option>
-        <option value="1.6.6">VCU 166 (1.6.6 â€” Strict Lock)</option>
+        <option value="1.6.2">VCU 162 (1.6.2 — Compat / Direkt-Unlock)</option>
+        <option value="1.6.4" selected>VCU 164 (1.6.4 — XTEA Lock)</option>
+        <option value="1.6.5">VCU 165 (1.6.5 — VerstÃ¤rktes XTEA)</option>
+        <option value="1.6.6">VCU 166 (1.6.6 — Strict Lock)</option>
       `;
     }
   }
@@ -659,19 +659,19 @@ function showToast(message, type = "info") {
 }
 
 function resetInfoDisplay() {
-  devNameEl.textContent = "â€“";
-  bleVersionEl.textContent = "â€“";
-  drvVersionEl.textContent = "â€“";
-  vcuVersionEl.textContent = "â€“";
-  mcuVersionEl.textContent = "â€“";
-  bmsVersionEl.textContent = "â€“";
-  scooterIdEl.textContent = "â€“";
-  regionDisplayEl.textContent = "â€“";
-  toolsRegionLabel.textContent = "â€“";
+  devNameEl.textContent = "–";
+  bleVersionEl.textContent = "–";
+  drvVersionEl.textContent = "–";
+  vcuVersionEl.textContent = "–";
+  mcuVersionEl.textContent = "–";
+  bmsVersionEl.textContent = "–";
+  scooterIdEl.textContent = "–";
+  regionDisplayEl.textContent = "–";
+  toolsRegionLabel.textContent = "–";
   mileageDisplayEl.textContent = "0 km";
   protoModeEl.textContent = "Getrennt";
   batteryStatusText.textContent = "Warte auf Daten";
-  batteryPctEl.textContent = "â€“";
+  batteryPctEl.textContent = "–";
   const batFill = document.getElementById("battery-bar-fill");
   if (batFill) batFill.style.width = "0%";
 }
@@ -689,12 +689,12 @@ function updateHeroStatus() {
       : "BEREIT ZUR VERBINDUNG";
   }
   if (unlockEl) {
-    unlockEl.textContent = isUnlockCompleted ? "ðŸ”“ VCU + MCU Unlock aktiv" : "ðŸ”’ VCU + MCU Unlock ausstehend";
+    unlockEl.textContent = isUnlockCompleted ? "🔓 VCU + MCU Unlock aktiv" : "🔒 VCU + MCU Unlock ausstehend";
     unlockEl.className = isUnlockCompleted ? "pill-success" : "pill-dark";
   }
   if (regionEl) {
-    const r = regionDisplayEl ? regionDisplayEl.textContent : "â€“";
-    regionEl.textContent = `Region: ${r && r !== "â€“" ? r : "â€“"}`;
+    const r = regionDisplayEl ? regionDisplayEl.textContent : "–";
+    regionEl.textContent = `Region: ${r && r !== "–" ? r : "–"}`;
   }
 }
 
@@ -733,7 +733,7 @@ function updateDemoUI() {
   demoConnectBtn.classList.toggle("hidden", !isDemoWanted);
   connectBtn.classList.toggle("hidden", isDemoWanted);
   connectHint.textContent = isDemoWanted
-    ? `Demo-Modus: Klicke auf â€žDemo verbindenâ€œ, um ${selectedVehicle.name} zu testen.`
+    ? `Demo-Modus: Klicke auf „Demo verbinden“, um ${selectedVehicle.name} zu testen.`
     : "Schalte deinen Scooter ein und klicke auf Verbinden.";
 }
 
@@ -1056,7 +1056,7 @@ async function readScooterInfo() {
 
     if (demoMode) {
       mileageDisplayEl.textContent = "0 km";
-      batteryStatusText.textContent = "OK â€¢ 41.2 V";
+      batteryStatusText.textContent = "OK • 41.2 V";
       batteryPctEl.textContent = "86 %";
       const batFill = document.getElementById("battery-bar-fill");
       if (batFill) batFill.style.width = "86%";
@@ -1398,7 +1398,7 @@ document.querySelectorAll(".fw-type-row").forEach((row) => {
   row.addEventListener("click", () => {
     const type = row.dataset.fwType;
     const list = getActiveFirmwareCatalog()[type] || [];
-    sheetTitle.textContent = `${type} â€” ${list.length} Versionen`;
+    sheetTitle.textContent = `${type} — ${list.length} Versionen`;
     fwVersionList.innerHTML = "";
     for (const item of list) {
       const btn = document.createElement("button");
@@ -1425,7 +1425,7 @@ document.getElementById("back-to-fw-types-btn").addEventListener("click", () => 
 const EXT_FW_STEPS = [
   {
     sec: 5,
-    text: "Du lÃ¤dst gleich eine externe Firmware-Datei. Diese Warnung existiert, weil bereits Scooter gebrickt oder elektrisch beschÃ¤digt (â€žgegrilltâ€œ) wurden.",
+    text: "Du lÃ¤dst gleich eine externe Firmware-Datei. Diese Warnung existiert, weil bereits Scooter gebrickt oder elektrisch beschÃ¤digt („gegrillt“) wurden.",
   },
   {
     sec: 10,
@@ -1739,7 +1739,7 @@ async function processFirmwareBuffer(filename, buf, isBuiltin) {
   fwDisplayNameEl.textContent = analysis.displayTitle;
   fwSourceLabel.textContent = isBuiltin
     ? `Quelle: MuroxTune Repo (${filename})`
-    : `Datei: ${filename} â€¢ Analyse: ${analysis.detectedFrom === "info.json" ? "Manifest" : "BinÃ¤r-Scan"}`;
+    : `Datei: ${filename} • Analyse: ${analysis.detectedFrom === "info.json" ? "Manifest" : "BinÃ¤r-Scan"}`;
 
   const badge1 = document.getElementById("fw-badge-1");
   const badge2 = document.getElementById("fw-badge-2");
@@ -1763,11 +1763,11 @@ async function processFirmwareBuffer(filename, buf, isBuiltin) {
   let sum32 = 0;
   for (let i = 0; i < payloadBytes.length; i++) sum32 = (sum32 + payloadBytes[i]) >>> 0;
   const setDet = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-  setDet("fw-det-version", analysis.version || "â€“");
+  setDet("fw-det-version", analysis.version || "–");
   setDet("fw-det-type", analysis.type);
   setDet("fw-det-model", (loadedFwInfo && loadedFwInfo.model) || selectedVehicle.id);
-  setDet("fw-det-boards", analysis.arch || "â€“");
-  setDet("fw-det-pages", `${payloadBytes.length} B â€¢ ${Math.ceil(payloadBytes.length / 128)} Ã— 128 B`);
+  setDet("fw-det-boards", analysis.arch || "–");
+  setDet("fw-det-pages", `${payloadBytes.length} B • ${Math.ceil(payloadBytes.length / 128)} Ã— 128 B`);
   setDet("fw-det-sum", `0x${sum32.toString(16).padStart(8, "0")}`);
 
   foreignFileWarning.classList.toggle("hidden", isFileVerified);
@@ -1951,9 +1951,9 @@ flashBtn.addEventListener("click", async () => {
       await new Promise((r) => setTimeout(r, 250));
       await readScooterInfo();
       pulseUpdatedRow(targetLabel);
-      showToast(`âœ“ ${targetLabel} auf ${flashedVersion} aktualisiert`, "success");
+      showToast(`✓ ${targetLabel} auf ${flashedVersion} aktualisiert`, "success");
     } else {
-      showToast(`âœ“ Dry-Run abgeschlossen (${targetLabel} ${flashedVersion})`, "info");
+      showToast(`✓ Dry-Run abgeschlossen (${targetLabel} ${flashedVersion})`, "info");
     }
 
     flashingStatusText.textContent = isDryRun ? "Dry-Run abgeschlossen!" : "Flash erfolgreich!";
@@ -2222,7 +2222,7 @@ function detectAndRouteVcu(versionStr) {
     authMode: "xtea",
     methodLabel: "Standard-PrÃ¼fung (Compat / Downgrade)",
     riskLabel: "Compat / Bereit",
-    strategy: `Version ${versionStr} erkannt. Basis-Software aktiv â€” Unlock/Region-Schreiben bereit.`,
+    strategy: `Version ${versionStr} erkannt. Basis-Software aktiv — Unlock/Region-Schreiben bereit.`,
     step3Label: "KompatibilitÃ¤ts-Downgrade + SN-Patch",
     downgradeZip: "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip",
   };
@@ -2243,7 +2243,7 @@ function detectAndRouteVcu(versionStr) {
   document.getElementById("ustep-3-label").textContent = profile.step3Label;
 
   if (isUnlockCompleted) {
-    unlockStatusBadge.textContent = "UNLOCKED âœ“";
+    unlockStatusBadge.textContent = "UNLOCKED ✓";
     unlockStatusBadge.className = "pill-success";
   } else {
     unlockStatusBadge.textContent = profile.needsDowngrade ? "Gesperrt (Downgrade nÃ¶tig)" : "Compat / Bereit";
@@ -2467,12 +2467,12 @@ startUnlockBtn.addEventListener("click", async () => {
     setUnlockStepState(1, "VCU+MCU OK", "done");
     setUnlockStepState(2, activeVcuProfile.authMode === "classic" ? "Classic OK" : "Session OK", "done");
     setUnlockStepState(3, "VCU+MCU Gepatcht", "done");
-    setUnlockStepState(4, "UNLOCKED âœ“", "done");
-    unlockStatusBadge.textContent = "UNLOCKED âœ“";
+    setUnlockStepState(4, "UNLOCKED ✓", "done");
+    unlockStatusBadge.textContent = "UNLOCKED ✓";
     unlockStatusBadge.className = "pill-success";
     updateHeroStatus();
-    showToast("ðŸ”“ VCU + MCU Unlock abgeschlossen â€” Custom-Flash freigegeben!", "success");
-    log(`Unlock abgeschlossen! Scooter ist jetzt auf ${targetRegion} entsperrt â€” Custom-Firmware-Bereich freigegeben.`);
+    showToast("🔓 VCU + MCU Unlock abgeschlossen — Custom-Flash freigegeben!", "success");
+    log(`Unlock abgeschlossen! Scooter ist jetzt auf ${targetRegion} entsperrt — Custom-Firmware-Bereich freigegeben.`);
   } catch (err) {
     isUnlockCompleted = false;
     updateCustomLockUI();
@@ -2593,10 +2593,10 @@ const I18N_MAP = {
     demoConnectBtn: "Connect Demo",
     disconnectBtn: "Disconnect",
     refreshBtn: "Refresh",
-    openChangelogBtn: "âœ¨ Changelog",
+    openChangelogBtn: "✨ Changelog",
     lockBtn2: "Lock",
-    startUnlockBtn: "ðŸ”“ START UNLOCK",
-    flashBtn: "âš¡ FLASH FIRMWARE",
+    startUnlockBtn: "🔓 START UNLOCK",
+    flashBtn: "⚡ FLASH FIRMWARE",
     openRepoBtn: "â˜ Base Firmware / Repo",
     selectFileBtn: "ðŸ“ Custom File (.zip/.bin)",
     applyToolsBtn: "Save Tools Settings",
@@ -2607,10 +2607,10 @@ const I18N_MAP = {
     demoConnectBtn: "Demo verbinden",
     disconnectBtn: "Trennen",
     refreshBtn: "Aktualisieren",
-    openChangelogBtn: "âœ¨ Update-Log",
+    openChangelogBtn: "✨ Update-Log",
     lockBtn2: "Sperren",
-    startUnlockBtn: "ðŸ”“ UNLOCK-ABLAUF STARTEN",
-    flashBtn: "âš¡ FLASH FIRMWARE",
+    startUnlockBtn: "🔓 UNLOCK-ABLAUF STARTEN",
+    flashBtn: "⚡ FLASH FIRMWARE",
     openRepoBtn: "â˜ Basis-Software / Repo wÃ¤hlen",
     selectFileBtn: "ðŸ“ Eigene / Custom-Datei (.zip/.bin)",
     applyToolsBtn: "Tools-Einstellungen speichern",
@@ -2620,7 +2620,7 @@ const I18N_MAP = {
 
 function applyLanguage(lang) {
   const dict = I18N_MAP[lang] || I18N_MAP.de;
-  if (langToggleBtn) langToggleBtn.textContent = lang === "en" ? "ðŸ‡¬ðŸ‡§ EN" : "ðŸ‡©ðŸ‡ª DE";
+  if (langToggleBtn) langToggleBtn.textContent = lang === "en" ? "🇬🇧 EN" : "🇩🇪 DE";
   const setTxt = (id, txt) => {
     const el = document.getElementById(id);
     if (el) el.textContent = txt;
@@ -2688,7 +2688,7 @@ if (langToggleBtn) {
     configLockedCard.classList.add("hidden");
     configControlsCard.classList.remove("hidden");
     updateHeroStatus();
-    showToast("ðŸ”“ Custom-Flash & CFW freigeschaltet", "success");
+    showToast("🔓 Custom-Flash & CFW freigeschaltet", "success");
   });
 
   document.getElementById("adm-lock-all-btn").addEventListener("click", () => {
@@ -2697,7 +2697,7 @@ if (langToggleBtn) {
     configLockedCard.classList.remove("hidden");
     configControlsCard.classList.add("hidden");
     updateHeroStatus();
-    showToast("ðŸ”’ Custom-Flash & CFW gesperrt", "info");
+    showToast("🔒 Custom-Flash & CFW gesperrt", "info");
   });
 
   document.getElementById("adm-apply-ver-btn").addEventListener("click", async () => {
@@ -2706,7 +2706,7 @@ if (langToggleBtn) {
     if (vcu) { demoVcuOverride = vcu; demoVersionState.VCU = vcu; liveVersionOverrides.VCU = vcu; }
     if (mcu) { demoVersionState.MCU = mcu; liveVersionOverrides.MCU = mcu; }
     await readScooterInfo();
-    showToast("âœ“ Versionen aktualisiert", "success");
+    showToast("✓ Versionen aktualisiert", "success");
   });
 
   document.getElementById("adm-send-raw-btn").addEventListener("click", async () => {
@@ -2721,7 +2721,7 @@ if (langToggleBtn) {
         const resp = await sendAndWait(pkt, 2000);
         log(`[Admin Raw RX] <- ${toHex(resp)}`);
       }
-      showToast("âœ“ Raw-Paket gesendet (siehe Experten-Log)", "success");
+      showToast("✓ Raw-Paket gesendet (siehe Experten-Log)", "success");
     } catch (err) {
       showToast(`Fehler: ${err.message}`, "error");
     }
