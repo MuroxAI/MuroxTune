@@ -484,6 +484,13 @@ const tabPanels = document.querySelectorAll(".tab-panel");
 tabBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     const target = btn.dataset.tab;
+    if (target === "beta") {
+      const password = prompt("Beta-Passwort eingeben:");
+      if (password !== "2468") {
+        if (password !== null) showToast("❌ Falsches Beta-Passwort", "error");
+        return;
+      }
+    }
     tabBtns.forEach((b) => b.classList.toggle("active", b === btn));
     tabPanels.forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${target}`));
     if (target === "beta" && typeof window.syncBetaState === "function") {
