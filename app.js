@@ -2939,8 +2939,19 @@ restoreLicenseSession();
 
     try {
       if (withSpoofFlow) {
-        const curVer = getCurrentVersions().VCU || "1.6.4";
+        const curVer = getCurrentVersions().VCU || "1.6.5";
         const spoofEntry = SPOOF_TABLE.find((e) => e.real === curVer || e.reported === curVer);
+        const curParts = String(curVer).split(".").map((n) => parseInt(n, 10) || 0);
+        const autoNewer = `${curParts[0] || 1}.${curParts[1] || 6}.${(curParts[2] || 5) + 1}`;
+        const spoofedVer = spoofEntry ? spoofEntry.reported : autoNewer;
+        betaLog("info", `Spoof-Modus: Aktuell ${curVer} → gaukle Scooter neuere Version ${spoofedVer} vor`);
+        setStatus(`Spoof ${spoofedVer} wird vorbereitet…`);
+        if (!isDryRun) {
+          const vParts = spoofedVer.split(".").map((n) => parseInt(n, 10) || 0);
+          try {
+            await writeRegister(0x20, 0x40, vParts);
+          } catch {}
+        }
         const acceptLimit = spoofEntry ? spoofEntry.accept : semverToNum(curVer);
         const targetNum = semverToNum(targetFile.version);
         if (targetNum > acceptLimit && selectedVehicle?.supportsVcuUnlock) {

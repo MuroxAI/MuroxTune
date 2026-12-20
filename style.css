@@ -30,6 +30,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+button,
+label,
+input[type="checkbox"],
+.toggle-switch,
+.tab-btn {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
