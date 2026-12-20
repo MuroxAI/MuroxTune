@@ -2597,6 +2597,7 @@ restoreLicenseSession();
 (function initBetaTab() {
   const betaToggle = document.getElementById("set-beta-console");
   const disabledNotice = document.getElementById("beta-disabled-notice");
+  const modelNotice = document.getElementById("beta-model-notice");
   const consoleCard = document.getElementById("beta-console-card");
   const activeModelEl = document.getElementById("beta-active-model");
   const bleBadge = document.getElementById("beta-ble-badge");
@@ -2682,9 +2683,11 @@ restoreLicenseSession();
 
   function applyBetaVisibility() {
     const enabled = localStorage.getItem("murox_show_beta_console") === "1";
+    const isF3 = Boolean(selectedVehicle && (selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3"));
     if (betaToggle) betaToggle.checked = enabled;
     if (disabledNotice) disabledNotice.classList.toggle("hidden", enabled);
-    consoleCard.classList.toggle("hidden", !enabled);
+    if (modelNotice) modelNotice.classList.toggle("hidden", !enabled || isF3);
+    consoleCard.classList.toggle("hidden", !(enabled && isF3));
   }
 
   if (betaToggle) {
@@ -2696,10 +2699,10 @@ restoreLicenseSession();
   }
 
   function populateRepoSelect() {
-    const hasRepo = selectedVehicle && ["g3", "zt3", "f3pro", "f3"].includes(selectedVehicle.id);
-    if (repoRow) repoRow.classList.toggle("hidden", !hasRepo);
-    if (!hasRepo || !repoSelect) return;
-    const cat = getActiveFirmwareCatalog();
+    const isF3 = Boolean(selectedVehicle && (selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3"));
+    if (repoRow) repoRow.classList.toggle("hidden", !isF3);
+    if (!isF3 || !repoSelect) return;
+    const cat = F3PRO_FIRMWARE_CATALOG;
     const opts = [];
     for (const [type, list] of Object.entries(cat)) {
       for (const item of list) {
@@ -2941,12 +2944,7 @@ restoreLicenseSession();
         const acceptLimit = spoofEntry ? spoofEntry.accept : semverToNum(curVer);
         const targetNum = semverToNum(targetFile.version);
         if (targetNum > acceptLimit && selectedVehicle?.supportsVcuUnlock) {
-          const compatPath =
-            selectedVehicle.id === "zt3"
-              ? "firmware/zt3/vcu/stock zt3-vcu 1.5.2 (Compat).zip"
-              : selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3"
-              ? "firmware/f3pro/vcu/stock f3-vcu 1.5.6 (Compat).zip"
-              : "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip";
+          const compatPath = "firmware/f3pro/vcu/stock f3-vcu 1.5.6 (Compat).zip";
           betaLog("warn", `Downgrade-Vorbereitung: Lade ${compatPath}`);
           const resp = await fetch(encodeURI(compatPath));
           if (resp.ok) {
