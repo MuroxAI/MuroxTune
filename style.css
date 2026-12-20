@@ -1676,214 +1676,24 @@ body.shfw-red {
   transition: width 1s linear;
 }
 
-/* Admin panel sections and the Max G3 Beta preview */
-.admin-panel-tabs,
-.admin-beta-tabs {
-  display: flex;
-  gap: 7px;
-  overflow-x: auto;
-  padding: 5px 0 11px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid var(--border);
-}
-
-.admin-panel-tab,
-.admin-beta-tab {
-  flex: 0 0 auto;
-  padding: 8px 13px;
-  color: var(--muted);
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.admin-panel-tab.active,
-.admin-beta-tab.active {
-  color: var(--text);
-  border-color: rgba(56, 189, 248, 0.48);
-  background: rgba(56, 189, 248, 0.13);
-}
-
-.admin-panel-tab:disabled {
-  opacity: 0.48;
-  cursor: not-allowed;
-}
-
-.admin-panel-section.hidden,
-.admin-beta-panel.hidden,
-#admin-beta-content.hidden {
-  display: none;
-}
-
-.admin-beta-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 4px 0 14px;
-}
-
-.admin-beta-heading h3 {
-  margin: 4px 0 0;
-  font-size: 19px;
-}
-
-.admin-beta-kicker {
-  color: #7dd3fc;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
-
-.admin-beta-status {
-  border: 1px solid rgba(250, 204, 21, 0.35);
-  border-radius: 999px;
-  padding: 4px 9px;
-  color: #fde68a;
-  background: rgba(250, 204, 21, 0.08);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.admin-beta-consent,
-.admin-beta-notice {
-  padding: 13px 15px;
-  margin: 0 0 14px;
-  border: 1px solid rgba(250, 204, 21, 0.28);
+.drag-zone {
+  border: 2px dashed rgba(255, 255, 255, 0.22);
   border-radius: 14px;
-  background: rgba(250, 204, 21, 0.065);
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.admin-beta-consent h4,
-.admin-beta-panel h4 {
-  margin: 0 0 9px;
-  color: var(--text);
-  font-size: 14px;
-}
-
-.admin-beta-consent p {
-  margin: 0 0 9px;
-  color: var(--muted);
-}
-
-.admin-beta-ack-label {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin: 13px 0;
-  color: var(--text);
+  padding: 16px;
+  text-align: center;
   cursor: pointer;
-}
-
-.admin-beta-ack-label input {
-  margin-top: 3px;
-  accent-color: var(--primary);
-}
-
-.admin-beta-notice {
-  border-color: rgba(56, 189, 248, 0.25);
-  background: rgba(56, 189, 248, 0.07);
   color: var(--muted);
+  font-size: 13px;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
 }
-
-.admin-beta-tabs {
-  margin-top: 16px;
-}
-
-.admin-beta-panel {
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.035);
-}
-
-.admin-beta-panel > .muted {
-  margin: 0 0 12px;
-  font-size: 12px;
-}
-
-.admin-beta-data-grid,
-.admin-beta-form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-  gap: 9px;
-  margin: 12px 0;
-}
-
-.admin-beta-data-grid > div,
-.admin-beta-data-grid > label,
-.admin-beta-form-grid > label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: rgba(2, 6, 23, 0.24);
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.admin-beta-data-grid strong {
+.drag-zone:hover,
+.drag-zone.over {
+  border-color: #38bdf8;
   color: var(--text);
-  font-size: 12px;
+  background: rgba(56, 189, 248, 0.08);
 }
 
-.admin-beta-form-grid input,
-.admin-beta-data-grid select,
-.admin-beta-file input {
-  width: 100%;
-  min-width: 0;
-  padding: 8px 9px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: rgba(2, 6, 23, 0.55);
-  color: var(--muted);
-}
-
-.admin-beta-form-grid .admin-beta-wide {
-  grid-column: 1 / -1;
-}
-
-.admin-beta-log {
-  min-height: 42px;
-  max-height: 150px;
-  overflow: auto;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  background: rgba(2, 6, 23, 0.58);
-  color: var(--muted);
-  font: 11px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
-  white-space: pre-wrap;
-}
-
-.admin-beta-file {
-  display: block;
-  margin: 12px 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.admin-beta-progress {
-  height: 9px;
-  margin: 14px 0;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.admin-beta-progress span {
-  display: block;
-  width: 0;
-  height: 100%;
-  background: linear-gradient(90deg, #38bdf8, #6366f1);
+/* Admin panel sections */
+.admin-panel-section.hidden {
+  display: none;
 }

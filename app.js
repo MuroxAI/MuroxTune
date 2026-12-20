@@ -182,7 +182,7 @@ const DISCLAIMER_STEPS = {
       <h3>Kein Betrieb im öffentlichen Straßenverkehr</h3>
       <p>Jede Veränderung der Firmware oder Höchstgeschwindigkeit über 20 km/h führt zum sofortigen Erlöschen der Allgemeinen Betriebserlaubnis (ABE) und des Versicherungsschutzes.</p>
       <h3>Straf- und Bußgeldrisiken</h3>
-      <p>Das Fahren eines modifizierten E-Scooters im öffentlichen Straßenverkehr ist unzulässig und kann als Straftat (Â§ 6 PflVG) verfolgt werden.</p>
+      <p>Das Fahren eines modifizierten E-Scooters im öffentlichen Straßenverkehr ist unzulässig und kann als Straftat (§ 6 PflVG) verfolgt werden.</p>
       <h3>Ausschließlich Privatgelände</h3>
       <p>Dieses Tool darf ausschließlich auf abgesperrtem, nicht öffentlichem Privatgelände und zu Test- oder Diagnosezwecken verwendet werden.</p>
     `,
@@ -461,6 +461,7 @@ function selectVehicle(vehicle) {
   }
   updateFlashButtonState();
   if (typeof updateUnlockButtonState === "function") updateUnlockButtonState();
+  if (typeof window.syncBetaState === "function") window.syncBetaState();
 }
 
 backToVehiclesBtn.addEventListener("click", () => {
@@ -483,96 +484,12 @@ const tabPanels = document.querySelectorAll(".tab-panel");
 tabBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     const target = btn.dataset.tab;
-    if (target === "beta") {
-      const password = prompt("Beta-Passwort eingeben:");
-      if (password !== "2468") {
-        if (password !== null) showToast("âŒ Falsches Beta-Passwort", "error");
-        return;
-      }
-      const consent = document.getElementById("admin-beta-consent");
-      const content = document.getElementById("admin-beta-content");
-      const warning = document.getElementById("admin-beta-model-warning");
-      const checkbox = document.getElementById("admin-beta-ack-checkbox");
-      const ackButton = document.getElementById("admin-beta-ack-btn");
-      const isMaxG3 = selectedVehicle?.id === "g3";
-      warning.classList.toggle("hidden", isMaxG3);
-      consent.classList.toggle("hidden", !isMaxG3);
-      content.classList.add("hidden");
-      content.setAttribute("aria-hidden", "true");
-      checkbox.checked = false;
-      ackButton.disabled = true;
-    }
     tabBtns.forEach((b) => b.classList.toggle("active", b === btn));
     tabPanels.forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${target}`));
-  });
-});
-
-document.getElementById("admin-beta-ack-checkbox").addEventListener("change", (event) => {
-  document.getElementById("admin-beta-ack-btn").disabled = !event.target.checked;
-});
-document.getElementById("admin-beta-ack-btn").addEventListener("click", () => {
-  if (!document.getElementById("admin-beta-ack-checkbox").checked || selectedVehicle?.id !== "g3") return;
-  document.getElementById("admin-beta-consent").classList.add("hidden");
-  const content = document.getElementById("admin-beta-content");
-  content.classList.remove("hidden");
-  content.setAttribute("aria-hidden", "false");
-});
-document.querySelectorAll(".admin-beta-tab").forEach((button) => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".admin-beta-tab").forEach((tab) => {
-      const active = tab === button;
-      tab.classList.toggle("active", active);
-      tab.setAttribute("aria-selected", String(active));
-    });
-    document.querySelectorAll(".admin-beta-panel").forEach((panel) => {
-      panel.classList.toggle("hidden", panel.id !== button.dataset.betaPanel);
-    });
-  });
-});
-document.getElementById("beta-fw-refresh-btn").addEventListener("click", readScooterInfo);
-const orkaiFirmwareFile = document.getElementById("orkai-firmware-file");
-const orkaiTargetVersion = document.getElementById("orkai-target-version");
-const orkaiPreviewButton = document.getElementById("orkai-preview-btn");
-const orkaiProgressFill = document.getElementById("orkai-progress-fill");
-const orkaiSimulationState = document.getElementById("orkai-simulation-state");
-let orkaiPreviewRunning = false;
-
-orkaiFirmwareFile.addEventListener("change", () => {
-  const file = orkaiFirmwareFile.files?.[0];
-  const version = file?.name.match(/\d+\.\d+\.\d+/)?.[0];
-  orkaiTargetVersion.textContent = file ? (version || "Version nicht im Dateinamen") : "Keine Datei gewählt";
-  orkaiSimulationState.textContent = file
-    ? `Datei ausgewählt: ${file.name} (${file.size} Bytes). Noch keine Scooter-Aktion ausgeführt.`
-    : "Bereit. Für die Vorschau eine Firmware-Datei auswählen.";
-  orkaiProgressFill.style.width = "0%";
-});
-
-orkaiPreviewButton.addEventListener("click", async () => {
-  const file = orkaiFirmwareFile.files?.[0];
-  if (!file) {
-    showToast("Bitte zuerst eine Firmware-Datei für die Vorschau auswählen.", "error");
-    return;
-  }
-  if (orkaiPreviewRunning) return;
-  orkaiPreviewRunning = true;
-  orkaiPreviewButton.disabled = true;
-  const steps = [
-    [5, "Datei ausgewählt und Versionsnamen geprüft"],
-    [25, "Versionszuordnungen angezeigt (nicht verifiziert)"],
-    [55, "Übertragung würde vorbereitet (hier nur Simulation)"],
-    [85, "Keine Daten an den Scooter gesendet"],
-    [100, "Vorschau beendet · Scooter unverändert"],
-  ];
-  try {
-    for (const [percent, message] of steps) {
-      orkaiProgressFill.style.width = `${percent}%`;
-      orkaiSimulationState.textContent = `${percent}% · ${message}`;
-      await new Promise((resolve) => setTimeout(resolve, 350));
+    if (target === "beta" && typeof window.syncBetaState === "function") {
+      window.syncBetaState();
     }
-  } finally {
-    orkaiPreviewRunning = false;
-    orkaiPreviewButton.disabled = false;
-  }
+  });
 });
 
 // ============================================================
@@ -589,14 +506,6 @@ const disconnectBtn = document.getElementById("disconnect-btn");
 const refreshBtn = document.getElementById("refresh-btn");
 const scanAllCheckbox = document.getElementById("scan-all-checkbox");
 const browserWarning = document.getElementById("browser-warning");
-const betaConnectBtn = document.getElementById("admin-beta-connect-btn");
-const betaDemoConnectBtn = document.getElementById("admin-beta-demo-connect-btn");
-const betaDisconnectBtn = document.getElementById("admin-beta-disconnect-btn");
-const betaConnectionState = document.getElementById("admin-beta-connection-state");
-const betaConnectionDevice = document.getElementById("admin-beta-connection-device");
-const betaConnectionService = document.getElementById("admin-beta-connection-service");
-const betaConnectionLog = document.getElementById("admin-beta-connect-log");
-const betaBrowserWarning = document.getElementById("admin-beta-browser-warning");
 const statusPill = document.getElementById("status-pill");
 const connectHint = document.getElementById("connect-hint");
 
@@ -854,9 +763,6 @@ async function writeRegister(dst, reg, payload) {
 async function connectToScooter() {
   try {
     log("Starte BLE-Gerätesuche...");
-    if (betaConnectionState) betaConnectionState.textContent = "Suche Scooter…";
-    if (betaConnectionService) betaConnectionService.textContent = "Bluetooth-Auswahl geöffnet";
-    if (betaConnectionLog) betaConnectionLog.textContent = "Bluetooth-Geräte werden gesucht. Wähle im Browser den Ninebot Max G3 aus.";
     const options = scanAllCheckbox.checked
       ? { acceptAllDevices: true, optionalServices: [NUS_SERVICE, MI_SERVICE] }
       : {
@@ -885,21 +791,17 @@ async function connectToScooter() {
 
     setConnectedUI(true);
     log("BLE-Verbindung aktiv!");
-    if (betaConnectionLog) betaConnectionLog.textContent = "Bluetooth-Verbindung aktiv. Der Scooter ist verbunden.";
     await readScooterInfo();
   } catch (err) {
     log(`Fehler: ${err.message}`);
-    if (betaConnectionLog) betaConnectionLog.textContent = `Verbindungsfehler: ${err.message}`;
-    syncBetaConnectionUI();
+    if (typeof window.syncBetaState === "function") window.syncBetaState();
   }
 }
 
 connectBtn.addEventListener("click", connectToScooter);
-betaConnectBtn.addEventListener("click", connectToScooter);
 
 async function connectDemoScooter() {
   demoMode = true;
-  if (betaConnectionLog) betaConnectionLog.textContent = "Demo-Verbindung wird gestartet…";
   demoBanner.classList.remove("hidden");
   selectedVehicleTitle.textContent = `Demo ${selectedVehicle.name}`;
   demoCurrentSn = selectedVehicle.sn;
@@ -908,12 +810,10 @@ async function connectDemoScooter() {
   log(`Demo-Modus gestartet: "${selectedVehicle.bleName}"`);
   await new Promise((r) => setTimeout(r, 150));
   setConnectedUI(true);
-  if (betaConnectionLog) betaConnectionLog.textContent = "Demo-Scooter verbunden.";
   await readScooterInfo();
 }
 
 demoConnectBtn.addEventListener("click", connectDemoScooter);
-betaDemoConnectBtn.addEventListener("click", connectDemoScooter);
 
 exitDemoBtn.addEventListener("click", () => {
   demoMode = false;
@@ -928,24 +828,20 @@ function disconnectScooter() {
   if (demoMode) {
     demoMode = false;
     demoBanner.classList.add("hidden");
-    if (betaConnectionLog) betaConnectionLog.textContent = "Demo-Verbindung getrennt.";
     onDisconnected();
     return;
   }
   if (bleDevice && bleDevice.gatt.connected) {
-    if (betaConnectionLog) betaConnectionLog.textContent = "Scooter-Verbindung wird getrennt…";
     bleDevice.gatt.disconnect();
   }
 }
 
 disconnectBtn.addEventListener("click", disconnectScooter);
-betaDisconnectBtn.addEventListener("click", disconnectScooter);
 
 refreshBtn.addEventListener("click", readScooterInfo);
 
 function onDisconnected() {
   log("Verbindung getrennt.");
-  if (betaConnectionLog) betaConnectionLog.textContent = "Die Scooter-Verbindung wurde getrennt.";
   setConnectedUI(false);
 }
 
@@ -961,36 +857,13 @@ function setConnectedUI(connected) {
   regionDeBtn.disabled = !connected;
   regionUsBtn.disabled = !connected;
   rebootScooterBtn.disabled = !connected;
-  syncBetaConnectionUI();
   updateHeroStatus();
   updateFlashButtonState();
   if (typeof updateUnlockButtonState === "function") updateUnlockButtonState();
+  if (typeof window.syncBetaState === "function") window.syncBetaState();
 }
-
-function syncBetaConnectionUI() {
-  const connected = statusPill.classList.contains("connected");
-  if (betaConnectionState) {
-    betaConnectionState.textContent = connected ? (demoMode ? "Demo verbunden" : "Verbunden") : "Getrennt";
-  }
-  if (betaConnectionDevice) {
-    betaConnectionDevice.textContent = connected
-      ? (demoMode ? selectedVehicle.name : (bleDevice.name || selectedVehicle.name))
-      : selectedVehicle?.name || "Ninebot Max G3";
-  }
-  if (betaConnectionService) {
-    betaConnectionService.textContent = connected ? (demoMode ? "Demo aktiv" : "Ninebot BLE aktiv") : "Nicht aktiv";
-  }
-  if (betaConnectBtn) betaConnectBtn.disabled = connected || !navigator.bluetooth;
-  if (betaDemoConnectBtn) betaDemoConnectBtn.disabled = connected;
-  if (betaDisconnectBtn) betaDisconnectBtn.disabled = !connected;
-  if (betaBrowserWarning) betaBrowserWarning.classList.toggle("hidden", Boolean(navigator.bluetooth));
-}
-
-syncBetaConnectionUI();
 
 async function readScooterInfo() {
-  const betaFirmwareStatus = document.getElementById("admin-beta-connection-state");
-  if (betaFirmwareStatus && statusPill.classList.contains("connected")) betaFirmwareStatus.textContent = "Firmware wird gelesen …";
   try {
     protoModeEl.textContent = demoMode ? "Demo-Protokoll (5A A5)" : "Ninebot Classic (5A A5)";
     const snBytes = await readRegister(0x20, 0x10, 0x0e);
@@ -1051,9 +924,6 @@ async function readScooterInfo() {
     } catch {
       bmsVersionEl.textContent = liveVersionOverrides.BMS || "n/v";
     }
-    syncBetaFirmwareUI();
-    if (betaFirmwareStatus && statusPill.classList.contains("connected")) betaFirmwareStatus.textContent = "Verbunden · Firmwarewerte aktualisiert";
-
     if (demoMode) {
       mileageDisplayEl.textContent = "0 km";
       batteryStatusText.textContent = "OK • 41.2 V";
@@ -1062,6 +932,7 @@ async function readScooterInfo() {
       if (batFill) batFill.style.width = "86%";
     }
     updateHeroStatus();
+    if (typeof window.syncBetaState === "function") window.syncBetaState();
   } catch (err) {
     protoModeEl.textContent = "Keine Klartext-Antwort";
     if (!demoMode) {
@@ -1071,30 +942,10 @@ async function readScooterInfo() {
       bleVersionEl.textContent = "n/v";
       bmsVersionEl.textContent = "n/v";
     }
-    syncBetaFirmwareUI();
-    if (betaFirmwareStatus) betaFirmwareStatus.textContent = selectedVehicle?.id === "g3" && !demoMode
-      ? "Verbunden · G3-Firmwareprotokoll nicht verfügbar"
-      : "Verbunden · Firmwarelesen fehlgeschlagen";
     log(`Auslesen fehlgeschlagen: ${err.message}`);
     updateHeroStatus();
+    if (typeof window.syncBetaState === "function") window.syncBetaState();
   }
-}
-
-function syncBetaFirmwareUI() {
-  const values = {
-    VCU: selectedVehicle?.hasVcuMcu ? vcuVersionEl.textContent : drvVersionEl.textContent,
-    MCU: selectedVehicle?.hasVcuMcu ? mcuVersionEl.textContent : "n/v",
-    BLE: bleVersionEl.textContent,
-    BMS: bmsVersionEl.textContent,
-  };
-  for (const [component, value] of Object.entries(values)) {
-    const el = document.getElementById(`beta-fw-${component.toLowerCase()}`);
-    if (el) el.textContent = value || "n/v";
-  }
-  const currentFirmware = document.getElementById("beta-current-firmware");
-  if (currentFirmware) currentFirmware.textContent = `VCU ${values.VCU || "n/v"} · MCU ${values.MCU || "n/v"}`;
-  const orkaiCurrentVersion = document.getElementById("orkai-current-version");
-  if (orkaiCurrentVersion) orkaiCurrentVersion.textContent = `VCU ${values.VCU || "n/v"} · MCU ${values.MCU || "n/v"}`;
 }
 
 // ============================================================
@@ -1474,7 +1325,7 @@ function updateExtNextButton() {
   if (extTimerDone && phraseOk) {
     extTimerStatus.innerHTML = "✅ Bereit zum Fortfahren";
   } else if (extTimerDone && step.requirePhrase) {
-    extTimerStatus.innerHTML = "âœ Bitte den Satz oben exakt eintippen";
+    extTimerStatus.innerHTML = "✍ Bitte den Satz oben exakt eintippen";
   }
 }
 
@@ -1491,7 +1342,7 @@ function showExtStep(index) {
   let remaining = step.sec;
   extTimerDone = false;
   extNextBtn.disabled = true;
-  extTimerStatus.innerHTML = `â± Weiter verfügbar in <b>${remaining}</b> Sekunden`;
+  extTimerStatus.innerHTML = `⏱ Weiter verfügbar in <b>${remaining}</b> Sekunden`;
   extTimerFill.style.transition = "none";
   extTimerFill.style.width = "100%";
   requestAnimationFrame(() => {
@@ -1507,7 +1358,7 @@ function showExtStep(index) {
       extTimerDone = true;
       updateExtNextButton();
     } else {
-      extTimerStatus.innerHTML = `â± Weiter verfügbar in <b>${remaining}</b> Sekunden`;
+      extTimerStatus.innerHTML = `⏱ Weiter verfügbar in <b>${remaining}</b> Sekunden`;
     }
   }, 1000);
 }
@@ -1767,7 +1618,7 @@ async function processFirmwareBuffer(filename, buf, isBuiltin) {
   setDet("fw-det-type", analysis.type);
   setDet("fw-det-model", (loadedFwInfo && loadedFwInfo.model) || selectedVehicle.id);
   setDet("fw-det-boards", analysis.arch || "–");
-  setDet("fw-det-pages", `${payloadBytes.length} B • ${Math.ceil(payloadBytes.length / 128)} Ã— 128 B`);
+  setDet("fw-det-pages", `${payloadBytes.length} B • ${Math.ceil(payloadBytes.length / 128)} × 128 B`);
   setDet("fw-det-sum", `0x${sum32.toString(16).padStart(8, "0")}`);
 
   foreignFileWarning.classList.toggle("hidden", isFileVerified);
@@ -1817,20 +1668,20 @@ function updateRing(pct, sentBytes, totalBytes, elapsedSec) {
 
 flashBtn.addEventListener("click", async () => {
   if (!loadedFirmware) {
-    showToast("âš  Bitte zuerst eine Firmware-Datei laden.", "error");
+    showToast("⚠ Bitte zuerst eine Firmware-Datei laden.", "error");
     return;
   }
   if (!isFileVerified && !foreignOverrideCheckbox.checked) {
-    showToast("âš  Bitte zuerst die Warnung für fremde/Custom-Dateien bestätigen.", "error");
+    showToast("⚠ Bitte zuerst die Warnung für fremde/Custom-Dateien bestätigen.", "error");
     return;
   }
   if (!liabilityFlashCheckbox.checked) {
-    showToast("âš  Bitte zuerst unten den Haftungshinweis anhaken!", "error");
+    showToast("⚠ Bitte zuerst unten den Haftungshinweis anhaken!", "error");
     return;
   }
   const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
   if (!isConnected && !dryRunCheckbox.checked) {
-    showToast("âš  Bitte Scooter per Bluetooth verbinden, Demo starten oder Test-Modus (Dry-Run) aktivieren!", "error");
+    showToast("⚠ Bitte Scooter per Bluetooth verbinden, Demo starten oder Test-Modus (Dry-Run) aktivieren!", "error");
     return;
   }
   const isDryRun = dryRunCheckbox.checked || demoMode;
@@ -1849,17 +1700,17 @@ flashBtn.addEventListener("click", async () => {
     const lowerName = loadedFirmware.name.toLowerCase();
     const isF3Gen3 = selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3";
     if (selectedVehicle.id === "zt3" && (fwModel === "g3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("g3-") || lowerName.includes("f3-"))) {
-      showToast("â›” Brick-Schutz: Max G3 / F3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
+      showToast("⛔ Brick-Schutz: Max G3 / F3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
       log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ZT3.`);
       return;
     }
     if (selectedVehicle.id === "g3" && (fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("zt3-") || lowerName.includes("f3-"))) {
-      showToast("â›” Brick-Schutz: ZT3 / F3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
+      showToast("⛔ Brick-Schutz: ZT3 / F3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
       log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für Max G3.`);
       return;
     }
     if (isF3Gen3 && (fwModel === "g3" || fwModel === "zt3" || lowerName.includes("g3-") || lowerName.includes("zt3-"))) {
-      showToast("â›” Brick-Schutz: Max G3 / ZT3 Firmware darf nicht auf den F3 / F3 Pro geflasht werden!", "error");
+      showToast("⛔ Brick-Schutz: Max G3 / ZT3 Firmware darf nicht auf den F3 / F3 Pro geflasht werden!", "error");
       log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ${selectedVehicle.name}.`);
       return;
     }
@@ -2038,13 +1889,13 @@ tripToggleBtn.addEventListener("click", () => {
   if (tripInterval) {
     clearInterval(tripInterval);
     tripInterval = null;
-    tripToggleBtn.textContent = "â–¶ Start";
+    tripToggleBtn.textContent = "▶ Start";
     tripDot.classList.remove("active");
     updateGauge(0);
     document.getElementById("dash-current").textContent = "0";
     return;
   }
-  tripToggleBtn.textContent = "â–  Stop";
+  tripToggleBtn.textContent = "■ Stop";
   tripDot.classList.add("active");
   tripInterval = setInterval(async () => {
     tripSeconds += 1;
@@ -2201,7 +2052,7 @@ function resetUnlockSteps() {
 function detectAndRouteVcu(versionStr) {
   if (!selectedVehicle || !selectedVehicle.supportsVcuUnlock) {
     activeVcuProfile = null;
-    unlockVcuTitle.textContent = `â›” Gen3 Unlock gesperrt (${selectedVehicle ? selectedVehicle.name : "DRV-Modell"})`;
+    unlockVcuTitle.textContent = `⛔ Gen3 Unlock gesperrt (${selectedVehicle ? selectedVehicle.name : "DRV-Modell"})`;
     unlockVcuStrategy.textContent =
       "Brick-Schutz aktiv: Dieses Modell nutzt das klassische DRV-Protokoll (kein VCU/MCU). Der Max G3 / F3 / F3 Pro Unlock ist hier strikt blockiert, um einen sofortigen Brick zu verhindern.";
     unlockMethodPill.textContent = "Nur G3 / F3 / F3 Pro";
@@ -2324,21 +2175,21 @@ unlockPickCustomBtn.addEventListener("click", openExternalFirmwareWizard);
 startUnlockBtn.addEventListener("click", async () => {
   log("[Unlock] Start-Button geklickt.");
   if (!selectedVehicle || !selectedVehicle.supportsVcuUnlock) {
-    showToast("â›” Brick-Schutz: Gen3 VCU/MCU Unlock ist für dieses DRV-Modell gesperrt!", "error");
+    showToast("⛔ Brick-Schutz: Gen3 VCU/MCU Unlock ist für dieses DRV-Modell gesperrt!", "error");
     return;
   }
   if (!activeVcuProfile) {
-    showToast("âš  Bitte zuerst eine VCU-Version auswählen.", "error");
+    showToast("⚠ Bitte zuerst eine VCU-Version auswählen.", "error");
     return;
   }
   if (!unlockLiabilityCheckbox.checked) {
-    showToast("âš  Bitte zuerst unten den Haftungshinweis anhaken!", "error");
+    showToast("⚠ Bitte zuerst unten den Haftungshinweis anhaken!", "error");
     return;
   }
   const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
   const isDryRun = unlockDryRunCheckbox.checked || demoMode;
   if (!isConnected && !unlockDryRunCheckbox.checked) {
-    showToast("âš  Bitte Scooter per Bluetooth verbinden, Demo-Modus starten oder Test-Modus (Dry-Run) aktivieren!", "error");
+    showToast("⚠ Bitte Scooter per Bluetooth verbinden, Demo-Modus starten oder Test-Modus (Dry-Run) aktivieren!", "error");
     return;
   }
   const targetRegion = document.getElementById("unlock-target-region").value;
@@ -2354,17 +2205,17 @@ startUnlockBtn.addEventListener("click", async () => {
     const lowerName = loadedFirmware.name.toLowerCase();
     const isF3Gen3 = selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3";
     if (selectedVehicle.id === "zt3" && (fwModel === "g3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("g3-") || lowerName.includes("f3-"))) {
-      showToast("â›” Brick-Schutz: Max G3 / F3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
+      showToast("⛔ Brick-Schutz: Max G3 / F3 Firmware darf nicht auf den ZT3 geflasht werden!", "error");
       log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ZT3.`);
       return;
     }
     if (selectedVehicle.id === "g3" && (fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro" || lowerName.includes("zt3-") || lowerName.includes("f3-"))) {
-      showToast("â›” Brick-Schutz: ZT3 / F3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
+      showToast("⛔ Brick-Schutz: ZT3 / F3 Firmware darf nicht auf den Max G3 geflasht werden!", "error");
       log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für Max G3.`);
       return;
     }
     if (isF3Gen3 && (fwModel === "g3" || fwModel === "zt3" || lowerName.includes("g3-") || lowerName.includes("zt3-"))) {
-      showToast("â›” Brick-Schutz: Max G3 / ZT3 Firmware darf nicht auf den F3 / F3 Pro geflasht werden!", "error");
+      showToast("⛔ Brick-Schutz: Max G3 / ZT3 Firmware darf nicht auf den F3 / F3 Pro geflasht werden!", "error");
       log(`[BRICK-SCHUTZ] Flash blockiert: ${loadedFirmware.name} ist nicht für ${selectedVehicle.name}.`);
       return;
     }
@@ -2597,8 +2448,8 @@ const I18N_MAP = {
     lockBtn2: "Lock",
     startUnlockBtn: "🔓 START UNLOCK",
     flashBtn: "⚡ FLASH FIRMWARE",
-    openRepoBtn: "â˜ Base Firmware / Repo",
-    selectFileBtn: "ðŸ“ Custom File (.zip/.bin)",
+    openRepoBtn: "☁ Base Firmware / Repo",
+    selectFileBtn: "📁 Custom File (.zip/.bin)",
     applyToolsBtn: "Save Tools Settings",
     applyConfigBtn: "Apply Config to Scooter",
   },
@@ -2611,8 +2462,8 @@ const I18N_MAP = {
     lockBtn2: "Sperren",
     startUnlockBtn: "🔓 UNLOCK-ABLAUF STARTEN",
     flashBtn: "⚡ FLASH FIRMWARE",
-    openRepoBtn: "â˜ Basis-Software / Repo wählen",
-    selectFileBtn: "ðŸ“ Eigene / Custom-Datei (.zip/.bin)",
+    openRepoBtn: "☁ Basis-Software / Repo wählen",
+    selectFileBtn: "📁 Eigene / Custom-Datei (.zip/.bin)",
     applyToolsBtn: "Tools-Einstellungen speichern",
     applyConfigBtn: "Config auf Scooter anwenden",
   },
@@ -2666,11 +2517,11 @@ if (langToggleBtn) {
       tapCount = 0;
       const pw = prompt("Admin-Passwort eingeben:");
       if (pw !== "2468") {
-        if (pw !== null) showToast("âŒ Falsches Admin-Passwort", "error");
+        if (pw !== null) showToast("❌ Falsches Admin-Passwort", "error");
         return;
       }
       modal.classList.remove("hidden");
-      showToast("ðŸ›  Admin / Dev Panel geöffnet", "info");
+      showToast("🛠 Admin / Dev Panel geöffnet", "info");
     } else {
       tapTimer = setTimeout(() => { tapCount = 0; }, 1600);
     }
@@ -2734,102 +2585,63 @@ restoreLicenseSession();
 
 
 // ============================================================
-// 15. Beta Tab (Komplette Max G3 Konsole)
+// 15. Beta Tab (Aufgeräumte & Vollfunktionale Beta-Konsole)
 // ============================================================
 (function initBetaTab() {
-  const orkaiCard = document.getElementById("beta-orkai-card");
   const betaToggle = document.getElementById("set-beta-console");
-  if (betaToggle && orkaiCard) {
-    const saved = localStorage.getItem("murox_show_beta_console") === "1";
-    betaToggle.checked = saved;
-    orkaiCard.classList.toggle("hidden", !saved);
-    betaToggle.addEventListener("change", () => {
-      localStorage.setItem("murox_show_beta_console", betaToggle.checked ? "1" : "0");
-      orkaiCard.classList.toggle("hidden", !betaToggle.checked);
-    });
-  }
+  const disabledNotice = document.getElementById("beta-disabled-notice");
+  const consoleCard = document.getElementById("beta-console-card");
+  const activeModelEl = document.getElementById("beta-active-model");
   const bleBadge = document.getElementById("beta-ble-badge");
   const connBtn = document.getElementById("beta-ble-connect");
+  const demoBtn = document.getElementById("beta-demo-connect");
   const discBtn = document.getElementById("beta-ble-disconnect");
+  const refreshFwBtn = document.getElementById("beta-fw-refresh");
   const exportBtn = document.getElementById("beta-export-btn");
   const importBtn = document.getElementById("beta-import-btn");
   const importFile = document.getElementById("beta-import-file");
   const clearBtn = document.getElementById("beta-clear-btn");
   const versionPanel = document.getElementById("beta-version-panel");
   const spoofTbody = document.getElementById("beta-spoof-tbody");
+  const spoofRefTbody = document.getElementById("beta-spoof-ref-tbody");
+  const repoRow = document.getElementById("beta-repo-row");
+  const repoSelect = document.getElementById("beta-repo-select");
+  const loadRepoBtn = document.getElementById("beta-load-repo-btn");
   const dropZone = document.getElementById("beta-drop-zone");
   const fwFile = document.getElementById("beta-fw-file");
   const fileMgrList = document.getElementById("beta-file-mgr-list");
+  const dryRunChk = document.getElementById("beta-dry-run");
   const statusEl = document.getElementById("beta-status");
   const progressEl = document.getElementById("beta-progress-fill");
   const startBtn = document.getElementById("beta-start-btn");
-  const flashOnlyBtn = document.getElementById("beta-flash-btn");
+  const flashBtnBeta = document.getElementById("beta-flash-btn");
   const logEl = document.getElementById("beta-log-console");
-  if (!spoofTbody || !startBtn) return;
+  const clearLogBtnBeta = document.getElementById("beta-clear-log-btn");
+  if (!consoleCard || !startBtn) return;
 
-  const STORE_KEY = "eunomi_unlock_pro";
-  const NINEBOT_SERVICE = 0x9563;
-  const CHAR_FW_DATA = 0x0bb6;
-  const CHAR_FW_VER = 0x0bb5;
-  const CHAR_CTRL = 0xfffc;
-  const CMD = {
-    FW_GET: 0x05,
-    SPOOF_SET: 0x40,
-    FLASH_START: 0x10,
-    FLASH_DATA: 0x11,
-    FLASH_END: 0x12,
-    DEVICE_INFO: 0x03,
-    VCU_READ: 0x08,
-  };
+  const STORE_KEY = "murox_beta_console_v2";
   const SPOOF_TABLE = [
-    { reported: "1.6.7", real: "1.6.6" },
-    { reported: "1.6.6", real: "1.6.5" },
-    { reported: "1.6.5", real: "1.6.4" },
-    { reported: "1.6.4", real: "1.6.3" },
-    { reported: "1.6.3", real: "1.6.2" },
-    { reported: "1.6.2", real: "1.6.1" },
-    { reported: "1.6.1", real: "1.6.0" },
-    { reported: "1.6.0", real: "1.5.9" },
-    { reported: "1.5.9", real: "1.5.8" },
-    { reported: "1.5.8", real: "1.5.7" },
+    { reported: "1.6.7", real: "1.6.6", accept: 166 },
+    { reported: "1.6.6", real: "1.6.5", accept: 165 },
+    { reported: "1.6.5", real: "1.6.4", accept: 164 },
+    { reported: "1.6.4", real: "1.6.3", accept: 163 },
+    { reported: "1.6.3", real: "1.6.2", accept: 162 },
+    { reported: "1.6.2", real: "1.6.1", accept: 161 },
+    { reported: "1.6.1", real: "1.6.0", accept: 160 },
+    { reported: "1.6.0", real: "1.5.9", accept: 159 },
+    { reported: "1.5.9", real: "1.5.8", accept: 158 },
+    { reported: "1.5.8", real: "1.5.7", accept: 157 },
   ];
 
-  let bDevice = null;
-  let bCharVer = null;
-  let bCharCtrl = null;
-  let bCharData = null;
-  let realVerMCU = null;
-  let realVerVCU = null;
-  let unlockedMCU = false;
-  let unlockedVCU = false;
-  let targetFile = null;
+  if (spoofRefTbody) {
+    spoofRefTbody.innerHTML = SPOOF_TABLE.map(
+      (e) => `<tr><td>${e.reported}</td><td>${e.real}</td><td>${e.accept}</td></tr>`
+    ).join("");
+  }
+
+  let targetFile = null; // { id, name, type, version, model, size, bytes? }
   const fileManager = [];
 
-  function semverToNum(v) {
-    const p = String(v || "0.0.0").split(".").map(Number);
-    return (p[0] || 0) * 10000 + (p[1] || 0) * 100 + (p[2] || 0);
-  }
-  function getRealOf(r) {
-    const e = SPOOF_TABLE.find((x) => x.reported === r);
-    return e ? e.real : r;
-  }
-  function crc16(data) {
-    let c = 0xffff;
-    for (const b of data) {
-      c ^= b << 8;
-      for (let i = 0; i < 8; i++) c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1;
-      c &= 0xffff;
-    }
-    return c;
-  }
-  function buildPkt(cmd, payload = []) {
-    const body = [cmd, ...payload];
-    const crc = crc16(body);
-    return [0x57, 0xa2, body.length + 1, ...body, (crc >> 8) & 0xff, crc & 0xff];
-  }
-  function hexBytes(arr) {
-    return arr.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
-  }
   function betaLog(level, msg) {
     const t = new Date().toLocaleTimeString("de-DE");
     logEl.textContent += `[${t}] [${level.toUpperCase()}] ${msg}\n`;
@@ -2841,12 +2653,14 @@ restoreLicenseSession();
   function setProgress(pct) {
     progressEl.style.width = `${pct}%`;
   }
+  function semverToNum(v) {
+    const p = String(v || "0.0.0").split(".").map((n) => parseInt(n, 10) || 0);
+    return (p[0] || 0) * 100 + (p[1] || 0) * 10 + (p[2] || 0);
+  }
   function saveSettings() {
     try {
-      localStorage.setItem(
-        STORE_KEY,
-        JSON.stringify({ targetId: targetFile?.id || null, fileManager, realVerMCU, realVerVCU, unlockedMCU, unlockedVCU })
-      );
+      const metaFiles = fileManager.map(({ bytes, ...rest }) => rest);
+      localStorage.setItem(STORE_KEY, JSON.stringify({ targetId: targetFile?.id || null, fileManager: metaFiles }));
     } catch {}
   }
   function loadSettings() {
@@ -2855,39 +2669,76 @@ restoreLicenseSession();
       if (!raw) return;
       const obj = JSON.parse(raw);
       if (Array.isArray(obj.fileManager)) fileManager.push(...obj.fileManager);
-      if (obj.realVerMCU) realVerMCU = obj.realVerMCU;
-      if (obj.realVerVCU) realVerVCU = obj.realVerVCU;
-      if (obj.unlockedMCU) unlockedMCU = obj.unlockedMCU;
-      if (obj.unlockedVCU) unlockedVCU = obj.unlockedVCU;
       if (obj.targetId) targetFile = fileManager.find((f) => f.id === obj.targetId) || fileManager[0] || null;
     } catch {}
   }
 
-  function renderVersions() {
+  function applyBetaVisibility() {
+    const enabled = localStorage.getItem("murox_show_beta_console") === "1";
+    if (betaToggle) betaToggle.checked = enabled;
+    if (disabledNotice) disabledNotice.classList.toggle("hidden", enabled);
+    consoleCard.classList.toggle("hidden", !enabled);
+  }
+
+  if (betaToggle) {
+    betaToggle.addEventListener("change", () => {
+      localStorage.setItem("murox_show_beta_console", betaToggle.checked ? "1" : "0");
+      applyBetaVisibility();
+      showToast(betaToggle.checked ? "🧪 Beta-Konsole aktiviert" : "🔒 Beta-Konsole deaktiviert", "info");
+    });
+  }
+
+  function populateRepoSelect() {
+    const hasRepo = selectedVehicle && ["g3", "zt3", "f3pro", "f3"].includes(selectedVehicle.id);
+    if (repoRow) repoRow.classList.toggle("hidden", !hasRepo);
+    if (!hasRepo || !repoSelect) return;
+    const cat = getActiveFirmwareCatalog();
+    const opts = [];
+    for (const [type, list] of Object.entries(cat)) {
+      for (const item of list) {
+        opts.push(`<option value="${encodeURI(item.path)}">[${type}] ${item.label}</option>`);
+      }
+    }
+    repoSelect.innerHTML = opts.join("");
+  }
+
+  function getCurrentVersions() {
+    const hasDual = Boolean(selectedVehicle?.hasVcuMcu);
+    return {
+      VCU: hasDual ? vcuVersionEl.textContent : drvVersionEl.textContent,
+      MCU: hasDual ? mcuVersionEl.textContent : "n/v",
+      BLE: bleVersionEl.textContent,
+      BMS: bmsVersionEl.textContent,
+    };
+  }
+
+  function renderVersionsAndSpoof() {
+    const v = getCurrentVersions();
     versionPanel.innerHTML = `
-      <div class="list-row"><span class="list-key">MCU echt</span><strong>${realVerMCU || "—"}</strong></div>
-      <div class="list-row"><span class="list-key">MCU Ziel</span><strong>${targetFile?.version || "—"}</strong></div>
-      <div class="list-row"><span class="list-key">VCU echt</span><strong>${realVerVCU || "—"}</strong></div>
-      <div class="list-row"><span class="list-key">MCU Status</span><strong>${unlockedMCU ? "✓ bereit" : "—"}</strong></div>
-      <div class="list-row"><span class="list-key">VCU Status</span><strong>${unlockedVCU ? "✓ bereit" : "—"}</strong></div>
+      <div class="list-row"><span class="list-key">VCU / DRV aktuell</span><strong class="ver-badge">${v.VCU || "–"}</strong></div>
+      <div class="list-row"><span class="list-key">MCU aktuell</span><strong class="ver-badge">${v.MCU || "–"}</strong></div>
+      <div class="list-row"><span class="list-key">BLE / BMS</span><strong class="ver-badge">${v.BLE || "–"} • ${v.BMS || "–"}</strong></div>
+      <div class="list-row"><span class="list-key">Ziel-Datei</span><strong>${targetFile ? `${targetFile.type} ${targetFile.version} (${targetFile.name})` : "Keine gewählt"}</strong></div>
     `;
-  }
-  function renderSpoofTable() {
+    const tgtStr = targetFile ? `${targetFile.type} ${targetFile.version}` : "–";
+    const readyFlag = targetFile && targetFile.bytes ? "Bereit" : targetFile ? "Neu laden" : "Offen";
     spoofTbody.innerHTML = `
-      <tr><td>MCU</td><td>${realVerMCU || "?"}</td><td>${targetFile?.version || "?"}</td><td>${unlockedMCU ? "✓" : "offen"}</td></tr>
-      <tr><td>VCU</td><td>${realVerVCU || "?"}</td><td>${targetFile?.version || "?"}</td><td>${unlockedVCU ? "✓" : "offen"}</td></tr>
+      <tr><td>VCU / DRV</td><td>${v.VCU || "–"}</td><td>${targetFile?.type === "VCU" || targetFile?.type === "DRV" ? tgtStr : "–"}</td><td>${isUnlockCompleted ? "✓ Unlock" : readyFlag}</td></tr>
+      <tr><td>MCU</td><td>${v.MCU || "–"}</td><td>${targetFile?.type === "MCU" ? tgtStr : "–"}</td><td>${isUnlockCompleted ? "✓ Unlock" : readyFlag}</td></tr>
+      <tr><td>BLE / BMS</td><td>${v.BLE || "–"} / ${v.BMS || "–"}</td><td>${targetFile?.type === "BLE" || targetFile?.type === "BMS" ? tgtStr : "–"}</td><td>${readyFlag}</td></tr>
     `;
   }
+
   function renderFileManager() {
     if (fileManager.length === 0) {
-      fileMgrList.innerHTML = '<div class="muted" style="font-size:13px;">Keine Dateien geladen.</div>';
+      fileMgrList.innerHTML = '<div class="muted" style="font-size:13px;">Keine Dateien geladen. Wähle oben ein Repo-Paket oder ziehe eine Datei hierher.</div>';
       return;
     }
     fileMgrList.innerHTML = fileManager
       .map(
         (f) => `
-      <div class="list-row" style="${targetFile?.id === f.id ? "border-left:3px solid #55efc4;" : ""}">
-        <span>${f.name} <span class="pill-blue">v${f.version}</span> (${f.size} B)</span>
+      <div class="list-row" style="${targetFile?.id === f.id ? "border-left:3px solid #38bdf8; background:rgba(56,189,248,0.08);" : ""}">
+        <span><strong>${f.name}</strong> <span class="pill-blue">${f.type} ${f.version}</span> <span class="muted">${(f.size / 1024).toFixed(1)} KB${f.bytes ? "" : " (nur Metadaten)"}</span></span>
         <span>
           <button type="button" class="btn btn-secondary btn-sm" data-beta-target="${f.id}">Ziel</button>
           <button type="button" class="btn btn-ghost btn-sm" data-beta-del="${f.id}">✕</button>
@@ -2900,8 +2751,7 @@ restoreLicenseSession();
         targetFile = fileManager.find((f) => f.id === btn.dataset.betaTarget) || null;
         saveSettings();
         renderFileManager();
-        renderVersions();
-        renderSpoofTable();
+        renderVersionsAndSpoof();
       });
     });
     fileMgrList.querySelectorAll("[data-beta-del]").forEach((btn) => {
@@ -2913,203 +2763,227 @@ restoreLicenseSession();
         }
         saveSettings();
         renderFileManager();
-        renderVersions();
-        renderSpoofTable();
+        renderVersionsAndSpoof();
       });
     });
   }
 
-  function addFile(f) {
-    const match = f.name.match(/(\d+\.\d+\.\d+)/);
-    const version = match ? match[1] : "0.0.0";
-    const entry = { name: f.name, version, size: f.size, id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}` };
-    fileManager.push(entry);
-    if (fileManager.length === 1 || semverToNum(version) > semverToNum(targetFile?.version || "0.0.0")) {
-      targetFile = entry;
+  window.syncBetaState = function syncBetaState() {
+    applyBetaVisibility();
+    const connected = demoMode || Boolean(bleDevice && bleDevice.gatt && bleDevice.gatt.connected);
+    if (activeModelEl && selectedVehicle) activeModelEl.textContent = selectedVehicle.name;
+    if (bleBadge) {
+      bleBadge.textContent = connected ? (demoMode ? "Demo verbunden" : "BLE verbunden") : "Getrennt";
+      bleBadge.className = connected ? "pill-success" : "pill-dark";
     }
-    betaLog("ok", `Datei: ${f.name} → v${version}`);
+    if (connBtn) connBtn.disabled = connected || !navigator.bluetooth;
+    if (demoBtn) demoBtn.disabled = connected;
+    if (discBtn) discBtn.disabled = !connected;
+    if (refreshFwBtn) refreshFwBtn.disabled = !connected;
+    populateRepoSelect();
+    renderVersionsAndSpoof();
+    renderFileManager();
+  };
+
+  async function ingestBuffer(filename, buf) {
+    let payloadBytes = new Uint8Array(buf);
+    let fwInfo = null;
+    if (filename.toLowerCase().endsWith(".zip")) {
+      const entries = await extractZipEntries(buf);
+      if (entries["info.json"]) {
+        const parsed = JSON.parse(new TextDecoder().decode(entries["info.json"]));
+        fwInfo = parsed.firmware || null;
+      }
+      const binEntry =
+        entries["FIRM.bin.enc"] ||
+        entries["FIRM.bin"] ||
+        entries[Object.keys(entries).find((k) => /\.(bin|enc|shfw|fw|hex)$/i.test(k))];
+      if (binEntry) payloadBytes = binEntry;
+    }
+    const analysis = analyzeFirmwareBytes(payloadBytes, filename, fwInfo);
+    const entry = {
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: filename,
+      type: analysis.type,
+      version: analysis.version,
+      model: (fwInfo && fwInfo.model) || selectedVehicle?.id || "g3",
+      size: payloadBytes.length,
+      bytes: payloadBytes,
+    };
+    fileManager.push(entry);
+    targetFile = entry;
+    betaLog("ok", `Geladen: ${filename} → ${entry.type} v${entry.version} (${(entry.size / 1024).toFixed(1)} KB)`);
     saveSettings();
     renderFileManager();
-    renderVersions();
-    renderSpoofTable();
+    renderVersionsAndSpoof();
   }
 
-  async function bleWrite(pkt) {
-    if (!bCharCtrl) {
-      betaLog("warn", "Kein CTRL-Kanal – simuliere TX.");
-      return;
+  function checkBetaBrickGuard(file) {
+    const fwModel = String(file.model || "").toLowerCase();
+    const lower = file.name.toLowerCase();
+    const vid = selectedVehicle?.id;
+    if (vid === "zt3" && (fwModel === "g3" || fwModel === "f3" || fwModel === "f3pro" || lower.includes("g3-") || lower.includes("f3-"))) {
+      throw new Error("Brick-Schutz: Max G3 / F3 Firmware darf nicht auf den ZT3 geflasht werden!");
     }
-    const arr = new Uint8Array(pkt);
-    betaLog("info", `→ TX: ${hexBytes(Array.from(arr))}`);
-    await bCharCtrl.writeValue(arr);
-  }
-  async function bleRead(ch) {
-    if (!ch) return null;
-    const v = await ch.readValue();
-    const bytes = new Uint8Array(v.buffer);
-    betaLog("info", `← RX: ${hexBytes(Array.from(bytes))}`);
-    return bytes;
+    if (vid === "g3" && (fwModel === "zt3" || fwModel === "f3" || fwModel === "f3pro" || lower.includes("zt3-") || lower.includes("f3-"))) {
+      throw new Error("Brick-Schutz: ZT3 / F3 Firmware darf nicht auf den Max G3 geflasht werden!");
+    }
+    if ((vid === "f3pro" || vid === "f3") && (fwModel === "g3" || fwModel === "zt3" || lower.includes("g3-") || lower.includes("zt3-"))) {
+      throw new Error("Brick-Schutz: Max G3 / ZT3 Firmware darf nicht auf den F3 / F3 Pro geflasht werden!");
+    }
+    if (!selectedVehicle?.supportsVcuUnlock && (file.type === "VCU" || file.type === "MCU" || ["g3", "zt3", "f3", "f3pro"].includes(fwModel))) {
+      throw new Error(`Brick-Schutz: ${file.type} / Gen3-Firmware ist für ${selectedVehicle?.name} gesperrt!`);
+    }
   }
 
-  connBtn.addEventListener("click", async () => {
+  async function transfer128(bytes, dstAddr, isDryRun, label) {
+    const chunkSize = 128;
+    const totalChunks = Math.ceil(bytes.length / chunkSize);
+    const sizeBytes = [
+      bytes.length & 0xff,
+      (bytes.length >> 8) & 0xff,
+      (bytes.length >> 16) & 0xff,
+      (bytes.length >> 24) & 0xff,
+    ];
+    const beginPkt = buildNinebotPacket(0x3e, dstAddr, 0x07, 0x00, sizeBytes);
+    if (!isDryRun) await sendAndWait(beginPkt, 3000);
+    else betaLog("info", `Dry-Run TX START -> ${toHex(beginPkt)}`);
+
+    for (let i = 0; i < totalChunks; i++) {
+      const slice = bytes.slice(i * chunkSize, (i + 1) * chunkSize);
+      const pkt = buildNinebotPacket(0x3e, dstAddr, 0x08, i & 0xff, Array.from(slice));
+      if (isDryRun) await new Promise((r) => setTimeout(r, 8));
+      else await sendAndWait(pkt, 2000);
+      const pct = Math.round(((i + 1) / totalChunks) * 100);
+      setProgress(pct);
+      setStatus(`${label} (${pct}%)`);
+    }
+
+    const resetPkt = buildNinebotPacket(0x3e, dstAddr, 0x0a, 0x00, []);
+    if (!isDryRun) await sendAndWait(resetPkt, 2000);
+    else betaLog("info", `Dry-Run TX END -> ${toHex(resetPkt)}`);
+  }
+
+  connBtn.addEventListener("click", connectToScooter);
+  demoBtn.addEventListener("click", connectDemoScooter);
+  discBtn.addEventListener("click", disconnectScooter);
+  refreshFwBtn.addEventListener("click", readScooterInfo);
+  clearLogBtnBeta.addEventListener("click", () => { logEl.textContent = ""; });
+
+  loadRepoBtn.addEventListener("click", async () => {
+    const relPath = repoSelect?.value;
+    if (!relPath) return;
+    const filename = decodeURI(relPath).split("/").pop();
     try {
-      if (!navigator.bluetooth) {
-        showToast("Web Bluetooth wird in diesem Browser nicht unterstützt.", "error");
-        return;
-      }
-      setStatus("Scanne nach Ninebot…");
-      const useAll = typeof scanAllCheckbox !== "undefined" && scanAllCheckbox && scanAllCheckbox.checked;
-      const bleOptions = useAll
-        ? { acceptAllDevices: true, optionalServices: [NUS_SERVICE, MI_SERVICE, NINEBOT_SERVICE] }
-        : {
-            filters: [
-              { services: [NUS_SERVICE] },
-              { namePrefix: "NB" },
-              { namePrefix: "MIScooter" },
-              { namePrefix: "Ninebot" },
-            ],
-            optionalServices: [NUS_SERVICE, MI_SERVICE, NINEBOT_SERVICE],
-          };
-      bDevice = await navigator.bluetooth.requestDevice(bleOptions);
-      const server = await bDevice.gatt.connect();
-      let service = null;
-      try {
-        service = await server.getPrimaryService(NINEBOT_SERVICE);
-      } catch {
-        service = await server.getPrimaryService(NUS_SERVICE);
-      }
-      try { bCharVer = await service.getCharacteristic(CHAR_FW_VER); } catch {}
-      try { bCharData = await service.getCharacteristic(CHAR_FW_DATA); } catch {}
-      try { bCharCtrl = await service.getCharacteristic(CHAR_CTRL); } catch {}
-      bleBadge.textContent = "verbunden";
-      bleBadge.className = "pill-success";
-      discBtn.disabled = false;
-      betaLog("ok", `Verbunden: ${bDevice.name || "Ninebot"}`);
-      if (bCharVer) {
-        await bleWrite(buildPkt(CMD.FW_GET));
-        await new Promise((r) => setTimeout(r, 350));
-        const bytes = await bleRead(bCharVer);
-        if (bytes) realVerMCU = `${bytes[3] || 0}.${bytes[4] || 0}.${bytes[5] || 0}`;
-      }
-      if (bCharCtrl) {
-        try {
-          await bleWrite(buildPkt(CMD.VCU_READ));
-          await new Promise((r) => setTimeout(r, 350));
-          const vbytes = await bleRead(bCharCtrl);
-          if (vbytes && vbytes.length >= 6) realVerVCU = `${vbytes[3] || 0}.${vbytes[4] || 0}.${vbytes[5] || 0}`;
-        } catch {}
-      }
-      renderVersions();
-      renderSpoofTable();
-      setStatus("Verbunden ✓");
+      const resp = await fetch(relPath);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      await ingestBuffer(filename, await resp.arrayBuffer());
+      showToast(`✓ ${filename} geladen`, "success");
     } catch (err) {
-      betaLog("error", `BLE: ${err.message}`);
-      setStatus("Verbindung abgebrochen");
+      betaLog("error", `Repo-Fehler: ${err.message}`);
+      showToast(`Repo-Fehler: ${err.message}`, "error");
     }
-  });
-
-  discBtn.addEventListener("click", () => {
-    if (bDevice && bDevice.gatt.connected) bDevice.gatt.disconnect();
-    bDevice = null;
-    bCharVer = null;
-    bCharCtrl = null;
-    bCharData = null;
-    bleBadge.textContent = "nicht verbunden";
-    bleBadge.className = "pill-dark";
-    discBtn.disabled = true;
-    betaLog("info", "Getrennt.");
   });
 
   dropZone.addEventListener("click", () => fwFile.click());
-  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.style.borderColor = "#55efc4"; });
-  dropZone.addEventListener("dragleave", () => { dropZone.style.borderColor = "rgba(255,255,255,0.2)"; });
-  dropZone.addEventListener("drop", (e) => {
+  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("over"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("over"));
+  dropZone.addEventListener("drop", async (e) => {
     e.preventDefault();
-    dropZone.style.borderColor = "rgba(255,255,255,0.2)";
-    Array.from(e.dataTransfer.files).forEach(addFile);
+    dropZone.classList.remove("over");
+    for (const f of Array.from(e.dataTransfer.files)) {
+      await ingestBuffer(f.name, await f.arrayBuffer());
+    }
   });
-  fwFile.addEventListener("change", () => {
-    Array.from(fwFile.files).forEach(addFile);
+  fwFile.addEventListener("change", async () => {
+    for (const f of Array.from(fwFile.files)) {
+      await ingestBuffer(f.name, await f.arrayBuffer());
+    }
     fwFile.value = "";
   });
 
-  startBtn.addEventListener("click", async () => {
-    if (!targetFile) {
-      showToast("⚠ Bitte zuerst eine FW-Datei laden.", "error");
+  async function runBetaTransfer(withSpoofFlow) {
+    if (!targetFile || !targetFile.bytes) {
+      showToast("⚠ Bitte eine Firmware-Datei (aus Repo oder lokal) neu laden.", "error");
       return;
     }
-    startBtn.disabled = true;
-    setProgress(0);
-    unlockedMCU = false;
-    unlockedVCU = false;
+    const connected = demoMode || Boolean(bleDevice && bleDevice.gatt && bleDevice.gatt.connected);
+    const isDryRun = dryRunChk.checked || demoMode;
+    if (!connected && !dryRunChk.checked) {
+      showToast("⚠ Bitte Scooter verbinden, Demo starten oder Dry-Run aktivieren.", "error");
+      return;
+    }
     try {
-      setStatus("Phase 1: MCU…");
-      const base = getRealOf(targetFile.version);
-      betaLog("info", `MCU: echt=${realVerMCU || base}, ziel=${targetFile.version}`);
-      for (let i = 0; i < 4; i++) {
-        setProgress(Math.round(((i + 1) / 12) * 100));
-        await new Promise((r) => setTimeout(r, 180));
-      }
-      if (bCharCtrl) await bleWrite(buildPkt(CMD.SPOOF_SET, targetFile.version.split(".").map(Number)));
-      unlockedMCU = true;
+      checkBetaBrickGuard(targetFile);
+    } catch (err) {
+      betaLog("error", err.message);
+      showToast(`⛔ ${err.message}`, "error");
+      return;
+    }
 
-      setStatus("Phase 2: VCU…");
-      for (let i = 0; i < 4; i++) {
-        setProgress(Math.round(((5 + i) / 12) * 100));
-        await new Promise((r) => setTimeout(r, 180));
-      }
-      unlockedVCU = true;
+    startBtn.disabled = true;
+    flashBtnBeta.disabled = true;
+    setProgress(0);
+    const IAP_DEST = { VCU: 0x20, DRV: 0x20, BLE: 0x21, BMS: 0x22, MCU: 0x23 };
+    const dstAddr = IAP_DEST[targetFile.type] || 0x20;
 
-      setStatus("Phase 3: Spoof…");
-      for (let i = 0; i < 4; i++) {
-        setProgress(Math.round(((9 + i) / 12) * 100));
-        await new Promise((r) => setTimeout(r, 160));
+    try {
+      if (withSpoofFlow) {
+        const curVer = getCurrentVersions().VCU || "1.6.4";
+        const spoofEntry = SPOOF_TABLE.find((e) => e.real === curVer || e.reported === curVer);
+        const acceptLimit = spoofEntry ? spoofEntry.accept : semverToNum(curVer);
+        const targetNum = semverToNum(targetFile.version);
+        if (targetNum > acceptLimit && selectedVehicle?.supportsVcuUnlock) {
+          const compatPath =
+            selectedVehicle.id === "zt3"
+              ? "firmware/zt3/vcu/stock zt3-vcu 1.5.2 (Compat).zip"
+              : selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3"
+              ? "firmware/f3pro/vcu/stock f3-vcu 1.5.6 (Compat).zip"
+              : "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip";
+          betaLog("warn", `Downgrade-Vorbereitung: Lade ${compatPath}`);
+          const resp = await fetch(encodeURI(compatPath));
+          if (resp.ok) {
+            const entries = await extractZipEntries(await resp.arrayBuffer());
+            const compatBytes = entries["FIRM.bin.enc"] || entries["FIRM.bin"];
+            if (compatBytes) await transfer128(compatBytes, 0x20, isDryRun, "Compat-Downgrade");
+          }
+        }
       }
+
+      await transfer128(targetFile.bytes, dstAddr, isDryRun, `Flashing ${targetFile.type}`);
+
+      if ((demoMode || !dryRunChk.checked) && /^\d+\.\d+/.test(targetFile.version)) {
+        demoVersionState[targetFile.type] = targetFile.version;
+        liveVersionOverrides[targetFile.type] = targetFile.version;
+        if (targetFile.type === "VCU") demoVcuOverride = targetFile.version.split(" ")[0];
+      }
+      if (connected) await readScooterInfo();
       setProgress(100);
-      setStatus("✓ Komplett abgeschlossen!");
-      betaLog("ok", "Downgrade & Spoof abgeschlossen ✓");
-      saveSettings();
-      renderVersions();
-      renderSpoofTable();
-      showToast("✓ Beta Downgrade abgeschlossen", "success");
+      setStatus(`✓ ${targetFile.type} ${targetFile.version} abgeschlossen!`);
+      betaLog("ok", `Transfer fertig: ${targetFile.name} (${targetFile.type} ${targetFile.version})`);
+      showToast(`✓ Beta ${targetFile.type} ${targetFile.version} fertig`, "success");
+    } catch (err) {
+      setStatus(`Fehler: ${err.message}`);
+      betaLog("error", err.message);
+      showToast(`Fehler: ${err.message}`, "error");
     } finally {
       startBtn.disabled = false;
+      flashBtnBeta.disabled = false;
     }
-  });
+  }
 
-  flashOnlyBtn.addEventListener("click", async () => {
-    if (!targetFile) {
-      showToast("⚠ Bitte zuerst eine FW-Datei laden.", "error");
-      return;
-    }
-    flashOnlyBtn.disabled = true;
-    setProgress(0);
-    try {
-      betaLog("info", `Flash: ${targetFile.name} (${targetFile.size} B)`);
-      if (bCharCtrl) await bleWrite(buildPkt(CMD.FLASH_START, [targetFile.size & 0xff, (targetFile.size >> 8) & 0xff]));
-      for (let i = 0; i < 6; i++) {
-        setProgress(Math.round(((i + 1) / 6) * 90));
-        if (bCharCtrl) await bleWrite(buildPkt(CMD.FLASH_DATA, [i & 0xff]));
-        await new Promise((r) => setTimeout(r, 200));
-      }
-      if (bCharCtrl) await bleWrite(buildPkt(CMD.FLASH_END));
-      setProgress(100);
-      setStatus("Flash abgeschlossen ✓");
-      betaLog("ok", "Flash abgeschlossen ✓");
-      showToast("✓ Beta Flash abgeschlossen", "success");
-    } finally {
-      flashOnlyBtn.disabled = false;
-    }
-  });
+  startBtn.addEventListener("click", () => runBetaTransfer(true));
+  flashBtnBeta.addEventListener("click", () => runBetaTransfer(false));
 
   exportBtn.addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify({ fileManager, realVerMCU, realVerVCU, unlockedMCU, unlockedVCU, ts: Date.now() }, null, 2)], { type: "application/json" });
+    const metaFiles = fileManager.map(({ bytes, ...rest }) => rest);
+    const blob = new Blob([JSON.stringify({ fileManager: metaFiles, versions: getCurrentVersions(), ts: Date.now() }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `muroxtune_beta_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
-    betaLog("ok", "Export gespeichert.");
+    betaLog("ok", "Backup exportiert.");
   });
   importBtn.addEventListener("click", () => importFile.click());
   importFile.addEventListener("change", () => {
@@ -3120,13 +2994,10 @@ restoreLicenseSession();
       try {
         const obj = JSON.parse(e.target.result);
         if (Array.isArray(obj.fileManager)) fileManager.push(...obj.fileManager);
-        if (obj.realVerMCU) realVerMCU = obj.realVerMCU;
-        if (obj.realVerVCU) realVerVCU = obj.realVerVCU;
         saveSettings();
         renderFileManager();
-        renderVersions();
-        renderSpoofTable();
-        betaLog("ok", "Import erfolgreich.");
+        renderVersionsAndSpoof();
+        betaLog("ok", "Backup importiert.");
       } catch (err) {
         betaLog("error", `Import-Fehler: ${err.message}`);
       }
@@ -3138,18 +3009,14 @@ restoreLicenseSession();
     localStorage.removeItem(STORE_KEY);
     fileManager.length = 0;
     targetFile = null;
-    realVerMCU = null;
-    realVerVCU = null;
-    unlockedMCU = false;
-    unlockedVCU = false;
+    saveSettings();
     renderFileManager();
-    renderVersions();
-    renderSpoofTable();
-    betaLog("info", "Beta-Settings gelöscht.");
+    renderVersionsAndSpoof();
+    setProgress(0);
+    setStatus("Zurückgesetzt");
+    betaLog("info", "Beta-Daten zurückgesetzt.");
   });
 
   loadSettings();
-  renderFileManager();
-  renderVersions();
-  renderSpoofTable();
+  window.syncBetaState();
 })();
