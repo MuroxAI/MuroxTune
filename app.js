@@ -2683,11 +2683,11 @@ restoreLicenseSession();
 
   function applyBetaVisibility() {
     const enabled = localStorage.getItem("murox_show_beta_console") === "1";
-    const isF3 = Boolean(selectedVehicle && (selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3"));
+    const isG3 = Boolean(selectedVehicle && selectedVehicle.id === "g3");
     if (betaToggle) betaToggle.checked = enabled;
     if (disabledNotice) disabledNotice.classList.toggle("hidden", enabled);
-    if (modelNotice) modelNotice.classList.toggle("hidden", !enabled || isF3);
-    consoleCard.classList.toggle("hidden", !(enabled && isF3));
+    if (modelNotice) modelNotice.classList.toggle("hidden", !enabled || isG3);
+    consoleCard.classList.toggle("hidden", !(enabled && isG3));
   }
 
   if (betaToggle) {
@@ -2699,10 +2699,10 @@ restoreLicenseSession();
   }
 
   function populateRepoSelect() {
-    const isF3 = Boolean(selectedVehicle && (selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3"));
-    if (repoRow) repoRow.classList.toggle("hidden", !isF3);
-    if (!isF3 || !repoSelect) return;
-    const cat = F3PRO_FIRMWARE_CATALOG;
+    const isG3 = Boolean(selectedVehicle && selectedVehicle.id === "g3");
+    if (repoRow) repoRow.classList.toggle("hidden", !isG3);
+    if (!isG3 || !repoSelect) return;
+    const cat = G3_FIRMWARE_CATALOG;
     const opts = [];
     for (const [type, list] of Object.entries(cat)) {
       for (const item of list) {
@@ -2955,7 +2955,7 @@ restoreLicenseSession();
         const acceptLimit = spoofEntry ? spoofEntry.accept : semverToNum(curVer);
         const targetNum = semverToNum(targetFile.version);
         if (targetNum > acceptLimit && selectedVehicle?.supportsVcuUnlock) {
-          const compatPath = "firmware/f3pro/vcu/stock f3-vcu 1.5.6 (Compat).zip";
+          const compatPath = "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip";
           betaLog("warn", `Downgrade-Vorbereitung: Lade ${compatPath}`);
           const resp = await fetch(encodeURI(compatPath));
           if (resp.ok) {
