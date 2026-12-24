@@ -8,18 +8,18 @@
 
   const slides = {
     dark: [
-      ["dark-1.jpg", "dark-1.jpg", "X-Front und Scheinwerfer"],
-      ["dark-2.jpg", "dark-2.jpg", "Digitales Display"],
-      ["dark-3.jpg", "dark-3.jpg", "Bremsscheibe und Bremssattel"],
-      ["dark-4.jpg", "motor-3d.jpg", "Motor in der Explosionsansicht"],
-      ["dark-5.jpg", "dark-1.jpg", "Scooter im Detail"],
+      ["dark-1.webp", "dark-1.webp", "X-Front und Scheinwerfer"],
+      ["dark-2.webp", "dark-2.webp", "Digitales Display"],
+      ["dark-3.webp", "dark-3.webp", "Bremsscheibe und Bremssattel"],
+      ["dark-4.webp", "dark-4.webp", "Motor in der Explosionsansicht"],
+      ["dark-1.webp", "dark-1.webp", "Neue Gen3 Unlocks & Release"],
     ],
     light: [
-      ["light-1.jpg", "light-1.jpg", "Lenker im Studio"],
-      ["light-2.jpg", "light-2.jpg", "Vorderrad im Studio"],
-      ["light-3.jpg", "light-1.jpg", "Display im Studio"],
-      ["light-4.jpg", "light-2.jpg", "Bremse im Studio"],
-      ["light-5.jpg", "light-1.jpg", "Scooter im Studio"],
+      ["light-1.webp", "light-1.webp", "Lenker im Studio"],
+      ["light-1.webp", "light-1.webp", "CHFW — Custom Tuning"],
+      ["light-1.webp", "light-1.webp", "Map-Projekt & Telemetrie"],
+      ["light-1.webp", "light-1.webp", "Unschlagbare Launch-Preise"],
+      ["light-1.webp", "light-1.webp", "Full Release am 01.01.2027"],
     ],
   };
 
@@ -58,7 +58,7 @@
       const next = layers[nextLayer];
       next.classList.remove("is-visible");
       next.style.backgroundImage = `url("${path}")`;
-      next.style.backgroundPosition = name === "dark-4.jpg" ? "center" : "70% center";
+      next.style.backgroundPosition = name === "dark-4.webp" ? "center" : name === "dark-3.webp" ? "78% center" : "center";
       void next.offsetWidth;
       next.classList.add("is-visible");
       layers[visibleLayer].classList.remove("is-visible");
