@@ -2586,8 +2586,177 @@ if (langToggleBtn) {
   });
 })();
 
-// Lizenzstatus beim Laden serverseitig wiederherstellen
-restoreLicenseSession();
+// ============================================================
+// 16. Big Update Teaser Gate & Hidden Admin Bypass
+// ============================================================
+(function initTeaserGate() {
+  const teaserGate = document.getElementById("teaser-gate");
+  const logoBtn = document.getElementById("teaser-logo-btn");
+  const glowToggle = document.getElementById("teaser-glow-toggle");
+  const adminModal = document.getElementById("teaser-admin-modal");
+  const adminForm = document.getElementById("teaser-admin-form");
+  const adminInput = document.getElementById("teaser-admin-input");
+  const adminError = document.getElementById("teaser-admin-error");
+  const adminCancel = document.getElementById("teaser-admin-cancel");
+
+  const cdDays = document.getElementById("cd-days");
+  const cdHours = document.getElementById("cd-hours");
+  const cdMins = document.getElementById("cd-mins");
+  const cdSecs = document.getElementById("cd-secs");
+
+  if (!teaserGate) {
+    authGate.classList.remove("hidden");
+    restoreLicenseSession();
+    return;
+  }
+
+  function unlockTeaserToApp() {
+    try {
+      sessionStorage.setItem("murox_teaser_bypass", "1");
+      localStorage.setItem("murox_teaser_bypass", "1");
+    } catch {}
+    teaserGate.classList.add("hidden");
+    if (adminModal) adminModal.classList.add("hidden");
+    authGate.classList.remove("hidden");
+    restoreLicenseSession();
+  }
+
+  async function verifyAdminBypassKey(rawKey) {
+    const key = String(rawKey || "").trim();
+    if (!key) return false;
+    try {
+      const resp = await fetch("/api/teaser/bypass", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      return Boolean(resp.ok && data.ok);
+    } catch {
+      return false;
+    }
+  }
+
+  // Live Countdown bis 01.01.2027 00:00:00
+  const TARGET_MS = new Date("2027-01-01T00:00:00+01:00").getTime();
+  function updateCountdown() {
+    const diff = Math.max(0, TARGET_MS - Date.now());
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    const pad = (n) => String(n).padStart(2, "0");
+    if (cdDays) cdDays.textContent = pad(d);
+    if (cdHours) cdHours.textContent = pad(h);
+    if (cdMins) cdMins.textContent = pad(m);
+    if (cdSecs) cdSecs.textContent = pad(s);
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  // 5-Dash Carousel Indicator
+  const CAPTIONS = [
+    "01 / Neue Gen3 Unlocks & Flash-Engine",
+    "02 / CHFW — Custom Tuning & Live-Kurven",
+    "03 / Map-Projekt — Strecken & Telemetrie",
+    "04 / Unschlagbare Launch-Preise ab 25.12.",
+    "05 / Full Release am 01. Januar 2027",
+  ];
+  const dashes = Array.from(document.querySelectorAll(".teaser-dash"));
+  const captionEl = document.getElementById("teaser-slide-caption");
+  let slideIdx = 0;
+  function setSlide(idx) {
+    slideIdx = idx % CAPTIONS.length;
+    dashes.forEach((d, i) => d.classList.toggle("active", i === slideIdx));
+    if (captionEl) captionEl.textContent = CAPTIONS[slideIdx];
+  }
+  dashes.forEach((d, i) => d.addEventListener("click", () => setSlide(i)));
+  setInterval(() => setSlide(slideIdx + 1), 4500);
+
+  // Top-right FX toggle
+  if (glowToggle) {
+    glowToggle.addEventListener("click", () => {
+      const off = teaserGate.classList.toggle("fx-off");
+      glowToggle.setAttribute("aria-pressed", String(!off));
+    });
+  }
+
+  // Hidden Admin Modal Triggers: 5x Logo Click OR Ctrl+Shift+A
+  function openAdminBypassModal() {
+    if (!adminModal) return;
+    if (adminError) adminError.classList.add("hidden");
+    if (adminInput) adminInput.value = "";
+    adminModal.classList.remove("hidden");
+    setTimeout(() => adminInput && adminInput.focus(), 50);
+  }
+
+  if (logoBtn) {
+    let taps = 0;
+    let tapTimer = null;
+    logoBtn.addEventListener("click", () => {
+      taps += 1;
+      clearTimeout(tapTimer);
+      if (taps >= 5) {
+        taps = 0;
+        openAdminBypassModal();
+      } else {
+        tapTimer = setTimeout(() => { taps = 0; }, 1600);
+      }
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
+      if (!teaserGate.classList.contains("hidden")) {
+        e.preventDefault();
+        openAdminBypassModal();
+      }
+    }
+  });
+
+  if (adminCancel && adminModal) {
+    adminCancel.addEventListener("click", () => adminModal.classList.add("hidden"));
+  }
+
+  if (adminForm) {
+    adminForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = adminForm.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      const ok = await verifyAdminBypassKey(adminInput ? adminInput.value : "");
+      if (btn) btn.disabled = false;
+      if (ok) {
+        unlockTeaserToApp();
+      } else if (adminError) {
+        adminError.classList.remove("hidden");
+      }
+    });
+  }
+
+  // Check existing bypass flag or ?admin=GEHEIMCODE in URL
+  const alreadyBypassed =
+    sessionStorage.getItem("murox_teaser_bypass") === "1" ||
+    localStorage.getItem("murox_teaser_bypass") === "1";
+
+  if (alreadyBypassed) {
+    unlockTeaserToApp();
+    return;
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const urlAdminKey = params.get("admin");
+  if (urlAdminKey) {
+    verifyAdminBypassKey(urlAdminKey).then((ok) => {
+      if (ok) {
+        params.delete("admin");
+        const cleanQuery = params.toString();
+        const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${window.location.hash}`;
+        window.history.replaceState({}, "", cleanUrl);
+        unlockTeaserToApp();
+      }
+    });
+  }
+})();
 
 
 

@@ -5,10 +5,104 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <script>if (location.hostname === 'muroxai.github.io') location.replace('https://muroxtune.pages.dev/');</script>
-  <title>MuroxTune — Ninebot BLE Tool</title>
-  <link rel="stylesheet" href="style.css?v=37" />
+  <title>MuroxTune — Big Update 01.01.2027</title>
+  <link rel="stylesheet" href="style.css?v=38" />
 </head>
 <body>
+  <!-- 0. OpenX3-Style Big Update / Coming Soon Teaser Gate -->
+  <div id="teaser-gate" class="teaser-gate">
+    <div class="teaser-bg-glow" aria-hidden="true"></div>
+
+    <header class="teaser-topbar">
+      <button type="button" id="teaser-logo-btn" class="teaser-logo" title="MuroxTune">MuroxTune</button>
+      <div class="teaser-top-right">
+        <button type="button" id="teaser-glow-toggle" class="teaser-icon-toggle" aria-pressed="true" title="Red Glow umschalten">
+          <span class="teaser-toggle-dot"></span>
+          <span class="teaser-toggle-label">FX</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="teaser-main">
+      <section class="teaser-left">
+        <span class="teaser-eyebrow">COMING SOON • WINTER RELEASE</span>
+        <h1 class="teaser-headline">Big Update am<br />01. Januar 2027</h1>
+        <p class="teaser-subtitle">
+          Unser bisher größtes Update droppt zwischen dem 25.12. und 01.01.2027 – Neue Unlocks, CHFW, Map-Projekt &amp; unschlagbare Preise.
+        </p>
+
+        <div class="teaser-countdown" aria-label="Countdown bis 01. Januar 2027">
+          <div class="teaser-cd-unit">
+            <span class="teaser-cd-num" id="cd-days">00</span>
+            <span class="teaser-cd-label">Tage</span>
+          </div>
+          <div class="teaser-cd-sep" aria-hidden="true"></div>
+          <div class="teaser-cd-unit">
+            <span class="teaser-cd-num" id="cd-hours">00</span>
+            <span class="teaser-cd-label">Stunden</span>
+          </div>
+          <div class="teaser-cd-sep" aria-hidden="true"></div>
+          <div class="teaser-cd-unit">
+            <span class="teaser-cd-num" id="cd-mins">00</span>
+            <span class="teaser-cd-label">Minuten</span>
+          </div>
+          <div class="teaser-cd-sep" aria-hidden="true"></div>
+          <div class="teaser-cd-unit">
+            <span class="teaser-cd-num" id="cd-secs">00</span>
+            <span class="teaser-cd-label">Sekunden</span>
+          </div>
+        </div>
+
+        <div class="teaser-carousel-bar" role="tablist" aria-label="Update Highlights">
+          <button type="button" class="teaser-dash active" data-slide="0" aria-label="Neue Unlocks"></button>
+          <button type="button" class="teaser-dash" data-slide="1" aria-label="CHFW"></button>
+          <button type="button" class="teaser-dash" data-slide="2" aria-label="Map-Projekt"></button>
+          <button type="button" class="teaser-dash" data-slide="3" aria-label="Preise"></button>
+          <button type="button" class="teaser-dash" data-slide="4" aria-label="Release"></button>
+        </div>
+        <div class="teaser-slide-caption" id="teaser-slide-caption">01 / Neue Gen3 Unlocks &amp; Flash-Engine</div>
+      </section>
+
+      <section class="teaser-right" aria-hidden="true">
+        <div class="teaser-motor-wrap">
+          <div class="teaser-motor-glow"></div>
+          <img src="assets/motor-3d.jpg" alt="E-Scooter Brushless Hub Motor" class="teaser-motor-img" />
+        </div>
+      </section>
+    </main>
+
+    <footer class="teaser-footer">
+      Nur für den Einsatz auf Privatgelände. Nicht verbunden mit Segway-Ninebot.
+    </footer>
+  </div>
+
+  <!-- Hidden Teaser Admin Bypass Modal (5x Logo Click or Ctrl+Shift+A) -->
+  <div id="teaser-admin-modal" class="modal-overlay hidden">
+    <div class="modal-card teaser-admin-card">
+      <div class="modal-header">
+        <span class="badge-danger">ADMIN BYPASS</span>
+        <h2>MuroxTune Testzugang</h2>
+      </div>
+      <form id="teaser-admin-form" class="modal-body">
+        <p class="muted" style="margin-bottom: 12px;">Gib den Admin-Key ein, um die Teaser-Seite für Tests zu überspringen.</p>
+        <input
+          type="password"
+          id="teaser-admin-input"
+          class="select-input"
+          style="width: 100%; text-align: center; padding: 12px;"
+          placeholder="Admin-Key eingeben"
+          autocomplete="off"
+          required
+        />
+        <p id="teaser-admin-error" class="error-text hidden" style="margin-top: 8px;">Falscher Admin-Key.</p>
+        <div class="btn-row" style="justify-content: flex-end; margin-top: 16px;">
+          <button type="button" id="teaser-admin-cancel" class="btn btn-ghost">Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Freischalten</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Atmospheric Liquid Glass Ambient Backdrop -->
   <div class="ambient-canvas" aria-hidden="true">
     <div class="ambient-orb orb-1"></div>
@@ -19,7 +113,7 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- 1. License Access Gate -->
-  <div id="auth-gate" class="auth-gate">
+  <div id="auth-gate" class="auth-gate hidden">
     <div class="auth-card">
       <div class="auth-badge">LIZENZ-ZUGANG</div>
       <h1>MuroxTune</h1>
@@ -1033,6 +1127,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=37"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>
