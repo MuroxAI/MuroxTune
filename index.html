@@ -6,19 +6,18 @@
   <meta name="robots" content="noindex, nofollow" />
   <script>if (location.hostname === 'muroxai.github.io') location.replace('https://muroxtune.pages.dev/');</script>
   <title>MuroxTune — Big Update 01.01.2027</title>
-  <link rel="stylesheet" href="style.css?v=38" />
+  <link rel="stylesheet" href="style.css?v=39" />
+  <link rel="stylesheet" href="teaser.css?v=1" />
 </head>
 <body>
   <!-- 0. OpenX3-Style Big Update / Coming Soon Teaser Gate -->
   <div id="teaser-gate" class="teaser-gate">
-    <div class="teaser-bg-glow" aria-hidden="true"></div>
-
     <header class="teaser-topbar">
       <button type="button" id="teaser-logo-btn" class="teaser-logo" title="MuroxTune">MuroxTune</button>
       <div class="teaser-top-right">
-        <button type="button" id="teaser-glow-toggle" class="teaser-icon-toggle" aria-pressed="true" title="Red Glow umschalten">
-          <span class="teaser-toggle-dot"></span>
-          <span class="teaser-toggle-label">FX</span>
+        <button type="button" id="teaser-theme-toggle" class="teaser-icon-toggle" aria-label="Hellen Modus aktivieren" aria-pressed="false">
+          <span class="teaser-theme-icon" aria-hidden="true">◐</span>
+          <span class="teaser-toggle-label">Light</span>
         </button>
       </div>
     </header>
@@ -28,7 +27,7 @@
         <span class="teaser-eyebrow">COMING SOON • WINTER RELEASE</span>
         <h1 class="teaser-headline">Big Update am<br />01. Januar 2027</h1>
         <p class="teaser-subtitle">
-          Unser bisher größtes Update droppt zwischen dem 25.12. und 01.01.2027 – Neue Unlocks, CHFW, Map-Projekt &amp; unschlagbare Preise.
+          Unser bisher größtes Update droppt zwischen dem 25.12. und 01.01.2027 – Neue Unlocks, CFW, Map-Projekt &amp; unschlagbare Preise.
         </p>
 
         <div class="teaser-countdown" aria-label="Countdown bis 01. Januar 2027">
@@ -54,21 +53,21 @@
         </div>
 
         <div class="teaser-carousel-bar" role="tablist" aria-label="Update Highlights">
-          <button type="button" class="teaser-dash active" data-slide="0" aria-label="Neue Unlocks"></button>
-          <button type="button" class="teaser-dash" data-slide="1" aria-label="CHFW"></button>
-          <button type="button" class="teaser-dash" data-slide="2" aria-label="Map-Projekt"></button>
-          <button type="button" class="teaser-dash" data-slide="3" aria-label="Preise"></button>
-          <button type="button" class="teaser-dash" data-slide="4" aria-label="Release"></button>
+          <button type="button" class="teaser-dash active" data-slide="0" aria-label="Bild 1"></button>
+          <button type="button" class="teaser-dash" data-slide="1" aria-label="Bild 2"></button>
+          <button type="button" class="teaser-dash" data-slide="2" aria-label="Bild 3"></button>
+          <button type="button" class="teaser-dash" data-slide="3" aria-label="Bild 4"></button>
+          <button type="button" class="teaser-dash" data-slide="4" aria-label="Bild 5"></button>
         </div>
         <div class="teaser-slide-caption" id="teaser-slide-caption">01 / Neue Gen3 Unlocks &amp; Flash-Engine</div>
       </section>
 
-      <section class="teaser-right" aria-hidden="true">
-        <div class="teaser-motor-wrap">
-          <div class="teaser-motor-glow"></div>
-          <img src="assets/motor-3d.jpg" alt="E-Scooter Brushless Hub Motor" class="teaser-motor-img" />
+      <div class="teaser-right" aria-hidden="true">
+        <div class="teaser-image-frame">
+          <div class="teaser-image-layer is-visible" style="background-image: url('assets/dark-1.jpg')"></div>
+          <div class="teaser-image-layer"></div>
         </div>
-      </section>
+      </div>
     </main>
 
     <footer class="teaser-footer">
@@ -1127,6 +1126,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=38"></script>
+  <script src="app.js?v=39"></script>
+  <script src="teaser-visual.js?v=1"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // 0. Persistent Storage Helper (localStorage + Cookie)
 // ============================================================
 function setConsent(key, value, days = 365) {
@@ -2592,7 +2592,6 @@ if (langToggleBtn) {
 (function initTeaserGate() {
   const teaserGate = document.getElementById("teaser-gate");
   const logoBtn = document.getElementById("teaser-logo-btn");
-  const glowToggle = document.getElementById("teaser-glow-toggle");
   const adminModal = document.getElementById("teaser-admin-modal");
   const adminForm = document.getElementById("teaser-admin-form");
   const adminInput = document.getElementById("teaser-admin-input");
@@ -2655,32 +2654,6 @@ if (langToggleBtn) {
   setInterval(updateCountdown, 1000);
 
   // 5-Dash Carousel Indicator
-  const CAPTIONS = [
-    "01 / Neue Gen3 Unlocks & Flash-Engine",
-    "02 / CHFW — Custom Tuning & Live-Kurven",
-    "03 / Map-Projekt — Strecken & Telemetrie",
-    "04 / Unschlagbare Launch-Preise ab 25.12.",
-    "05 / Full Release am 01. Januar 2027",
-  ];
-  const dashes = Array.from(document.querySelectorAll(".teaser-dash"));
-  const captionEl = document.getElementById("teaser-slide-caption");
-  let slideIdx = 0;
-  function setSlide(idx) {
-    slideIdx = idx % CAPTIONS.length;
-    dashes.forEach((d, i) => d.classList.toggle("active", i === slideIdx));
-    if (captionEl) captionEl.textContent = CAPTIONS[slideIdx];
-  }
-  dashes.forEach((d, i) => d.addEventListener("click", () => setSlide(i)));
-  setInterval(() => setSlide(slideIdx + 1), 4500);
-
-  // Top-right FX toggle
-  if (glowToggle) {
-    glowToggle.addEventListener("click", () => {
-      const off = teaserGate.classList.toggle("fx-off");
-      glowToggle.setAttribute("aria-pressed", String(!off));
-    });
-  }
-
   // Hidden Admin Modal Triggers: 5x Logo Click OR Ctrl+Shift+A
   function openAdminBypassModal() {
     if (!adminModal) return;
