@@ -2679,7 +2679,8 @@ if (langToggleBtn) {
   }
 
   document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
+    const isKeyA = (e.key && e.key.toLowerCase() === "a") || e.code === "KeyA";
+    if (e.ctrlKey && e.shiftKey && isKeyA) {
       if (!teaserGate.classList.contains("hidden")) {
         e.preventDefault();
         openAdminBypassModal();
