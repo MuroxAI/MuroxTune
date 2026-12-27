@@ -36,9 +36,72 @@ const licenseInput = document.getElementById("license-input");
 const authError = document.getElementById("auth-error");
 const licenseBadges = document.querySelectorAll(".license-badge");
 
-let licenseExpiresAt = null;
-let licenseCountdownInterval = null;
-let licenseCheckInterval = null;
+let generalGateTimer = null;
+let gateGateInterval = null;
+const GATE_OPEN_AFTER_SECONDS = 3600; // 1 hour delay for testing
+
+/**
+ * Manages the main application gate timer.
+ * It starts a countdown when the app first loads successfully.
+ * @param {number} secondsDelay The time until the gate automatically opens.
+ */
+function startGeneralGateTimer(secondsDelay) {
+  if (generalGateTimer) clearInterval(generalGateTimer);
+
+  const startTime = Date.now() + secondsDelay * 1000;
+  const endTime = startTime;
+
+  const updateGateDisplay = () => {
+    const now = Date.now();
+    const remaining = Math.ceil((endTime - now) / 1000);
+
+    const timerElement = document.getElementById("gate-timer");
+    if (timerElement) {
+        timerElement.textContent = formatTime(Math.max(0, remaining));
+    }
+
+    if (remaining <= 10) {
+        // Final 10 seconds warning
+        if (gateGateInterval) clearInterval(gateGateInterval);
+        gateGateInterval = setInterval(() => {
+            console.warn("Gate opening imminent!");
+            if (remaining <= 0) {
+                clearInterval(gateGateInterval);
+                generalGateTimer = null;
+                // Trigger the update message visual sequence
+                if (window.showUpdateMessage) {
+                    window.showUpdateMessage();
+                }
+                // Optionally, here you would manually unlock the gate:
+                // authGate.classList.add("hidden");
+                // appEl.classList.remove("hidden");
+                console.log("Gate opened automatically due to timer expiry.");
+            }
+        }, 1000);
+    }
+
+    if (remaining <= 0) {
+        if (gateGateInterval) clearInterval(gateGateInterval);
+        generalGateTimer = null;
+        // If the timer already expired, do nothing further.
+    } else {
+        generalGateTimer = setInterval(updateGateDisplay, 1000);
+    }
+  };
+
+  // Initial call to start the process
+  updateGateDisplay();
+
+  // Re-run on interval for smooth update
+  gateGateInterval = setInterval(updateGateDisplay, 1000);
+}
+
+function formatTime(seconds) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  return `${h}h ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
 function getDeviceId() {
   let id = localStorage.getItem("murox_license_device");
@@ -484,16 +547,10 @@ const tabPanels = document.querySelectorAll(".tab-panel");
 tabBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     const target = btn.dataset.tab;
-    if (target === "beta") {
-      const password = prompt("Beta-Passwort eingeben:");
-      if (password !== "2468") {
-        if (password !== null) showToast("❌ Falsches Beta-Passwort", "error");
-        return;
-      }
-    }
+    // Removed password protection for the Unlock tab
     tabBtns.forEach((b) => b.classList.toggle("active", b === btn));
     tabPanels.forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${target}`));
-    if (target === "beta" && typeof window.syncBetaState === "function") {
+    if (target === "unlock" && typeof window.syncBetaState === "function") {
       window.syncBetaState();
     }
   });
