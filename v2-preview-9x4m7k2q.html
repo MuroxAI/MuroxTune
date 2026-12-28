@@ -199,6 +199,13 @@
         ctx.globalAlpha = 1;
         requestAnimationFrame(frame);
       }
+      window.launchFireworksFinale = function () {
+        for (let wave = 0; wave < 5; wave++) {
+          setTimeout(() => {
+            for (let k = 0; k < 5; k++) launchRocket();
+          }, wave * 380);
+        }
+      };
       requestAnimationFrame(frame);
     })();
   </script>

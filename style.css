@@ -1734,3 +1734,114 @@ body.shfw-red {
     height: 36px;
   }
 }
+
+/* ============================================================
+ * MuroxTune v2.0 — Pure Black & White UI Theme & Queue Overlay
+ * ============================================================ */
+:root {
+  --bg: #000000;
+  --primary: #ffffff;
+  --primary-solid: #ffffff;
+  --primary-hover: #e4e4e7;
+}
+
+body {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+.ambient-canvas {
+  background: #000000 !important;
+}
+
+.ambient-orb {
+  display: none !important;
+}
+
+.btn,
+.btn-primary,
+.btn-flash-big {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border: 1px solid #ffffff !important;
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.14) !important;
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-flash-big:hover:not(:disabled) {
+  background: #e4e4e7 !important;
+  color: #000000 !important;
+}
+
+.btn-secondary,
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: none !important;
+}
+
+.btn-secondary:hover:not(:disabled),
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+}
+
+.tab-btn.active {
+  background: #ffffff !important;
+  color: #000000 !important;
+  box-shadow: 0 6px 20px rgba(255, 255, 255, 0.2) !important;
+}
+
+.badge,
+.pill-blue,
+.pill-purple,
+.license-badge {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+}
+
+.accent-val {
+  color: #ffffff !important;
+}
+
+input[type="range"] {
+  accent-color: #ffffff;
+}
+
+.queue-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.94);
+  backdrop-filter: blur(18px);
+}
+
+.queue-card {
+  width: min(92vw, 440px);
+  padding: 32px 26px;
+  border-radius: 24px;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+}
+
+.queue-spinner {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.18);
+  border-top-color: #ffffff;
+  animation: queueSpin 0.9s linear infinite;
+}
+
+@keyframes queueSpin {
+  to { transform: rotate(360deg); }
+}

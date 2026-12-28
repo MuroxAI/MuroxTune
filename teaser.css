@@ -145,34 +145,54 @@
   position: relative;
   z-index: 20;
   margin: auto;
-  max-width: 580px;
-  padding: 40px 32px;
+  max-width: 600px;
+  padding: 44px 34px;
   text-align: center;
   border-radius: 24px;
-  background: rgba(15, 15, 20, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
-  animation: updateReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  background: rgba(0, 0, 0, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.75);
+  animation: updateReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .update-message-title {
   margin: 0 0 12px;
-  font-size: clamp(28px, 4.5vw, 42px);
+  font-size: clamp(28px, 4.5vw, 44px);
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: #ffffff;
 }
 
 .update-message-subtitle {
-  margin: 0 0 10px;
-  font-size: 18px;
+  margin: 0 0 12px;
+  font-size: 19px;
   font-weight: 600;
-  color: #a5b4fc;
+  color: #e4e4e7;
 }
 
 .update-message-description {
-  margin: 0 0 24px;
+  margin: 0 0 26px;
   font-size: 15px;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.update-message-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 28px;
+  border-radius: 999px;
+  border: 1px solid #ffffff;
+  background: #ffffff;
+  color: #000000;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.update-message-btn:hover {
+  background: #e4e4e7;
+  transform: translateY(-1px);
 }

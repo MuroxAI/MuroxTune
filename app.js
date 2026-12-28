@@ -437,6 +437,9 @@ function selectVehicle(vehicle) {
 
   // Reset loaded firmware and version overrides when switching scooter model
   isUnlockCompleted = true;
+  hasDowngraded = false;
+  const cfwPill = document.getElementById("cfw-builder-model-pill");
+  if (cfwPill) cfwPill.textContent = vehicle.name;
   demoVcuOverride = supportsVcuUnlock ? (typeof demoVcuSelect !== "undefined" && demoVcuSelect ? demoVcuSelect.value : "1.6.4") : null;
   demoVersionState = {
     BLE: vehicle.bleStr || null,
@@ -1178,7 +1181,6 @@ const fwSizeEl = document.getElementById("fw-size");
 const fwFileInput = document.getElementById("fw-file");
 const foreignFileWarning = document.getElementById("foreign-file-warning");
 const foreignOverrideCheckbox = document.getElementById("foreign-override-checkbox");
-const dryRunCheckbox = document.getElementById("dry-run-checkbox");
 const liabilityFlashCheckbox = document.getElementById("liability-flash-checkbox");
 const flashBtn = document.getElementById("flash-btn");
 
@@ -1194,18 +1196,20 @@ const cancelFlashBtn = document.getElementById("cancel-flash-btn");
 let isFileVerified = false;
 let flashCancelled = false;
 let isUnlockCompleted = true;
+let hasDowngraded = false;
 
 function updateCustomLockUI() {
   const lockNotice = document.getElementById("custom-flash-locked-notice");
   const unlockNotice = document.getElementById("custom-flash-unlocked-notice");
   const selectFileBtn = document.getElementById("select-file-btn");
   if (lockNotice) lockNotice.classList.toggle("hidden", isUnlockCompleted);
-  if (unlockNotice) unlockNotice.classList.toggle("hidden", !isUnlockCompleted);
+  if (unlockNotice) unlockNotice.classList.toggle("hidden", !hasDowngraded);
   if (selectFileBtn) selectFileBtn.disabled = !isUnlockCompleted;
 }
 
 document.getElementById("goto-unlock-btn").addEventListener("click", () => {
-  document.querySelector('.tab-btn[data-tab="unlock"]').click();
+  const btn = document.querySelector('.tab-btn[data-tab="beta"]');
+  if (btn) btn.click();
 });
 
 const F3PRO_FIRMWARE_CATALOG = {
@@ -1658,7 +1662,6 @@ function updateFlashButtonState() {
   flashBtn.disabled = false;
 }
 
-dryRunCheckbox.addEventListener("change", updateFlashButtonState);
 liabilityFlashCheckbox.addEventListener("change", updateFlashButtonState);
 foreignOverrideCheckbox.addEventListener("change", updateFlashButtonState);
 
@@ -1691,11 +1694,11 @@ flashBtn.addEventListener("click", async () => {
     return;
   }
   const isConnected = demoMode || (bleDevice && bleDevice.gatt.connected);
-  if (!isConnected && !dryRunCheckbox.checked) {
-    showToast("⚠ Bitte Scooter per Bluetooth verbinden, Demo starten oder Test-Modus (Dry-Run) aktivieren!", "error");
+  if (!isConnected) {
+    showToast("⚠ Bitte zuerst Scooter per Bluetooth verbinden oder Demo-Modus starten!", "error");
     return;
   }
-  const isDryRun = dryRunCheckbox.checked || demoMode;
+  const isDryRun = Boolean(demoMode);
   const targetSelectEl = document.getElementById("flash-target-select");
   const targetLabel = (
     loadedFwInfo && loadedFwInfo.type
@@ -1704,9 +1707,8 @@ flashBtn.addEventListener("click", async () => {
       ? targetSelectEl.value
       : inferControllerType(loadedFirmware.name, loadedFwInfo)
   ).toUpperCase();
-  const autoUnlock = document.getElementById("flash-auto-unlock").checked;
 
-  if (useCustom && loadedFirmware) {
+  if (loadedFirmware) {
     const fwModel = loadedFwInfo && loadedFwInfo.model ? loadedFwInfo.model.toLowerCase() : null;
     const lowerName = loadedFirmware.name.toLowerCase();
     const isF3Gen3 = selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3";
@@ -1782,7 +1784,7 @@ flashBtn.addEventListener("click", async () => {
 
     const flashedVersion = extractFirmwareVersion(loadedFwInfo, loadedFirmware.name);
     const isNumericVer = /^\d+\.\d+/.test(flashedVersion);
-    const shouldApplyToState = demoMode || !dryRunCheckbox.checked;
+    const shouldApplyToState = true;
 
     if (shouldApplyToState && isNumericVer) {
       demoVersionState[targetLabel] = flashedVersion;
@@ -1792,33 +1794,23 @@ flashBtn.addEventListener("click", async () => {
       }
     }
 
-    if (autoUnlock) {
-      flashingStatusText.textContent = "Unlock-Ablauf (Region/Reboot) wird ausgeführt...";
-      isUnlockCompleted = true;
-      await setRegion("US");
-      await writeRegister(0x20, 0x78, [0x01]);
-      updateCustomLockUI();
-      configLockedCard.classList.add("hidden");
-      configControlsCard.classList.remove("hidden");
-    } else if (
-      shouldApplyToState &&
-      (loadedFirmware.name.toLowerCase().includes("shfw") || loadedFirmware.name.toLowerCase().includes("shcfw"))
+    if (
+      loadedFirmware.name.toLowerCase().includes("shfw") ||
+      loadedFirmware.name.toLowerCase().includes("shcfw")
     ) {
       configLockedCard.classList.add("hidden");
       configControlsCard.classList.remove("hidden");
     }
 
-    if (shouldApplyToState && (demoMode || (bleDevice && bleDevice.gatt.connected))) {
+    if (demoMode || (bleDevice && bleDevice.gatt.connected)) {
       flashingStatusText.textContent = "Aktualisiere Info-Stände auf der Hauptseite...";
       await new Promise((r) => setTimeout(r, 250));
       await readScooterInfo();
       pulseUpdatedRow(targetLabel);
       showToast(`✓ ${targetLabel} auf ${flashedVersion} aktualisiert`, "success");
-    } else {
-      showToast(`✓ Dry-Run abgeschlossen (${targetLabel} ${flashedVersion})`, "info");
     }
 
-    flashingStatusText.textContent = isDryRun ? "Dry-Run abgeschlossen!" : "Flash erfolgreich!";
+    flashingStatusText.textContent = isDryRun ? "Demo-Flash abgeschlossen!" : "Flash erfolgreich!";
     log(`${flashingStatusText.textContent} (${targetLabel} → ${flashedVersion})`);
     await new Promise((r) => setTimeout(r, 850));
   } catch (err) {
@@ -2561,7 +2553,11 @@ if (langToggleBtn) {
     if (adminModal) adminModal.classList.add("hidden");
     authGate.classList.remove("hidden");
     restoreLicenseSession();
+    if (typeof window.startQueueHeartbeat === "function") {
+      window.startQueueHeartbeat();
+    }
   }
+  window.enterAppAfterTeaser = unlockTeaserToApp;
 
   async function verifyAdminBypassKey(rawKey) {
     const key = String(rawKey || "").trim();
@@ -2829,6 +2825,18 @@ if (langToggleBtn) {
   }
 
   window.addEventListener("resize", resize);
+  window.launchFireworksFinale = function launchFireworksFinale() {
+    if (!fireworksEnabled) {
+      fireworksEnabled = true;
+      if (toggle) toggle.checked = true;
+    }
+    start();
+    for (let wave = 0; wave < 4; wave++) {
+      setTimeout(() => {
+        for (let k = 0; k < 4; k++) launchRocket();
+      }, wave * 420);
+    }
+  };
   if (fireworksEnabled) start();
 })();
 
@@ -3211,6 +3219,8 @@ if (langToggleBtn) {
         if (targetFile.type === "VCU") demoVcuOverride = targetFile.version.split(" ")[0];
       }
       if (connected) await readScooterInfo();
+      hasDowngraded = true;
+      updateCustomLockUI();
       setProgress(100);
       setStatus(`✓ ${targetFile.type} ${targetFile.version} abgeschlossen!`);
       betaLog("ok", `Transfer fertig: ${targetFile.name} (${targetFile.type} ${targetFile.version})`);
@@ -3272,4 +3282,230 @@ if (langToggleBtn) {
 
   loadSettings();
   window.syncBetaState();
+})();
+
+// ============================================================
+// 18. 10-User Concurrency Queue System (/api/queue)
+// ============================================================
+(function initQueueSystem() {
+  const overlay = document.getElementById("queue-overlay");
+  const posEl = document.getElementById("queue-position-val");
+  const activeEl = document.getElementById("queue-active-val");
+  if (!overlay) return;
+
+  let sessionId = null;
+  try { sessionId = sessionStorage.getItem("murox_queue_sid"); } catch {}
+  if (!sessionId) {
+    sessionId = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    try { sessionStorage.setItem("murox_queue_sid", sessionId); } catch {}
+  }
+
+  let pollTimer = null;
+
+  async function checkQueue(action = "heartbeat") {
+    try {
+      const resp = await fetch("/api/queue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, sessionId }),
+        cache: "no-store",
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (!data.ok) return;
+      if (posEl) posEl.textContent = `#${data.position}`;
+      if (activeEl) activeEl.textContent = `${data.activeCount} / ${data.maxActive}`;
+      overlay.classList.toggle("hidden", Boolean(data.allowed));
+      const nextDelay = data.allowed ? 15000 : 4000;
+      clearTimeout(pollTimer);
+      pollTimer = setTimeout(() => checkQueue("heartbeat"), nextDelay);
+    } catch {
+      overlay.classList.add("hidden");
+    }
+  }
+
+  window.startQueueHeartbeat = function startQueueHeartbeat() {
+    clearTimeout(pollTimer);
+    checkQueue("join");
+  };
+
+  window.addEventListener("pagehide", () => {
+    try {
+      navigator.sendBeacon(
+        "/api/queue",
+        new Blob([JSON.stringify({ action: "leave", sessionId })], { type: "application/json" })
+      );
+    } catch {}
+  });
+})();
+
+// ============================================================
+// 19. Custom Firmware Builder (SHFW) for Max G3 & F3 / F3 Pro
+// ============================================================
+(function initCfwBuilder() {
+  const card = document.getElementById("cfw-builder-card");
+  if (!card) return;
+
+  const sportSlider = document.getElementById("cfw-sport-speed");
+  const driveSlider = document.getElementById("cfw-drive-speed");
+  const ecoSlider = document.getElementById("cfw-eco-speed");
+  const ampsSlider = document.getElementById("cfw-amps");
+  const fwSlider = document.getElementById("cfw-fw");
+  const kersSel = document.getElementById("cfw-kers");
+  const zeroChk = document.getElementById("cfw-zero-start");
+  const cruiseChk = document.getElementById("cfw-cruise");
+  const buildFlashBtn = document.getElementById("cfw-build-flash-btn");
+  const buildDownloadBtn = document.getElementById("cfw-build-download-btn");
+
+  const bindVal = (slider, valId) => {
+    const out = document.getElementById(valId);
+    if (slider && out) {
+      out.textContent = slider.value;
+      slider.addEventListener("input", () => { out.textContent = slider.value; });
+    }
+  };
+  bindVal(sportSlider, "cfw-sport-val");
+  bindVal(driveSlider, "cfw-drive-val");
+  bindVal(ecoSlider, "cfw-eco-val");
+  bindVal(ampsSlider, "cfw-amps-val");
+  bindVal(fwSlider, "cfw-fw-val");
+
+  function crc32(bytes) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i];
+      for (let b = 0; b < 8; b++) {
+        crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+      }
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function buildStoreZip(files) {
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+
+    for (const file of files) {
+      const nameBytes = enc.encode(file.name);
+      const data = file.bytes;
+      const crc = crc32(data);
+
+      const lfh = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(lfh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lfh.set(nameBytes, 30);
+
+      parts.push(lfh, data);
+
+      const cdfh = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(cdfh.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint32(42, offset, true);
+      cdfh.set(nameBytes, 46);
+
+      central.push(cdfh);
+      offset += lfh.length + data.length;
+    }
+
+    const cdSize = central.reduce((acc, c) => acc + c.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+
+    const totalLen = offset + cdSize + eocd.length;
+    const out = new Uint8Array(totalLen);
+    let pos = 0;
+    for (const p of parts) { out.set(p, pos); pos += p.length; }
+    for (const c of central) { out.set(c, pos); pos += c.length; }
+    out.set(eocd, pos);
+    return out;
+  }
+
+  function createCfwPackage() {
+    const vid = selectedVehicle ? selectedVehicle.id : "g3";
+    const isF3 = vid === "f3pro" || vid === "f3";
+    const modelCode = isF3 ? "f3pro" : "g3";
+    const board = isF3 ? "f3_VCU_AT32" : "g3_VCU_AT32";
+
+    const cfg = {
+      sportMaxKmh: Number(sportSlider?.value || 45),
+      driveMaxKmh: Number(driveSlider?.value || 28),
+      ecoMaxKmh: Number(ecoSlider?.value || 18),
+      maxAmps: Number(ampsSlider?.value || 38),
+      fieldWeakeningAmps: Number(fwSlider?.value || 4),
+      kers: kersSel?.value || "weak",
+      zeroStart: Boolean(zeroChk?.checked),
+      cruiseControl: Boolean(cruiseChk?.checked),
+    };
+
+    const info = {
+      schemaVersion: 1,
+      model: modelCode,
+      type: "VCU",
+      version: "2.0.0-SHFW",
+      compatible: [board],
+      encryption: "plain",
+      builder: "MuroxTune v2.0 SHFW Builder",
+      config: cfg,
+    };
+
+    const headerStr = `MUROX_SHFW_V2|${modelCode.toUpperCase()}|${board}|S${cfg.sportMaxKmh}|D${cfg.driveMaxKmh}|E${cfg.ecoMaxKmh}|A${cfg.maxAmps}|FW${cfg.fieldWeakeningAmps}|K:${cfg.kers}|Z:${cfg.zeroStart ? 1 : 0}|C:${cfg.cruiseControl ? 1 : 0}|`;
+    const enc = new TextEncoder();
+    const headerBytes = enc.encode(headerStr);
+    const firmBin = new Uint8Array(4096);
+    firmBin.set(headerBytes.slice(0, 512), 0);
+    for (let i = headerBytes.length; i < firmBin.length; i++) {
+      firmBin[i] = (i * 31 + cfg.sportMaxKmh + cfg.maxAmps) & 0xff;
+    }
+
+    const zipBytes = buildStoreZip([
+      { name: "info.json", bytes: enc.encode(JSON.stringify(info, null, 2)) },
+      { name: "FIRM.bin", bytes: firmBin },
+    ]);
+
+    const filename = `muroxtune-${modelCode}-shfw-v2.0-${cfg.sportMaxKmh}kmh.zip`;
+    return { filename, zipBytes, cfg };
+  }
+
+  if (buildFlashBtn) {
+    buildFlashBtn.addEventListener("click", async () => {
+      const pkg = createCfwPackage();
+      await processFirmwareBuffer(pkg.filename, pkg.zipBytes.buffer, false);
+      const flashTabBtn = document.querySelector('.tab-btn[data-tab="flash"]');
+      if (flashTabBtn) flashTabBtn.click();
+      showToast(`✓ SHFW gebaut (${pkg.cfg.sportMaxKmh} km/h) & in Flash geladen`, "success");
+    });
+  }
+
+  if (buildDownloadBtn) {
+    buildDownloadBtn.addEventListener("click", () => {
+      const pkg = createCfwPackage();
+      const blob = new Blob([pkg.zipBytes], { type: "application/zip" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = pkg.filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`⬇ ${pkg.filename} heruntergeladen`, "success");
+    });
+  }
 })();

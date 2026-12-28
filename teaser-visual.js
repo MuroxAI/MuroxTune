@@ -109,19 +109,38 @@
    * Auto-Update Message Logic
    * ===========================================================
    */
-  function showUpdateMessage() {
+  function showUpdateMessage(onEnterCallback) {
     clearInterval(timer);
     if (toggle) toggle.disabled = true;
     indicators.forEach((button) => { button.disabled = true; });
+    if (typeof window.launchFireworksFinale === "function") {
+      window.launchFireworksFinale();
+    }
     if (gate) {
       gate.innerHTML = `
         <div class="update-message-overlay">
-          <h1 class="update-message-title">🎉 Update Verfügbar! 🎉</h1>
-          <h2 class="update-message-subtitle">Wir haben ein neues Update gemacht.</h2>
-          <p class="update-message-description">Bitte frische Seite laden oder im Backend manuell freigeben.</p>
-          <button id="reload-btn" class="btn primary" onclick="window.location.reload()">Seite neu laden</button>
+          <h1 class="update-message-title">🎆 Frohes Neues Jahr 2027! 🎆</h1>
+          <h2 class="update-message-subtitle">MuroxTune v2.0 ist jetzt live</h2>
+          <p class="update-message-description">Das neue Update mit Schwarz-Weiß-UI, Downgrade-Tab &amp; CFW-Builder steht bereit.</p>
+          <button id="reload-btn" type="button" class="update-message-btn">MuroxTune v2.0 öffnen →</button>
         </div>
       `;
+      const btn = document.getElementById("reload-btn");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          gate.style.transition = "opacity 0.6s ease";
+          gate.style.opacity = "0";
+          setTimeout(() => {
+            if (typeof onEnterCallback === "function") {
+              onEnterCallback();
+            } else if (typeof window.enterAppAfterTeaser === "function") {
+              window.enterAppAfterTeaser();
+            } else {
+              window.location.href = "/";
+            }
+          }, 550);
+        });
+      }
     }
   }
 

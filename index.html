@@ -109,6 +109,22 @@
     <div class="ambient-orb orb-3"></div>
   </div>
   <canvas id="fireworks-canvas" class="fireworks-canvas" aria-hidden="true"></canvas>
+
+  <!-- 10-User Concurrency Queue Overlay -->
+  <div id="queue-overlay" class="queue-overlay hidden" role="dialog" aria-modal="true">
+    <div class="queue-card">
+      <div class="queue-spinner" aria-hidden="true"></div>
+      <h2 style="margin: 0 0 10px;">Warteschlange aktiv</h2>
+      <p class="muted" id="queue-status-text" style="margin: 0 0 14px;">
+        Es dürfen maximal 10 Nutzer gleichzeitig auf MuroxTune zugreifen, damit das Backend stabil bleibt.
+      </p>
+      <div class="list-card" style="margin-bottom: 14px;">
+        <div class="list-row"><span class="list-key">Deine Position</span><strong id="queue-position-val">#–</strong></div>
+        <div class="list-row"><span class="list-key">Aktive Plätze</span><strong id="queue-active-val">10 / 10</strong></div>
+      </div>
+      <p class="muted" style="font-size: 12.5px; margin: 0;">Du wirst automatisch weitergeleitet, sobald ein Platz frei wird…</p>
+    </div>
+  </div>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- 1. License Access Gate -->
@@ -228,13 +244,13 @@
       </div>
     </section>
 
-    <!-- Navigation Tabs: Info | Tools | Flash | Config | Downgrade -->
+    <!-- Navigation Tabs: Info | Tools | Downgrade | Flash | Config -->
     <nav class="tabs-bar" role="tablist">
       <button class="tab-btn active" data-tab="info">Info</button>
       <button class="tab-btn" data-tab="tools">Tools</button>
+      <button class="tab-btn" data-tab="beta">⬇️ Downgrade</button>
       <button class="tab-btn" data-tab="flash">Flash</button>
       <button class="tab-btn" data-tab="config">Config</button>
-      <button class="tab-btn" data-tab="beta">⬇️ Downgrade</button>
     </nav>
 
     <!-- DEMO MODE Banner -->
@@ -596,8 +612,8 @@
           <button type="button" id="goto-unlock-btn" class="btn btn-primary btn-sm">Zum Unlock-Tab →</button>
         </div>
       </div>
-      <div id="custom-flash-unlocked-notice" class="alert hidden" style="margin-bottom: 12px; background: rgba(48, 209, 88, 0.14); border: 1px solid rgba(48, 209, 88, 0.35); color: #bbf7d0;">
-        <strong>🔓 Basis-Unlock abgeschlossen</strong> — Custom-Firmware-Upload &amp; Flash sind jetzt freigegeben.
+      <div id="custom-flash-unlocked-notice" class="alert hidden" style="margin-bottom: 12px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff;">
+        <strong>🔓 Basis-Unlock abgeschlossen</strong> — Downgrade durchgeführt, Custom-Firmware-Flash freigegeben.
       </div>
       <div class="btn-row">
         <button type="button" id="open-repo-sheet-btn" class="btn btn-secondary">☁ Basis-Software / Repo wählen</button>
@@ -622,14 +638,6 @@
 
       <div class="card" style="margin-top: 16px;">
         <label class="checkbox-label">
-          <input type="checkbox" id="dry-run-checkbox" checked />
-          <span>Sicherer Test-Modus (Dry-Run: simuliert den Flash-Vorgang)</span>
-        </label>
-        <label class="checkbox-label" style="margin-top: 8px;">
-          <input type="checkbox" id="flash-auto-unlock" />
-          <span>Nach dem Flash automatisch Unlock-Ablauf (Region/Reboot) anstoßen</span>
-        </label>
-        <label class="checkbox-label" style="margin-top: 8px;">
           <input type="checkbox" id="liability-flash-checkbox" />
           <span>Ich handle auf eigenes Risiko, nutze dies nur auf Privatgelände und übernehme die volle Haftung.</span>
         </label>
@@ -640,6 +648,79 @@
 
     <!-- TAB 4: CONFIG -->
     <section id="tab-config" class="tab-panel hidden">
+      <!-- Custom Firmware Builder (Max G3 & F3 / F3 Pro) -->
+      <div id="cfw-builder-card" class="card" style="margin-bottom: 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap: 10px; flex-wrap: wrap;">
+          <h2 style="margin: 0;">Custom Firmware Builder (SHFW)</h2>
+          <span class="pill-dark" id="cfw-builder-model-pill">Max G3 / F3 Pro</span>
+        </div>
+        <p class="muted" style="margin: 6px 0 14px;">Erstelle eine eigene SHFW-Paketdatei (.zip) für Max G3 oder F3 / F3 Pro und lade sie direkt in den Flash-Tab.</p>
+        <div class="tools-stack">
+          <div class="tool-card-slider">
+            <div class="tool-slider-head">
+              <span>Sport Max-Speed</span>
+              <strong class="accent-val"><span id="cfw-sport-val">45</span> km/h</strong>
+            </div>
+            <input type="range" id="cfw-sport-speed" min="20" max="60" value="45" />
+          </div>
+          <div class="tool-card-slider">
+            <div class="tool-slider-head">
+              <span>Drive Max-Speed</span>
+              <strong class="accent-val"><span id="cfw-drive-val">28</span> km/h</strong>
+            </div>
+            <input type="range" id="cfw-drive-speed" min="15" max="40" value="28" />
+          </div>
+          <div class="tool-card-slider">
+            <div class="tool-slider-head">
+              <span>Eco Max-Speed</span>
+              <strong class="accent-val"><span id="cfw-eco-val">18</span> km/h</strong>
+            </div>
+            <input type="range" id="cfw-eco-speed" min="10" max="25" value="18" />
+          </div>
+          <div class="tool-card-slider">
+            <div class="tool-slider-head">
+              <span>Max Stromstärke (Boost &gt; 30 km/h)</span>
+              <strong class="accent-val"><span id="cfw-amps-val">38</span> A</strong>
+            </div>
+            <input type="range" id="cfw-amps" min="25" max="55" value="38" />
+          </div>
+          <div class="tool-card-slider">
+            <div class="tool-slider-head">
+              <span>Field Weakening</span>
+              <strong class="accent-val"><span id="cfw-fw-val">4</span> A</strong>
+            </div>
+            <input type="range" id="cfw-fw" min="0" max="10" value="4" />
+          </div>
+          <div class="tool-card-row">
+            <span>KERS / Rekuperation</span>
+            <select id="cfw-kers" class="select-input">
+              <option value="off">Aus</option>
+              <option value="weak" selected>Leicht</option>
+              <option value="medium">Mittel</option>
+              <option value="strong">Stark</option>
+            </select>
+          </div>
+          <div class="tool-card-row">
+            <span>Zero-Start (ab 0 km/h)</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="cfw-zero-start" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="tool-card-row">
+            <span>Tempomat (Cruise Control)</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="cfw-cruise" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top: 16px;">
+          <button type="button" id="cfw-build-flash-btn" class="btn btn-primary">⚡ Bauen &amp; in Flash laden</button>
+          <button type="button" id="cfw-build-download-btn" class="btn btn-secondary">⬇ Als .zip herunterladen</button>
+        </div>
+      </div>
+
       <div id="config-locked-card" class="flash-status-card">
         <div class="flash-ready-icon">⚙</div>
         <h3>CFW nicht erkannt</h3>
@@ -1124,7 +1205,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=42"></script>
-  <script src="teaser-visual.js?v=3"></script>
+  <script src="app.js?v=43"></script>
+  <script src="teaser-visual.js?v=4"></script>
 </body>
 </html>
