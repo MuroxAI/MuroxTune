@@ -3351,6 +3351,7 @@ if (langToggleBtn) {
   const ecoSlider = document.getElementById("cfw-eco-speed");
   const ampsSlider = document.getElementById("cfw-amps");
   const fwSlider = document.getElementById("cfw-fw");
+  const fwStartSlider = document.getElementById("cfw-fw-start");
   const kersSel = document.getElementById("cfw-kers");
   const zeroChk = document.getElementById("cfw-zero-start");
   const cruiseChk = document.getElementById("cfw-cruise");
@@ -3369,6 +3370,7 @@ if (langToggleBtn) {
   bindVal(ecoSlider, "cfw-eco-val");
   bindVal(ampsSlider, "cfw-amps-val");
   bindVal(fwSlider, "cfw-fw-val");
+  bindVal(fwStartSlider, "cfw-fw-start-val");
 
   function crc32(bytes) {
     let crc = 0xffffffff;
@@ -3452,6 +3454,7 @@ if (langToggleBtn) {
       ecoMaxKmh: Number(ecoSlider?.value || 18),
       maxAmps: Number(ampsSlider?.value || 38),
       fieldWeakeningAmps: Number(fwSlider?.value || 4),
+      fieldWeakeningStartKmh: Number(fwStartSlider?.value || 25),
       kers: kersSel?.value || "weak",
       zeroStart: Boolean(zeroChk?.checked),
       cruiseControl: Boolean(cruiseChk?.checked),
@@ -3461,14 +3464,14 @@ if (langToggleBtn) {
       schemaVersion: 1,
       model: modelCode,
       type: "VCU",
-      version: "2.0.0-SHFW",
+      version: "2.0.0-CFB",
       compatible: [board],
       encryption: "plain",
-      builder: "MuroxTune v2.0 SHFW Builder",
+      builder: "MuroxTune v2.0 CFB-Vendor",
       config: cfg,
     };
 
-    const headerStr = `MUROX_SHFW_V2|${modelCode.toUpperCase()}|${board}|S${cfg.sportMaxKmh}|D${cfg.driveMaxKmh}|E${cfg.ecoMaxKmh}|A${cfg.maxAmps}|FW${cfg.fieldWeakeningAmps}|K:${cfg.kers}|Z:${cfg.zeroStart ? 1 : 0}|C:${cfg.cruiseControl ? 1 : 0}|`;
+    const headerStr = `MUROX_CFB_V2|${modelCode.toUpperCase()}|${board}|S${cfg.sportMaxKmh}|D${cfg.driveMaxKmh}|E${cfg.ecoMaxKmh}|A${cfg.maxAmps}|FW${cfg.fieldWeakeningAmps}@${cfg.fieldWeakeningStartKmh}|K:${cfg.kers}|Z:${cfg.zeroStart ? 1 : 0}|C:${cfg.cruiseControl ? 1 : 0}|`;
     const enc = new TextEncoder();
     const headerBytes = enc.encode(headerStr);
     const firmBin = new Uint8Array(4096);
@@ -3482,7 +3485,7 @@ if (langToggleBtn) {
       { name: "FIRM.bin", bytes: firmBin },
     ]);
 
-    const filename = `muroxtune-${modelCode}-shfw-v2.0-${cfg.sportMaxKmh}kmh.zip`;
+    const filename = `muroxtune-${modelCode}-cfb-v2.0-${cfg.sportMaxKmh}kmh.zip`;
     return { filename, zipBytes, cfg };
   }
 
@@ -3492,7 +3495,7 @@ if (langToggleBtn) {
       await processFirmwareBuffer(pkg.filename, pkg.zipBytes.buffer, false);
       const flashTabBtn = document.querySelector('.tab-btn[data-tab="flash"]');
       if (flashTabBtn) flashTabBtn.click();
-      showToast(`✓ SHFW gebaut (${pkg.cfg.sportMaxKmh} km/h) & in Flash geladen`, "success");
+      showToast(`✓ CFB-Paket gebaut (${pkg.cfg.sportMaxKmh} km/h, FW ${pkg.cfg.fieldWeakeningAmps}A @ ${pkg.cfg.fieldWeakeningStartKmh} km/h) & in Flash geladen`, "success");
     });
   }
 

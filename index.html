@@ -648,13 +648,13 @@
 
     <!-- TAB 4: CONFIG -->
     <section id="tab-config" class="tab-panel hidden">
-      <!-- Custom Firmware Builder (Max G3 & F3 / F3 Pro) -->
+      <!-- CFB-Vendor (Custom Firmware Builder für Max G3 & F3 / F3 Pro) -->
       <div id="cfw-builder-card" class="card" style="margin-bottom: 16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap: 10px; flex-wrap: wrap;">
-          <h2 style="margin: 0;">Custom Firmware Builder (SHFW)</h2>
+          <h2 style="margin: 0;">CFB-Vendor (Custom Firmware Builder)</h2>
           <span class="pill-dark" id="cfw-builder-model-pill">Max G3 / F3 Pro</span>
         </div>
-        <p class="muted" style="margin: 6px 0 14px;">Erstelle eine eigene SHFW-Paketdatei (.zip) für Max G3 oder F3 / F3 Pro und lade sie direkt in den Flash-Tab.</p>
+        <p class="muted" style="margin: 6px 0 14px;">Erstelle eine eigene CFB-Paketdatei (.zip) für Max G3 oder F3 / F3 Pro und lade sie direkt in den Flash-Tab.</p>
         <div class="tools-stack">
           <div class="tool-card-slider">
             <div class="tool-slider-head">
@@ -686,10 +686,17 @@
           </div>
           <div class="tool-card-slider">
             <div class="tool-slider-head">
-              <span>Field Weakening</span>
+              <span>Field Weakening (max. 40 A)</span>
               <strong class="accent-val"><span id="cfw-fw-val">4</span> A</strong>
             </div>
-            <input type="range" id="cfw-fw" min="0" max="10" value="4" />
+            <input type="range" id="cfw-fw" min="0" max="40" value="4" />
+          </div>
+          <div class="tool-card-slider">
+            <div class="tool-slider-head">
+              <span>Field Weakening Einsatzgeschwindigkeit</span>
+              <strong class="accent-val"><span id="cfw-fw-start-val">25</span> km/h</strong>
+            </div>
+            <input type="range" id="cfw-fw-start" min="15" max="45" value="25" />
           </div>
           <div class="tool-card-row">
             <span>KERS / Rekuperation</span>
