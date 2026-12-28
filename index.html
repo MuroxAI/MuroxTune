@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <script>if (location.hostname === 'muroxai.github.io') location.replace('https://muroxtune.pages.dev/');</script>
   <title>MuroxTune — Big Update 01.01.2027</title>
-  <link rel="stylesheet" href="style.css?v=39" />
+  <link rel="stylesheet" href="style.css?v=40" />
   <link rel="stylesheet" href="teaser.css?v=2" />
 </head>
 <body>
@@ -109,6 +109,7 @@
     <div class="ambient-orb orb-3"></div>
   </div>
   <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
+  <canvas id="fireworks-canvas" class="fireworks-canvas" aria-hidden="true"></canvas>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- 1. License Access Gate -->
@@ -928,7 +929,14 @@
           <strong>Winter-Schnee-Effekt ❄️</strong>
           <div class="muted">Dezenter Schneefall im Hintergrund</div>
         </div>
-        <label class="toggle-switch"><input type="checkbox" id="set-winter-snow" checked /><span class="slider"></span></label>
+        <label class="toggle-switch"><input type="checkbox" id="set-winter-snow" /><span class="slider"></span></label>
+      </div>
+      <div class="tool-card-row">
+        <div>
+          <strong>Feuerwerk-Raketen (Lautlos) 🎆</strong>
+          <div class="muted">Raketen steigen im Hintergrund auf und explodieren ohne Sound</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="set-fireworks" checked /><span class="slider"></span></label>
       </div>
       <div class="tool-card-row">
         <div>
@@ -1126,7 +1134,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=40"></script>
-  <script src="teaser-visual.js?v=2"></script>
+  <script src="app.js?v=41"></script>
+  <script src="teaser-visual.js?v=3"></script>
 </body>
 </html>

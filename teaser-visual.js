@@ -99,21 +99,20 @@
       }, 6500);
     }
   }
+  indicators.forEach((b, i) => b.addEventListener("click", () => { selectSlide(i); restartCarousel(); }));
+  reducedMotion.addEventListener("change", restartCarousel);
+  selectSlide(0);
+  restartCarousel();
+  applyTheme();
+
   /* ===========================================================
-   * NEW: Auto-Update Message Logic
-   * Called by app.js when the main gate timer expires
+   * Auto-Update Message Logic
    * ===========================================================
    */
   function showUpdateMessage() {
-    console.log("Teaser Gate: Timer expired. Showing Update message.");
-    // 1. Stop all visuals
     clearInterval(timer);
-
-    // 2. Disable interaction
-    toggle.disabled = true;
-    indicators.forEach(button => button.disabled = true);
-
-    // 3. Hide the carousel container and show the message overlay
+    if (toggle) toggle.disabled = true;
+    indicators.forEach((button) => { button.disabled = true; });
     if (gate) {
       gate.innerHTML = `
         <div class="update-message-overlay">
@@ -123,11 +122,8 @@
           <button id="reload-btn" class="btn primary" onclick="window.location.reload()">Seite neu laden</button>
         </div>
       `;
-      // Add necessary styling/classes to the container if needed
-      gate.querySelector('.teaser-content')?.classList.add('hidden');
     }
   }
 
-  // Export the function so app.js can call it.
   window.showUpdateMessage = showUpdateMessage;
 })();

@@ -36,72 +36,9 @@ const licenseInput = document.getElementById("license-input");
 const authError = document.getElementById("auth-error");
 const licenseBadges = document.querySelectorAll(".license-badge");
 
-let generalGateTimer = null;
-let gateGateInterval = null;
-const GATE_OPEN_AFTER_SECONDS = 3600; // 1 hour delay for testing
-
-/**
- * Manages the main application gate timer.
- * It starts a countdown when the app first loads successfully.
- * @param {number} secondsDelay The time until the gate automatically opens.
- */
-function startGeneralGateTimer(secondsDelay) {
-  if (generalGateTimer) clearInterval(generalGateTimer);
-
-  const startTime = Date.now() + secondsDelay * 1000;
-  const endTime = startTime;
-
-  const updateGateDisplay = () => {
-    const now = Date.now();
-    const remaining = Math.ceil((endTime - now) / 1000);
-
-    const timerElement = document.getElementById("gate-timer");
-    if (timerElement) {
-        timerElement.textContent = formatTime(Math.max(0, remaining));
-    }
-
-    if (remaining <= 10) {
-        // Final 10 seconds warning
-        if (gateGateInterval) clearInterval(gateGateInterval);
-        gateGateInterval = setInterval(() => {
-            console.warn("Gate opening imminent!");
-            if (remaining <= 0) {
-                clearInterval(gateGateInterval);
-                generalGateTimer = null;
-                // Trigger the update message visual sequence
-                if (window.showUpdateMessage) {
-                    window.showUpdateMessage();
-                }
-                // Optionally, here you would manually unlock the gate:
-                // authGate.classList.add("hidden");
-                // appEl.classList.remove("hidden");
-                console.log("Gate opened automatically due to timer expiry.");
-            }
-        }, 1000);
-    }
-
-    if (remaining <= 0) {
-        if (gateGateInterval) clearInterval(gateGateInterval);
-        generalGateTimer = null;
-        // If the timer already expired, do nothing further.
-    } else {
-        generalGateTimer = setInterval(updateGateDisplay, 1000);
-    }
-  };
-
-  // Initial call to start the process
-  updateGateDisplay();
-
-  // Re-run on interval for smooth update
-  gateGateInterval = setInterval(updateGateDisplay, 1000);
-}
-
-function formatTime(seconds) {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  return `${h}h ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
+let licenseExpiresAt = null;
+let licenseCountdownInterval = null;
+let licenseCheckInterval = null;
 
 function getDeviceId() {
   let id = localStorage.getItem("murox_license_device");
@@ -2787,6 +2724,163 @@ if (langToggleBtn) {
       }
     });
   }
+})();
+
+// ============================================================
+// 17. Silent Background Fireworks Rockets (Toggleable)
+// ============================================================
+(function initFireworksCanvas() {
+  const canvas = document.getElementById("fireworks-canvas");
+  const toggle = document.getElementById("set-fireworks");
+  if (!canvas) return;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const STORAGE_KEY = "murox_fireworks_enabled";
+  let saved = null;
+  try { saved = localStorage.getItem(STORAGE_KEY); } catch {}
+
+  let fireworksEnabled = saved !== null ? saved === "1" : (toggle ? toggle.checked : true);
+  if (toggle) toggle.checked = fireworksEnabled;
+
+  let w = 0;
+  let h = 0;
+  let rafId = null;
+  let lastLaunch = 0;
+  const rockets = [];
+  const sparks = [];
+  const palette = ["#ff4d6d", "#ffbe0b", "#3a86ff", "#4cc9f0", "#8ac926", "#f72585", "#ffffff"];
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+
+  function launchRocket() {
+    const startX = w * (0.15 + Math.random() * 0.7);
+    const targetY = h * (0.15 + Math.random() * 0.35);
+    const color = palette[Math.floor(Math.random() * palette.length)];
+    rockets.push({
+      x: startX,
+      y: h + 10,
+      vx: (Math.random() - 0.5) * 1.4,
+      vy: -(7.5 + Math.random() * 3.5),
+      targetY,
+      color,
+      trail: [],
+    });
+  }
+
+  function explode(x, y, color) {
+    const count = 34 + Math.floor(Math.random() * 22);
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      const speed = 1.6 + Math.random() * 4.2;
+      sparks.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        decay: 0.012 + Math.random() * 0.014,
+        color,
+        size: 1.5 + Math.random() * 1.8,
+      });
+    }
+  }
+
+  function frame(ts) {
+    if (!fireworksEnabled) {
+      ctx.clearRect(0, 0, w, h);
+      rafId = null;
+      return;
+    }
+
+    ctx.clearRect(0, 0, w, h);
+
+    if (ts - lastLaunch > 950 + Math.random() * 1100 && rockets.length < 4) {
+      launchRocket();
+      lastLaunch = ts;
+    }
+
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 8) r.trail.shift();
+
+      r.x += r.vx;
+      r.y += r.vy;
+      r.vy += 0.065;
+
+      for (let t = 0; t < r.trail.length; t++) {
+        const pt = r.trail[t];
+        ctx.globalAlpha = ((t + 1) / r.trail.length) * 0.45;
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (r.vy >= -0.8 || r.y <= r.targetY) {
+        explode(r.x, r.y, r.color);
+        rockets.splice(i, 1);
+      }
+    }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vx *= 0.985;
+      s.vy = s.vy * 0.985 + 0.045;
+      s.alpha -= s.decay;
+
+      if (s.alpha <= 0) {
+        sparks.splice(i, 1);
+        continue;
+      }
+
+      ctx.globalAlpha = s.alpha;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (!rafId && fireworksEnabled) {
+      resize();
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  if (toggle) {
+    toggle.addEventListener("change", () => {
+      fireworksEnabled = toggle.checked;
+      try { localStorage.setItem(STORAGE_KEY, fireworksEnabled ? "1" : "0"); } catch {}
+      if (fireworksEnabled) {
+        start();
+      } else {
+        rockets.length = 0;
+        sparks.length = 0;
+        ctx.clearRect(0, 0, w, h);
+      }
+    });
+  }
+
+  window.addEventListener("resize", resize);
+  if (fireworksEnabled) start();
 })();
 
 

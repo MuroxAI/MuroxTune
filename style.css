@@ -61,7 +61,8 @@ body {
     radial-gradient(ellipse at 50% 0%, rgba(15, 23, 42, 0.72), #03060f 75%);
 }
 
-.snow-canvas {
+.snow-canvas,
+.fireworks-canvas {
   position: fixed;
   inset: 0;
   width: 100%;
