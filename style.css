@@ -1736,7 +1736,7 @@ body.shfw-red {
 }
 
 /* ============================================================
- * MuroxTune v2.0 — Pure Black & White UI Theme & Queue Overlay
+ * MuroxTune v2.0 — Glossy Black & White UI, Gray Sliders & Queue
  * ============================================================ */
 :root {
   --bg: #000000;
@@ -1751,63 +1751,129 @@ body {
 }
 
 .ambient-canvas {
-  background: #000000 !important;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.06) 0%, #000000 55%) !important;
 }
 
-.ambient-orb {
+.ambient-orb,
+.hero-glass-glow {
   display: none !important;
 }
 
+/* Glossy Liquid Glass Cards */
+.auth-card,
+.modal-card,
+.card,
+.list-card,
+.tool-card-row,
+.tool-card-slider,
+.flash-status-card,
+.flash-selected-card,
+.vehicle-item,
+.gauge-card,
+.tele-card,
+.trip-bar,
+.hero-glass-card {
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.04) 46%,
+    rgba(255, 255, 255, 0.09) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-top-color: rgba(255, 255, 255, 0.42) !important;
+  border-left-color: rgba(255, 255, 255, 0.28) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 50px rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Glossy White Primary Buttons */
 .btn,
 .btn-primary,
 .btn-flash-big {
-  background: #ffffff !important;
+  background: linear-gradient(180deg, #ffffff 0%, #dcdce0 100%) !important;
   color: #000000 !important;
-  border: 1px solid #ffffff !important;
-  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 8px 24px rgba(255, 255, 255, 0.16) !important;
 }
 
 .btn-primary:hover:not(:disabled),
 .btn-flash-big:hover:not(:disabled) {
-  background: #e4e4e7 !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f4f5 100%) !important;
   color: #000000 !important;
 }
 
+/* Glossy Monochrome Secondary / Ghost Buttons */
 .btn-secondary,
 .btn-ghost {
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 100%) !important;
   color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.28) !important;
-  box-shadow: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
 }
 
 .btn-secondary:hover:not(:disabled),
 .btn-ghost:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.18) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 100%) !important;
   color: #ffffff !important;
 }
 
 .tab-btn.active {
-  background: #ffffff !important;
+  background: linear-gradient(180deg, #ffffff 0%, #dcdce0 100%) !important;
   color: #000000 !important;
-  box-shadow: 0 6px 20px rgba(255, 255, 255, 0.2) !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 6px 20px rgba(255, 255, 255, 0.22) !important;
 }
 
+/* Monochrome Pills, Status & Eyebrow (no blue pulse) */
 .badge,
 .pill-blue,
 .pill-purple,
-.license-badge {
-  background: rgba(255, 255, 255, 0.12) !important;
+.pill-dark,
+.pill-success,
+.license-badge,
+.status-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%) !important;
   border-color: rgba(255, 255, 255, 0.28) !important;
   color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  animation: none !important;
 }
 
+.hero-eyebrow,
 .accent-val {
-  color: #ffffff !important;
+  color: #d4d4d8 !important;
 }
 
-input[type="range"] {
-  accent-color: #ffffff;
+/* Gray Range Sliders & Toggle Switches (zero blue/green) */
+.tool-card-slider input[type="range"] {
+  background: linear-gradient(
+    to right,
+    #71717a 0%,
+    #a1a1aa var(--pct, 50%),
+    rgba(255, 255, 255, 0.14) var(--pct, 50%),
+    rgba(255, 255, 255, 0.14) 100%
+  ) !important;
+  accent-color: #a1a1aa !important;
+}
+
+.tool-card-slider input[type="range"]::-webkit-slider-thumb {
+  background: linear-gradient(180deg, #d4d4d8 0%, #71717a 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65) !important;
+}
+
+.tool-card-slider input[type="range"]::-moz-range-thumb {
+  background: linear-gradient(180deg, #d4d4d8 0%, #71717a 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65) !important;
+}
+
+.toggle-switch input:checked + .slider {
+  background: linear-gradient(180deg, #71717a 0%, #52525b 100%) !important;
+  border-color: rgba(255, 255, 255, 0.4) !important;
 }
 
 .queue-overlay {
@@ -1826,10 +1892,10 @@ input[type="range"] {
   width: min(92vw, 440px);
   padding: 32px 26px;
   border-radius: 24px;
-  background: #0a0a0a;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.14) 0%, rgba(12, 12, 14, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   text-align: center;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 24px 80px rgba(0, 0, 0, 0.85);
 }
 
 .queue-spinner {

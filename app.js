@@ -612,8 +612,8 @@ function updateHeroStatus() {
       : "BEREIT ZUR VERBINDUNG";
   }
   if (unlockEl) {
-    unlockEl.textContent = isUnlockCompleted ? "🔓 VCU + MCU Unlock aktiv" : "🔒 VCU + MCU Unlock ausstehend";
-    unlockEl.className = isUnlockCompleted ? "pill-success" : "pill-dark";
+    unlockEl.textContent = "V 2.0";
+    unlockEl.className = "pill-dark";
   }
   if (regionEl) {
     const r = regionDisplayEl ? regionDisplayEl.textContent : "–";
@@ -2695,11 +2695,62 @@ if (langToggleBtn) {
   let lastLaunch = 0;
   const rockets = [];
   const sparks = [];
+  const stars = [];
+  const clouds = [];
   const palette = ["#ff4d6d", "#ffbe0b", "#3a86ff", "#4cc9f0", "#8ac926", "#f72585", "#ffffff"];
+
+  function initSky() {
+    stars.length = 0;
+    clouds.length = 0;
+    for (let i = 0; i < 85; i++) {
+      stars.push({
+        x: Math.random() * w,
+        y: Math.random() * h * 0.85,
+        r: 0.6 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.0015 + Math.random() * 0.0025,
+      });
+    }
+    for (let i = 0; i < 7; i++) {
+      clouds.push({
+        x: Math.random() * w,
+        y: 22 + Math.random() * 90,
+        rx: 90 + Math.random() * 110,
+        ry: 24 + Math.random() * 20,
+        vx: 0.12 + Math.random() * 0.18,
+        alpha: 0.05 + Math.random() * 0.06,
+      });
+    }
+  }
 
   function resize() {
     w = canvas.width = window.innerWidth;
     h = canvas.height = window.innerHeight;
+    initSky();
+  }
+
+  function drawSky(ts) {
+    for (const s of stars) {
+      const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(ts * s.speed + s.phase));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const c of clouds) {
+      c.x += c.vx;
+      if (c.x - c.rx > w) c.x = -c.rx;
+      const grad = ctx.createRadialGradient(c.x, c.y, c.ry * 0.2, c.x, c.y, c.rx);
+      grad.addColorStop(0, `rgba(255, 255, 255, ${c.alpha})`);
+      grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   function launchRocket() {
@@ -2743,9 +2794,13 @@ if (langToggleBtn) {
     }
 
     ctx.clearRect(0, 0, w, h);
+    drawSky(ts);
 
-    if (ts - lastLaunch > 950 + Math.random() * 1100 && rockets.length < 4) {
-      launchRocket();
+    if (ts - lastLaunch > 1100 + Math.random() * 800 && rockets.length < 7) {
+      const burstCount = Math.min(3, Math.max(2, 2 + Math.floor(Math.random() * 2)));
+      for (let b = 0; b < burstCount && rockets.length < 7; b++) {
+        launchRocket();
+      }
       lastLaunch = ts;
     }
 

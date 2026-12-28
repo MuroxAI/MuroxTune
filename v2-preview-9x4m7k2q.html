@@ -117,15 +117,63 @@
       if (!ctx) return;
 
       let w = 0, h = 0, lastLaunch = 0;
-      const rockets = [], sparks = [];
+      const rockets = [], sparks = [], stars = [], clouds = [];
       const palette = ["#ff4d6d", "#ffbe0b", "#3a86ff", "#4cc9f0", "#8ac926", "#f72585", "#ffffff"];
+
+      function initSky() {
+        stars.length = 0;
+        clouds.length = 0;
+        for (let i = 0; i < 85; i++) {
+          stars.push({
+            x: Math.random() * w,
+            y: Math.random() * h * 0.85,
+            r: 0.6 + Math.random() * 1.4,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.0015 + Math.random() * 0.0025
+          });
+        }
+        for (let i = 0; i < 7; i++) {
+          clouds.push({
+            x: Math.random() * w,
+            y: 22 + Math.random() * 90,
+            rx: 90 + Math.random() * 110,
+            ry: 24 + Math.random() * 20,
+            vx: 0.12 + Math.random() * 0.18,
+            alpha: 0.05 + Math.random() * 0.06
+          });
+        }
+      }
 
       function resize() {
         w = canvas.width = window.innerWidth;
         h = canvas.height = window.innerHeight;
+        initSky();
       }
       window.addEventListener("resize", resize);
       resize();
+
+      function drawSky(ts) {
+        for (const s of stars) {
+          ctx.globalAlpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(ts * s.speed + s.phase));
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        for (const c of clouds) {
+          c.x += c.vx;
+          if (c.x - c.rx > w) c.x = -c.rx;
+          const grad = ctx.createRadialGradient(c.x, c.y, c.ry * 0.2, c.x, c.y, c.rx);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${c.alpha})`);
+          grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
 
       function launchRocket() {
         rockets.push({
@@ -158,8 +206,10 @@
 
       function frame(ts) {
         ctx.clearRect(0, 0, w, h);
-        if (ts - lastLaunch > 850 + Math.random() * 1000 && rockets.length < 5) {
-          launchRocket();
+        drawSky(ts);
+        if (ts - lastLaunch > 1100 + Math.random() * 800 && rockets.length < 7) {
+          const burst = Math.min(3, Math.max(2, 2 + Math.floor(Math.random() * 2)));
+          for (let b = 0; b < burst && rockets.length < 7; b++) launchRocket();
           lastLaunch = ts;
         }
         for (let i = rockets.length - 1; i >= 0; i--) {
