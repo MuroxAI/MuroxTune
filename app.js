@@ -296,10 +296,11 @@ const VEHICLES = [
   {
     id: "zt3",
     name: "Ninebot Segway ZT3 / ZT3 Pro",
-    sub: "VCU + MCU + BMS • 8 Pakete verfügbar • Demo verfügbar",
+    sub: "Im Moment nicht verfügbar",
+    available: false,
     img: "assets/zt3-pro.png",
     hasVcuMcu: true,
-    supportsVcuUnlock: true,
+    supportsVcuUnlock: false,
     bleName: "NBZT3Pro_Demo",
     sn: "1CZT31234C1234",
     ble: [0x40, 0x00],
@@ -315,7 +316,8 @@ const VEHICLES = [
   {
     id: "gt3",
     name: "Ninebot GT3",
-    sub: "Nur MCU • Noch kein Unlock / keine Pakete hinterlegt",
+    sub: "Im Moment nicht verfügbar",
+    available: false,
     img: "assets/max-g3.png",
     hasVcuMcu: true,
     supportsVcuUnlock: false,
@@ -351,9 +353,15 @@ function renderVehicleList(filter = "") {
   );
   vehicleList.innerHTML = "";
   for (const v of filtered) {
+    const isAvailable = v.available !== false;
     const btn = document.createElement("button");
     btn.className = "vehicle-item";
     btn.type = "button";
+    if (!isAvailable) {
+      btn.disabled = true;
+      btn.style.opacity = "0.5";
+      btn.style.cursor = "not-allowed";
+    }
     btn.innerHTML = `
       <div class="vehicle-left">
         <div class="vehicle-thumb"><img src="${v.img}" alt="${v.name}" /></div>
@@ -362,9 +370,11 @@ function renderVehicleList(filter = "") {
           <div class="vehicle-sub">${v.sub}</div>
         </div>
       </div>
-      <span class="vehicle-tag">${globalDemoToggle.checked ? "Demo öffnen →" : "Auswählen →"}</span>
+      <span class="vehicle-tag">${!isAvailable ? "Nicht verfügbar" : (globalDemoToggle.checked ? "Demo öffnen →" : "Auswählen →")}</span>
     `;
-    btn.addEventListener("click", () => selectVehicle(v));
+    if (isAvailable) {
+      btn.addEventListener("click", () => selectVehicle(v));
+    }
     vehicleList.appendChild(btn);
   }
 }
@@ -387,7 +397,7 @@ function showVehicleSelector() {
 function selectVehicle(vehicle) {
   selectedVehicle = vehicle;
   selectedVehicleTitle.textContent = globalDemoToggle.checked ? `Demo ${vehicle.name}` : vehicle.name;
-  selectedVehicleSub.textContent = `${vehicle.name} • v1.6 BETA ❄️`;
+  selectedVehicleSub.textContent = `${vehicle.name} • v2.0`;
   document.getElementById("header-scooter-img").src = vehicle.img;
   document.getElementById("header-scooter-img").alt = vehicle.name;
 
@@ -2356,67 +2366,6 @@ syncAllRangeTracks();
 // ============================================================
 // 11. Winter Snowfall Canvas Effect
 // ============================================================
-(function initWinterSnow() {
-  const canvas = document.getElementById("snow-canvas");
-  const toggle = document.getElementById("set-winter-snow");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  let w = 0;
-  let h = 0;
-  let snowEnabled = toggle ? toggle.checked : true;
-  document.body.classList.toggle("winter-snow", snowEnabled);
-  let flakes = [];
-
-  function resize() {
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-  }
-  window.addEventListener("resize", resize);
-  resize();
-
-  const count = 65;
-  for (let i = 0; i < count; i++) {
-    flakes.push({
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight,
-      r: 1.1 + Math.random() * 2.4,
-      vy: 0.45 + Math.random() * 1.1,
-      vx: -0.3 + Math.random() * 0.6,
-      alpha: 0.25 + Math.random() * 0.55,
-    });
-  }
-
-  if (toggle) {
-    toggle.addEventListener("change", () => {
-      snowEnabled = toggle.checked;
-      canvas.classList.toggle("hidden", !snowEnabled);
-      document.body.classList.toggle("winter-snow", snowEnabled);
-    });
-  }
-
-  function tick() {
-    if (snowEnabled) {
-      ctx.clearRect(0, 0, w, h);
-      for (const f of flakes) {
-        f.y += f.vy;
-        f.x += f.vx + Math.sin(f.y * 0.015) * 0.25;
-        if (f.y > h + 6) {
-          f.y = -6;
-          f.x = Math.random() * w;
-        }
-        if (f.x > w + 6) f.x = -6;
-        if (f.x < -6) f.x = w + 6;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(224, 242, 254, ${f.alpha})`;
-        ctx.fill();
-      }
-    }
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
-})();
-
 // ============================================================
 // 12. Update-Log / Changelog Modal
 // ============================================================
@@ -2976,27 +2925,19 @@ if (langToggleBtn) {
   }
 
   function applyBetaVisibility() {
-    const enabled = localStorage.getItem("murox_show_beta_console") === "1";
-    const isG3 = Boolean(selectedVehicle && selectedVehicle.id === "g3");
-    if (betaToggle) betaToggle.checked = enabled;
-    if (disabledNotice) disabledNotice.classList.toggle("hidden", enabled);
-    if (modelNotice) modelNotice.classList.toggle("hidden", !enabled || isG3);
-    consoleCard.classList.toggle("hidden", !(enabled && isG3));
-  }
-
-  if (betaToggle) {
-    betaToggle.addEventListener("change", () => {
-      localStorage.setItem("murox_show_beta_console", betaToggle.checked ? "1" : "0");
-      applyBetaVisibility();
-      showToast(betaToggle.checked ? "🧪 Beta-Konsole aktiviert" : "🔒 Beta-Konsole deaktiviert", "info");
-    });
+    const isSupported = Boolean(selectedVehicle && (selectedVehicle.id === "g3" || selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3"));
+    if (betaToggle) betaToggle.checked = true;
+    if (disabledNotice) disabledNotice.classList.add("hidden");
+    if (modelNotice) modelNotice.classList.toggle("hidden", isSupported);
+    consoleCard.classList.toggle("hidden", !isSupported);
   }
 
   function populateRepoSelect() {
-    const isG3 = Boolean(selectedVehicle && selectedVehicle.id === "g3");
-    if (repoRow) repoRow.classList.toggle("hidden", !isG3);
-    if (!isG3 || !repoSelect) return;
-    const cat = G3_FIRMWARE_CATALOG;
+    const vid = selectedVehicle ? selectedVehicle.id : "";
+    const isSupported = vid === "g3" || vid === "f3pro" || vid === "f3";
+    if (repoRow) repoRow.classList.toggle("hidden", !isSupported);
+    if (!isSupported || !repoSelect) return;
+    const cat = (vid === "f3pro" || vid === "f3") ? F3PRO_FIRMWARE_CATALOG : G3_FIRMWARE_CATALOG;
     const opts = [];
     for (const [type, list] of Object.entries(cat)) {
       for (const item of list) {
@@ -3249,7 +3190,9 @@ if (langToggleBtn) {
         const acceptLimit = spoofEntry ? spoofEntry.accept : semverToNum(curVer);
         const targetNum = semverToNum(targetFile.version);
         if (targetNum > acceptLimit && selectedVehicle?.supportsVcuUnlock) {
-          const compatPath = "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip";
+          const compatPath = (selectedVehicle.id === "f3pro" || selectedVehicle.id === "f3")
+            ? "firmware/f3pro/vcu/stock f3-vcu 1.5.6 (Compat).zip"
+            : "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip";
           betaLog("warn", `Downgrade-Vorbereitung: Lade ${compatPath}`);
           const resp = await fetch(encodeURI(compatPath));
           if (resp.ok) {
