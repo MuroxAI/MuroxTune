@@ -16,7 +16,7 @@ export async function hashText(value) {
 }
 
 export function validDeviceId(value) {
-  return typeof value === "string" && /^[a-f0-9-]{36}$/i.test(value);
+  return typeof value === "string" && /^[a-z0-9-]{16,64}$/i.test(value.trim());
 }
 
 export function normalizeCode(value) {
