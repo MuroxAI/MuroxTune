@@ -95,22 +95,22 @@
 .teaser-dash { width: 26px; height: 4px; padding: 0; border: 0; border-radius: 999px; background: var(--teaser-line); cursor: pointer; transition: width .3s ease, background .3s ease; }
 .teaser-dash.active { width: 44px; background: var(--teaser-text); }
 .teaser-slide-caption { margin-top: 12px; color: var(--teaser-faint); font-size: 12px; font-weight: 600; }
-.teaser-right { position: relative; width: 100%; aspect-ratio: 1.35; isolation: isolate; }
+.teaser-right { position: relative; width: 100%; aspect-ratio: 1.35; isolation: isolate; min-height: 240px; }
 .teaser-image-frame {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent), linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent), radial-gradient(ellipse at 58% 50%, #000 45%, transparent 90%);
-  mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent), linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent), radial-gradient(ellipse at 58% 50%, #000 45%, transparent 90%);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 52%, transparent 96%);
+  mask-image: radial-gradient(ellipse at center, #000 52%, transparent 96%);
   pointer-events: none;
 }
 .teaser-image-layer {
   position: absolute;
   inset: 0;
   background-size: cover;
-  background-position: 70% center;
+  background-position: center center;
   opacity: 0;
   transform: scale(1);
   transition: opacity 1.2s ease;
@@ -121,8 +121,8 @@
 .teaser-icon-toggle:focus-visible, .teaser-dash:focus-visible { outline: 2px solid var(--teaser-text); outline-offset: 5px; }
 
 @media (max-width: 860px) {
-  .teaser-main { grid-template-columns: 1fr; gap: 8px; padding: 18px 0; }
-  .teaser-right { order: -1; aspect-ratio: 2.1; max-height: 34vh; }
+  .teaser-main { grid-template-columns: 1fr; gap: 14px; padding: 14px 0; }
+  .teaser-right { order: -1; aspect-ratio: 16 / 9; min-height: 190px; max-height: 32vh; }
   .teaser-countdown { margin-top: 18px; }
   .teaser-cd-unit { min-width: 42px; }
   .teaser-cd-sep { height: 34px; }
@@ -134,6 +134,17 @@
 
 #teaser-admin-modal {
   z-index: 500;
+  background: rgba(0, 0, 0, 0.88) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+#teaser-admin-modal .modal-card {
+  background: #0e0e12 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
 }
 
 @keyframes updateReveal {
