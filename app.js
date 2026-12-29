@@ -3716,3 +3716,23 @@ if (langToggleBtn) {
     });
   }
 })();
+
+// ============================================================
+// 21. First-Visit Early Release Notice
+// ============================================================
+(function initEarlyReleaseNotice() {
+  const modal = document.getElementById("early-release-modal");
+  const okBtn = document.getElementById("early-release-ok-btn");
+  if (!modal || !okBtn) return;
+
+  let seen = false;
+  try { seen = localStorage.getItem("murox_early_release_seen") === "1"; } catch {}
+  if (!seen) {
+    modal.classList.remove("hidden");
+  }
+
+  okBtn.addEventListener("click", () => {
+    try { localStorage.setItem("murox_early_release_seen", "1"); } catch {}
+    modal.classList.add("hidden");
+  });
+})();

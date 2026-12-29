@@ -76,6 +76,21 @@
   </div>
 
   <!-- Hidden Teaser Admin Bypass Modal (5x Logo Click or Ctrl+Shift+A) -->
+  <div id="early-release-modal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 420px;">
+      <div class="modal-header">
+        <span class="badge-danger">HINWEIS</span>
+        <h2>Frühzeitiger Release</h2>
+      </div>
+      <div class="modal-body">
+        <p style="margin: 0 0 16px;"><strong>Achtung:</strong> Die Seite wurde frühzeitig released. Es können Bugs sein.</p>
+        <div class="btn-row" style="justify-content: flex-end; margin-top: 0;">
+          <button type="button" id="early-release-ok-btn" class="btn btn-primary">Verstanden</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="teaser-admin-modal" class="modal-overlay hidden">
     <div class="modal-card teaser-admin-card">
       <div class="modal-header">
@@ -1332,7 +1347,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=52"></script>
+  <script src="app.js?v=53"></script>
   <script src="teaser-visual.js?v=4"></script>
 </body>
 </html>
