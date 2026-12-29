@@ -1959,6 +1959,8 @@ function updateGauge(speedKmh) {
   document.getElementById("dash-speed").textContent = Math.round(clamped);
 }
 
+let dashLiveInterval = null;
+
 async function refreshLiveDashboardTelemetry() {
   if (demoMode) {
     document.getElementById("dash-battery-top").textContent = "86 %";
@@ -1981,11 +1983,29 @@ async function refreshLiveDashboardTelemetry() {
     if (v > 0 && v < 100) document.getElementById("dash-voltage").textContent = v.toFixed(1);
   } catch {}
   try {
+    const bmsTemp = await readRegister(0x22, 0x35, 0x02);
+    if (bmsTemp.length >= 1) {
+      const bt = bmsTemp[0] > 127 ? bmsTemp[0] - 256 : bmsTemp[0];
+      if (bt > -20 && bt < 100) document.getElementById("dash-bat-temp").textContent = Math.round(bt);
+    }
+  } catch {}
+  try {
+    const remInfo = await readRegister(0x20, 0x25, 0x02);
+    if (remInfo.length >= 2) {
+      const remKm = (remInfo[0] | (remInfo[1] << 8)) / 10;
+      if (remKm >= 0 && remKm < 300) document.getElementById("dash-rem-km").textContent = Math.round(remKm);
+    }
+  } catch {}
+  try {
     const escInfo = await readRegister(0x20, 0xb0, 0x20);
     if (escInfo.length >= 18) {
       const speedRaw = escInfo[10] | (escInfo[11] << 8);
       const speedKmh = Math.abs(speedRaw) / 1000;
+      const curRaw = escInfo[12] | (escInfo[13] << 8);
+      const curSigned = curRaw > 32767 ? curRaw - 65536 : curRaw;
+      const curAmps = Math.abs(curSigned) / 100;
       const tempC = (escInfo[16] | (escInfo[17] << 8)) / 10;
+      if (curAmps >= 0 && curAmps < 200) document.getElementById("dash-current").textContent = curAmps.toFixed(1);
       if (tempC > -20 && tempC < 120) document.getElementById("dash-temp").textContent = Math.round(tempC);
       updateGauge(speedKmh);
     }
@@ -1996,9 +2016,15 @@ document.getElementById("open-dashboard-btn").addEventListener("click", async ()
   appEl.classList.add("hidden");
   dashboardScreen.classList.remove("hidden");
   await refreshLiveDashboardTelemetry();
+  if (dashLiveInterval) clearInterval(dashLiveInterval);
+  dashLiveInterval = setInterval(refreshLiveDashboardTelemetry, 1200);
 });
 
 document.getElementById("dash-back-btn").addEventListener("click", () => {
+  if (dashLiveInterval) {
+    clearInterval(dashLiveInterval);
+    dashLiveInterval = null;
+  }
   dashboardScreen.classList.add("hidden");
   appEl.classList.remove("hidden");
 });
@@ -2801,18 +2827,37 @@ if (langToggleBtn) {
 // ============================================================
 (function initFireworksCanvas() {
   const canvas = document.getElementById("fireworks-canvas");
-  const toggle = document.getElementById("set-fireworks");
+  const toggleFw = document.getElementById("set-fireworks");
+  const toggleStars = document.getElementById("set-stars");
+  const toggleClouds = document.getElementById("set-clouds");
+  const toggleAll = document.getElementById("set-all-bg");
   if (!canvas) return;
 
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  const STORAGE_KEY = "murox_fireworks_enabled";
-  let saved = null;
-  try { saved = localStorage.getItem(STORAGE_KEY); } catch {}
+  const readFlag = (key, fallback) => {
+    try {
+      const v = localStorage.getItem(key);
+      if (v !== null) return v === "1";
+    } catch {}
+    return fallback;
+  };
+  const writeFlag = (key, val) => {
+    try { localStorage.setItem(key, val ? "1" : "0"); } catch {}
+  };
 
-  let fireworksEnabled = saved !== null ? saved === "1" : (toggle ? toggle.checked : true);
-  if (toggle) toggle.checked = fireworksEnabled;
+  let fireworksEnabled = readFlag("murox_fireworks_enabled", toggleFw ? toggleFw.checked : true);
+  let starsEnabled = readFlag("murox_stars_enabled", toggleStars ? toggleStars.checked : true);
+  let cloudsEnabled = readFlag("murox_clouds_enabled", toggleClouds ? toggleClouds.checked : true);
+
+  function syncBgToggles() {
+    if (toggleFw) toggleFw.checked = fireworksEnabled;
+    if (toggleStars) toggleStars.checked = starsEnabled;
+    if (toggleClouds) toggleClouds.checked = cloudsEnabled;
+    if (toggleAll) toggleAll.checked = fireworksEnabled || starsEnabled || cloudsEnabled;
+  }
+  syncBgToggles();
 
   let w = 0;
   let h = 0;
@@ -2855,25 +2900,29 @@ if (langToggleBtn) {
   }
 
   function drawSky(ts) {
-    for (const s of stars) {
-      const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(ts * s.speed + s.phase));
-      ctx.globalAlpha = a;
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fill();
+    if (starsEnabled) {
+      for (const s of stars) {
+        const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(ts * s.speed + s.phase));
+        ctx.globalAlpha = a;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-    for (const c of clouds) {
-      c.x += c.vx;
-      if (c.x - c.rx > w) c.x = -c.rx;
-      const grad = ctx.createRadialGradient(c.x, c.y, c.ry * 0.2, c.x, c.y, c.rx);
-      grad.addColorStop(0, `rgba(255, 255, 255, ${c.alpha})`);
-      grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2);
-      ctx.fill();
+    if (cloudsEnabled) {
+      for (const c of clouds) {
+        c.x += c.vx;
+        if (c.x - c.rx > w) c.x = -c.rx;
+        const grad = ctx.createRadialGradient(c.x, c.y, c.ry * 0.2, c.x, c.y, c.rx);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${c.alpha})`);
+        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -2911,8 +2960,12 @@ if (langToggleBtn) {
     }
   }
 
+  function anyEffectEnabled() {
+    return fireworksEnabled || starsEnabled || cloudsEnabled;
+  }
+
   function frame(ts) {
-    if (!fireworksEnabled) {
+    if (!anyEffectEnabled()) {
       ctx.clearRect(0, 0, w, h);
       rafId = null;
       return;
@@ -2921,7 +2974,7 @@ if (langToggleBtn) {
     ctx.clearRect(0, 0, w, h);
     drawSky(ts);
 
-    if (ts - lastLaunch > 1100 + Math.random() * 800 && rockets.length < 7) {
+    if (fireworksEnabled && ts - lastLaunch > 1100 + Math.random() * 800 && rockets.length < 7) {
       const burstCount = Math.min(3, Math.max(2, 2 + Math.floor(Math.random() * 2)));
       for (let b = 0; b < burstCount && rockets.length < 7; b++) {
         launchRocket();
@@ -2984,23 +3037,53 @@ if (langToggleBtn) {
   }
 
   function start() {
-    if (!rafId && fireworksEnabled) {
+    if (!rafId && anyEffectEnabled()) {
       resize();
       rafId = requestAnimationFrame(frame);
     }
   }
 
-  if (toggle) {
-    toggle.addEventListener("change", () => {
-      fireworksEnabled = toggle.checked;
-      try { localStorage.setItem(STORAGE_KEY, fireworksEnabled ? "1" : "0"); } catch {}
-      if (fireworksEnabled) {
-        start();
-      } else {
-        rockets.length = 0;
-        sparks.length = 0;
-        ctx.clearRect(0, 0, w, h);
-      }
+  function applyToggleChanges() {
+    writeFlag("murox_fireworks_enabled", fireworksEnabled);
+    writeFlag("murox_stars_enabled", starsEnabled);
+    writeFlag("murox_clouds_enabled", cloudsEnabled);
+    if (!fireworksEnabled) {
+      rockets.length = 0;
+      sparks.length = 0;
+    }
+    syncBgToggles();
+    if (anyEffectEnabled()) {
+      start();
+    } else {
+      ctx.clearRect(0, 0, w, h);
+    }
+  }
+
+  if (toggleFw) {
+    toggleFw.addEventListener("change", () => {
+      fireworksEnabled = toggleFw.checked;
+      applyToggleChanges();
+    });
+  }
+  if (toggleStars) {
+    toggleStars.addEventListener("change", () => {
+      starsEnabled = toggleStars.checked;
+      applyToggleChanges();
+    });
+  }
+  if (toggleClouds) {
+    toggleClouds.addEventListener("change", () => {
+      cloudsEnabled = toggleClouds.checked;
+      applyToggleChanges();
+    });
+  }
+  if (toggleAll) {
+    toggleAll.addEventListener("change", () => {
+      const next = toggleAll.checked;
+      fireworksEnabled = next;
+      starsEnabled = next;
+      cloudsEnabled = next;
+      applyToggleChanges();
     });
   }
 
@@ -3008,7 +3091,7 @@ if (langToggleBtn) {
   window.launchFireworksFinale = function launchFireworksFinale() {
     if (!fireworksEnabled) {
       fireworksEnabled = true;
-      if (toggle) toggle.checked = true;
+      syncBgToggles();
     }
     start();
     for (let wave = 0; wave < 4; wave++) {
@@ -3017,7 +3100,7 @@ if (langToggleBtn) {
       }, wave * 420);
     }
   };
-  if (fireworksEnabled) start();
+  if (anyEffectEnabled()) start();
 })();
 
 
