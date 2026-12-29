@@ -156,9 +156,10 @@ class MainActivity : ComponentActivity() {
                                         databaseEnabled = true
                                         allowFileAccess = true
                                         mediaPlaybackRequiresUserGesture = false
-                                        cacheMode = WebSettings.LOAD_DEFAULT
+                                        cacheMode = WebSettings.LOAD_NO_CACHE
                                         userAgentString = "$userAgentString MuroxTuneAPK/2.0"
                                     }
+                                    clearCache(true)
                                     addJavascriptInterface(MuroxBleBridge(), "MuroxNativeBle")
                                     webViewClient = object : WebViewClient() {
                                         override fun shouldOverrideUrlLoading(
