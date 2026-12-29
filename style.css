@@ -1761,7 +1761,7 @@ body {
   display: none !important;
 }
 
-/* Glossy Liquid Glass Cards */
+/* Glossy Liquid Glass Cards (solid dark gradient without backdrop-filter for Android WebView compatibility) */
 .auth-card,
 .modal-card,
 .card,
@@ -1777,17 +1777,19 @@ body {
 .hero-glass-card {
   background: linear-gradient(
     165deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.04) 46%,
-    rgba(255, 255, 255, 0.09) 100%
+    rgba(32, 32, 38, 0.94) 0%,
+    rgba(14, 14, 18, 0.96) 46%,
+    rgba(22, 22, 26, 0.95) 100%
   ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
   border-top-color: rgba(255, 255, 255, 0.42) !important;
   border-left-color: rgba(255, 255, 255, 0.28) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
     inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    0 20px 50px rgba(0, 0, 0, 0.7) !important;
+    0 20px 50px rgba(0, 0, 0, 0.78) !important;
 }
 
 /* Glossy White Primary Buttons */
@@ -1887,7 +1889,6 @@ body {
   justify-content: center;
   padding: 20px;
   background: rgba(0, 0, 0, 0.94);
-  backdrop-filter: blur(18px);
 }
 
 .queue-card {
