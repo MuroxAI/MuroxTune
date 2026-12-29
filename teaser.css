@@ -102,8 +102,16 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  -webkit-mask-image: radial-gradient(ellipse at center, #000 52%, transparent 96%);
-  mask-image: radial-gradient(ellipse at center, #000 52%, transparent 96%);
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 34%, transparent 86%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 34%, transparent 86%);
+  pointer-events: none;
+}
+.teaser-image-frame::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  background: radial-gradient(ellipse 70% 70% at 50% 50%, transparent 36%, var(--teaser-bg) 84%);
   pointer-events: none;
 }
 .teaser-image-layer {
