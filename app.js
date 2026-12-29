@@ -1,4 +1,96 @@
 // ============================================================
+// -1. Early Native Android BLE Bridge (runs before BLE checks)
+// ============================================================
+(function initEarlyNativeBle() {
+  if (typeof navigator === "undefined" || navigator.bluetooth || typeof window === "undefined" || !window.MuroxNativeBle) {
+    return;
+  }
+  window.__muroxBlePolyfilled = true;
+  const listeners = [];
+  let activeName = "Ninebot Scooter";
+  let isConnected = false;
+  let pendingPick = null;
+  let pendingConnect = null;
+
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function bytesToB64(buf) {
+    const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf.buffer || buf);
+    let s = "";
+    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
+  }
+
+  window.__muroxBlePicked = function (name) {
+    activeName = name || "Ninebot Scooter";
+    if (pendingPick) { pendingPick.resolve(deviceObj); pendingPick = null; }
+  };
+  window.__muroxBlePickCancel = function (reason) {
+    if (pendingPick) { pendingPick.reject(new Error(reason || "Abgebrochen")); pendingPick = null; }
+  };
+  window.__muroxBleConnected = function (name) {
+    activeName = name || activeName;
+    isConnected = true;
+    if (pendingConnect) { pendingConnect.resolve(serverObj); pendingConnect = null; }
+  };
+  window.__muroxBleDisconnected = function (reason) {
+    isConnected = false;
+    if (pendingConnect) { pendingConnect.reject(new Error(reason || "Getrennt")); pendingConnect = null; }
+    if (deviceObj._onDisconnect) deviceObj._onDisconnect();
+  };
+  window.__muroxBleNotify = function (b64) {
+    const bytes = b64ToBytes(b64);
+    const ev = { target: { value: new DataView(bytes.buffer) } };
+    listeners.forEach((fn) => { try { fn(ev); } catch {} });
+  };
+
+  const txCharObj = {
+    writeValueWithoutResponse: (data) => Promise.resolve(window.MuroxNativeBle.writeBase64(bytesToB64(data))),
+    writeValue: (data) => Promise.resolve(window.MuroxNativeBle.writeBase64(bytesToB64(data))),
+  };
+  const rxCharObj = {
+    startNotifications: () => Promise.resolve(rxCharObj),
+    addEventListener: (ev, fn) => { if (ev === "characteristicvaluechanged") listeners.push(fn); },
+  };
+  const serviceObj = {
+    getCharacteristic: (uuid) => {
+      const u = String(uuid).toLowerCase();
+      if (u.includes("0002")) return Promise.resolve(txCharObj);
+      return Promise.resolve(rxCharObj);
+    },
+  };
+  const serverObj = {
+    get connected() { return isConnected; },
+    connect: () => new Promise((resolve, reject) => {
+      if (isConnected) return resolve(serverObj);
+      pendingConnect = { resolve, reject };
+      setTimeout(() => {
+        if (pendingConnect) { pendingConnect.reject(new Error("BLE Timeout")); pendingConnect = null; }
+      }, 15000);
+    }),
+    disconnect: () => { isConnected = false; window.MuroxNativeBle.disconnect(); },
+    getPrimaryService: () => Promise.resolve(serviceObj),
+  };
+  const deviceObj = {
+    get name() { return activeName; },
+    gatt: serverObj,
+    _onDisconnect: null,
+    addEventListener: (ev, fn) => { if (ev === "gattserverdisconnected") deviceObj._onDisconnect = fn; },
+  };
+
+  navigator.bluetooth = {
+    requestDevice: () => new Promise((resolve, reject) => {
+      pendingPick = { resolve, reject };
+      window.MuroxNativeBle.requestDevice();
+    }),
+  };
+})();
+
+// ============================================================
 // 0. Persistent Storage Helper (localStorage + Cookie)
 // ============================================================
 function setConsent(key, value, days = 365) {
