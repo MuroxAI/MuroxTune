@@ -248,7 +248,7 @@
     <nav class="tabs-bar" role="tablist">
       <button class="tab-btn active" data-tab="info">Info</button>
       <button class="tab-btn" data-tab="tools">Tools</button>
-      <button class="tab-btn" data-tab="beta">⬇️ Downgrade</button>
+      <button class="tab-btn" data-tab="beta">Downgrade</button>
       <button class="tab-btn" data-tab="flash">Flash</button>
       <button class="tab-btn" data-tab="config">Config</button>
     </nav>
@@ -776,7 +776,7 @@
     <!-- TAB: DOWNGRADE -->
     <section id="tab-beta" class="tab-panel hidden">
       <div class="section-title" style="display:flex; justify-content:space-between; align-items:center;">
-        <span>⬇️ Downgrade • <span id="beta-active-model">Ninebot Max G3</span></span>
+        <span>Downgrade • <span id="beta-active-model">Ninebot Max G3</span></span>
         <span class="pill-dark" id="beta-ble-badge">Getrennt</span>
       </div>
 
@@ -787,73 +787,44 @@
       </div>
 
       <div id="beta-console-card" class="hidden">
-        <!-- Verbindung & Backup (nutzt direkt die aktive App-BLE-/Demo-Verbindung) -->
+        <!-- Verbindung -->
         <div class="card" style="margin-bottom: 14px;">
           <div class="btn-row" style="margin-top: 0;">
             <button type="button" id="beta-ble-connect" class="btn btn-primary btn-sm">Verbinden</button>
             <button type="button" id="beta-demo-connect" class="btn btn-secondary btn-sm">⚡ Demo</button>
             <button type="button" id="beta-ble-disconnect" class="btn btn-ghost btn-sm" disabled>Trennen</button>
-            <button type="button" id="beta-fw-refresh" class="btn btn-ghost btn-sm" disabled>🔄 Auslesen</button>
-          </div>
-          <div class="btn-row" style="margin-top: 10px;">
-            <button type="button" id="beta-export-btn" class="btn btn-ghost btn-sm">⬇ Backup Export</button>
-            <button type="button" id="beta-import-btn" class="btn btn-ghost btn-sm">⬆ Import</button>
-            <input type="file" id="beta-import-file" accept=".json" hidden />
-            <button type="button" id="beta-clear-btn" class="btn btn-ghost btn-sm">🗑 Reset</button>
           </div>
         </div>
 
-        <!-- Live Versionen & Chip-Status -->
-        <div class="list-card" id="beta-version-panel" style="margin-bottom: 14px;"></div>
-
-        <!-- Spoof & Chip-Übersicht -->
-        <div class="card" style="margin-bottom: 14px;">
-          <h4 style="margin: 0 0 8px;">Chip-Status &amp; Spoof-Tabelle</h4>
-          <div style="overflow-x: auto; margin-bottom: 12px;">
-            <table class="beta-spoof-table">
-              <thead><tr><th>Chip</th><th>Aktuell</th><th>Ziel</th><th>Status</th></tr></thead>
-              <tbody id="beta-spoof-tbody"></tbody>
-            </table>
+        <!-- VCU Downgrade / Restore Karte -->
+        <div class="card" style="margin-bottom: 14px; border-radius: 22px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+            <strong style="font-size: 18px;">VCU</strong>
+            <span class="pill-dark" id="dg-vcu-status">Unklar</span>
           </div>
-          <details>
-            <summary class="console-summary" style="font-size: 12.5px;">Bekannte Spoof-Zuordnungen (Reported ↔ Real)</summary>
-            <div style="overflow-x: auto; margin-top: 8px;">
-              <table class="beta-spoof-table">
-                <thead><tr><th>Reported</th><th>Real</th><th>Limit</th></tr></thead>
-                <tbody id="beta-spoof-ref-tbody"></tbody>
-              </table>
-            </div>
-          </details>
+          <div style="display:flex; flex-direction:column; gap: 10px;">
+            <button type="button" id="dg-vcu-down-btn" class="btn btn-primary" style="width:100%;">Downgrade: von Version – → –</button>
+            <button type="button" id="dg-vcu-up-btn" class="btn btn-secondary" style="width:100%;">Zurück auf neue Version: von Version – → –</button>
+          </div>
         </div>
 
-        <!-- Firmware-Dateien (Repo + Eigene Dateien) -->
-        <div class="card" style="margin-bottom: 14px;">
-          <h4 style="margin: 0 0 10px;">Firmware-Dateien (Repo &amp; Lokal)</h4>
-          <div class="flash-target-row" id="beta-repo-row" style="margin-bottom: 10px;">
-            <select id="beta-repo-select" class="select-input" style="flex: 1;"></select>
-            <button type="button" id="beta-load-repo-btn" class="btn btn-secondary btn-sm">☁ Aus Repo laden</button>
+        <!-- MCU Downgrade / Restore Karte -->
+        <div class="card" style="margin-bottom: 14px; border-radius: 22px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+            <strong style="font-size: 18px;">MCU</strong>
+            <span class="pill-dark" id="dg-mcu-status">Unklar</span>
           </div>
-
-          <div id="beta-drop-zone" class="drag-zone">
-            📁 Eigene FW-Dateien hier ablegen oder klicken (.zip / .bin / .fw / .hex / .shfw)
+          <div style="display:flex; flex-direction:column; gap: 10px;">
+            <button type="button" id="dg-mcu-down-btn" class="btn btn-primary" style="width:100%;">Downgrade: von Version – → –</button>
+            <button type="button" id="dg-mcu-up-btn" class="btn btn-secondary" style="width:100%;">Zurück auf neue Version: von Version – → –</button>
           </div>
-          <input type="file" id="beta-fw-file" accept=".bin,.hex,.fw,.zip,.shfw" multiple hidden />
-          <div id="beta-file-mgr-list" style="margin-top: 10px;"></div>
         </div>
 
-        <!-- Downgrade & Flash Aktionen -->
+        <!-- Fortschritt -->
         <div class="card" style="margin-bottom: 14px;">
-          <label class="checkbox-label" style="margin-bottom: 10px;">
-            <input type="checkbox" id="beta-dry-run" checked />
-            <span>Sicherer Test-Modus (Dry-Run: simuliert Transfer ohne Schreibbefehle am Scooter)</span>
-          </label>
           <div id="beta-status" class="muted" style="font-weight: 600;">Bereit</div>
           <div class="battery-bar-track" style="margin-top: 8px;">
             <div class="battery-bar-fill" id="beta-progress-fill" style="width: 0%;"></div>
-          </div>
-          <div class="btn-row" style="margin-top: 12px;">
-            <button type="button" id="beta-start-btn" class="btn btn-primary">⬇️ Downgrade / Spoof starten</button>
-            <button type="button" id="beta-flash-btn" class="btn btn-secondary">⚡ Ziel-Firmware flashen</button>
           </div>
         </div>
 
@@ -1276,7 +1247,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=48"></script>
+  <script src="app.js?v=49"></script>
   <script src="teaser-visual.js?v=4"></script>
 </body>
 </html>
