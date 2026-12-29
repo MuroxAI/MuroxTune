@@ -1814,6 +1814,12 @@ flashBtn.addEventListener("click", async () => {
     return;
   }
   const isDryRun = Boolean(demoMode);
+  const fwHead = new TextDecoder().decode(loadedFirmware.bytes.slice(0, 16));
+  if (fwHead.startsWith("MUROX_CFB_V2") && !demoMode) {
+    showToast("⛔ Brick-Schutz: CFB-Vendor-Pakete enthalten keinen echten AT32-Maschinencode und sind auf echter Hardware gesperrt!", "error");
+    log("[BRICK-SCHUTZ] Echtes Flashen von MUROX_CFB_V2 blockiert (nur Demo/Konfig).");
+    return;
+  }
   const targetSelectEl = document.getElementById("flash-target-select");
   const targetLabel = (
     loadedFwInfo && loadedFwInfo.type
