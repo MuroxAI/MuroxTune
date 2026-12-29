@@ -1933,19 +1933,20 @@ body {
   background: rgba(0, 0, 0, 0.88) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  overflow-y: auto !important;
+  overflow: visible !important;
 }
 
 .modal-overlay .modal-card {
   display: block !important;
-  width: min(92vw, 540px) !important;
+  width: 100% !important;
+  max-width: 540px !important;
   height: auto !important;
-  max-height: 85vh !important;
-  margin: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
   opacity: 1 !important;
   transform: none !important;
   animation: none !important;
-  overflow-y: auto !important;
+  overflow: visible !important;
   background: #111115 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -1956,8 +1957,8 @@ body {
 .modal-overlay .modal-body {
   display: block !important;
   height: auto !important;
-  max-height: none !important;
-  overflow: visible !important;
+  max-height: 60vh !important;
+  overflow-y: auto !important;
   padding: 18px 22px !important;
   line-height: 1.55 !important;
 }
