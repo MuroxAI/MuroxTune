@@ -2732,8 +2732,10 @@ if (langToggleBtn) {
     }
   }
 
-  // Live Countdown bis 01.01.2027 00:00:00
-  const TARGET_MS = new Date("2027-01-01T00:00:00+01:00").getTime();
+  // Live Countdown bis heute 00:00 Uhr (30.12.2026 00:00:00 MEZ)
+  const TARGET_MS = new Date("2026-12-30T00:00:00+01:00").getTime();
+  let expiryTriggered = false;
+  let cdInterval = null;
   function updateCountdown() {
     const diff = Math.max(0, TARGET_MS - Date.now());
     const d = Math.floor(diff / 86400000);
@@ -2745,9 +2747,19 @@ if (langToggleBtn) {
     if (cdHours) cdHours.textContent = pad(h);
     if (cdMins) cdMins.textContent = pad(m);
     if (cdSecs) cdSecs.textContent = pad(s);
+
+    if (diff <= 0 && !expiryTriggered && !teaserGate.classList.contains("hidden")) {
+      expiryTriggered = true;
+      if (cdInterval) clearInterval(cdInterval);
+      if (typeof window.showUpdateMessage === "function") {
+        window.showUpdateMessage(unlockTeaserToApp);
+      } else {
+        unlockTeaserToApp();
+      }
+    }
   }
   updateCountdown();
-  setInterval(updateCountdown, 1000);
+  cdInterval = setInterval(updateCountdown, 1000);
 
   // 5-Dash Carousel Indicator
   // Hidden Admin Modal Triggers: 5x Logo Click OR Ctrl+Shift+A
