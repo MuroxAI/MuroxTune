@@ -615,7 +615,7 @@ tabBtns.forEach((btn) => {
     // Removed password protection for the Unlock tab
     tabBtns.forEach((b) => b.classList.toggle("active", b === btn));
     tabPanels.forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${target}`));
-    if (target === "unlock" && typeof window.syncBetaState === "function") {
+    if ((target === "unlock" || target === "beta") && typeof window.syncBetaState === "function") {
       window.syncBetaState();
     }
   });
@@ -3125,11 +3125,15 @@ if (langToggleBtn) {
 
   const vcuStatusEl = document.getElementById("dg-vcu-status");
   const mcuStatusEl = document.getElementById("dg-mcu-status");
-  const vcuDownBtn = document.getElementById("dg-vcu-down-btn");
-  const vcuUpBtn = document.getElementById("dg-vcu-up-btn");
-  const mcuDownBtn = document.getElementById("dg-mcu-down-btn");
-  const mcuUpBtn = document.getElementById("dg-mcu-up-btn");
-  if (!consoleCard || !vcuDownBtn) return;
+  const vcuDownLabel = document.getElementById("dg-vcu-down-label");
+  const vcuUpLabel = document.getElementById("dg-vcu-up-label");
+  const mcuDownLabel = document.getElementById("dg-mcu-down-label");
+  const mcuUpLabel = document.getElementById("dg-mcu-up-label");
+  const vcuActionSel = document.getElementById("dg-vcu-action");
+  const mcuActionSel = document.getElementById("dg-mcu-action");
+  const vcuRunBtn = document.getElementById("dg-vcu-run-btn");
+  const mcuRunBtn = document.getElementById("dg-mcu-run-btn");
+  if (!consoleCard || !vcuRunBtn) return;
 
   const DOWNGRADE_PACKAGES = {
     g3: {
@@ -3208,10 +3212,25 @@ if (langToggleBtn) {
     if (vcuStatusEl) vcuStatusEl.textContent = getControllerStatus(cur.VCU, pkgSet.VCU.downVer, connected);
     if (mcuStatusEl) mcuStatusEl.textContent = getControllerStatus(cur.MCU, pkgSet.MCU.downVer, connected);
 
-    vcuDownBtn.textContent = `Downgrade: von Version ${curVcu} → ${pkgSet.VCU.downVer}`;
-    vcuUpBtn.textContent = `Zurück auf neue Version: von Version ${curVcu} → ${pkgSet.VCU.upVer}`;
-    mcuDownBtn.textContent = `Downgrade: von Version ${curMcu} → ${pkgSet.MCU.downVer}`;
-    mcuUpBtn.textContent = `Zurück auf neue Version: von Version ${curMcu} → ${pkgSet.MCU.upVer}`;
+    if (vcuDownLabel) vcuDownLabel.textContent = `Downgrade: von Version ${curVcu} → ${pkgSet.VCU.downVer}`;
+    if (vcuUpLabel) vcuUpLabel.textContent = `Relock: von Version ${curVcu} → ${pkgSet.VCU.upVer}`;
+    if (mcuDownLabel) mcuDownLabel.textContent = `Downgrade: von Version ${curMcu} → ${pkgSet.MCU.downVer}`;
+    if (mcuUpLabel) mcuUpLabel.textContent = `Relock: von Version ${curMcu} → ${pkgSet.MCU.upVer}`;
+
+    if (vcuActionSel) {
+      vcuActionSel.options[0].text = `Unlock (Downgrade: ${curVcu} → ${pkgSet.VCU.downVer})`;
+      vcuActionSel.options[1].text = `Relock (Zurück auf neu: ${curVcu} → ${pkgSet.VCU.upVer})`;
+    }
+    if (mcuActionSel) {
+      mcuActionSel.options[0].text = `Unlock (Downgrade: ${curMcu} → ${pkgSet.MCU.downVer})`;
+      mcuActionSel.options[1].text = `Relock (Zurück auf neu: ${curMcu} → ${pkgSet.MCU.upVer})`;
+    }
+    if (vcuRunBtn && vcuActionSel) {
+      vcuRunBtn.textContent = vcuActionSel.value === "up" ? "Relock ausführen" : "Unlock ausführen";
+    }
+    if (mcuRunBtn && mcuActionSel) {
+      mcuRunBtn.textContent = mcuActionSel.value === "up" ? "Relock ausführen" : "Unlock ausführen";
+    }
   }
 
   function applyBetaVisibility() {
@@ -3277,11 +3296,11 @@ if (langToggleBtn) {
     const dstAddr = controller === "MCU" ? 0x23 : 0x20;
     const isDryRun = Boolean(demoMode);
 
-    [vcuDownBtn, vcuUpBtn, mcuDownBtn, mcuUpBtn].forEach((b) => { b.disabled = true; });
+    [vcuRunBtn, mcuRunBtn].forEach((b) => { if (b) b.disabled = true; });
     setProgress(0);
     try {
       setStatus(`Lade ${controller} ${targetVer}…`);
-      betaLog("info", `Starte ${direction === "down" ? "Downgrade" : "Update"} für ${controller} → ${targetVer}`);
+      betaLog("info", `Starte ${direction === "down" ? "Unlock / Downgrade" : "Relock / Update"} für ${controller} → ${targetVer}`);
       const resp = await fetch(encodeURI(targetPath));
       if (!resp.ok) throw new Error(`Paket nicht gefunden (HTTP ${resp.status})`);
       const entries = await extractZipEntries(await resp.arrayBuffer());
@@ -3308,7 +3327,7 @@ if (langToggleBtn) {
       betaLog("error", err.message);
       showToast(`Fehler: ${err.message}`, "error");
     } finally {
-      [vcuDownBtn, vcuUpBtn, mcuDownBtn, mcuUpBtn].forEach((b) => { b.disabled = false; });
+      [vcuRunBtn, mcuRunBtn].forEach((b) => { if (b) b.disabled = false; });
       renderCards();
     }
   }
@@ -3318,10 +3337,10 @@ if (langToggleBtn) {
   discBtn.addEventListener("click", disconnectScooter);
   if (clearLogBtnBeta) clearLogBtnBeta.addEventListener("click", () => { logEl.textContent = ""; });
 
-  vcuDownBtn.addEventListener("click", () => runAutoFlash("VCU", "down"));
-  vcuUpBtn.addEventListener("click", () => runAutoFlash("VCU", "up"));
-  mcuDownBtn.addEventListener("click", () => runAutoFlash("MCU", "down"));
-  mcuUpBtn.addEventListener("click", () => runAutoFlash("MCU", "up"));
+  if (vcuActionSel) vcuActionSel.addEventListener("change", renderCards);
+  if (mcuActionSel) mcuActionSel.addEventListener("change", renderCards);
+  vcuRunBtn.addEventListener("click", () => runAutoFlash("VCU", vcuActionSel ? vcuActionSel.value : "down"));
+  mcuRunBtn.addEventListener("click", () => runAutoFlash("MCU", mcuActionSel ? mcuActionSel.value : "down"));
 
   window.syncBetaState();
 })();

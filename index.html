@@ -786,7 +786,7 @@
         Der Downgrade-Tab ist aktuell für den <strong>Ninebot Max G3</strong> und <strong>Ninebot F3 / F3 Pro</strong> freigeschaltet.
       </div>
 
-      <div id="beta-console-card" class="hidden">
+      <div id="beta-console-card">
         <!-- Verbindung -->
         <div class="card" style="margin-bottom: 14px;">
           <div class="btn-row" style="margin-top: 0;">
@@ -796,27 +796,36 @@
           </div>
         </div>
 
-        <!-- VCU Downgrade / Restore Karte -->
-        <div class="card" style="margin-bottom: 14px; border-radius: 22px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
-            <strong style="font-size: 18px;">VCU</strong>
-            <span class="pill-dark" id="dg-vcu-status">Unklar</span>
+        <!-- Links VCU | Rechts MCU -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 14px;">
+          <!-- VCU Karte (Links) -->
+          <div class="card" style="border-radius: 22px; margin: 0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+              <strong style="font-size: 18px;">VCU (Links)</strong>
+              <span class="pill-dark" id="dg-vcu-status">Unklar</span>
+            </div>
+            <div id="dg-vcu-down-label" class="muted" style="font-size: 13px; margin-bottom: 4px;">Downgrade: von Version – → –</div>
+            <div id="dg-vcu-up-label" class="muted" style="font-size: 13px; margin-bottom: 12px;">Relock: von Version – → –</div>
+            <select id="dg-vcu-action" class="select-input" style="width:100%; margin-bottom: 10px;">
+              <option value="down">Unlock (Downgrade auf ältere Version)</option>
+              <option value="up">Relock (Zurück auf neue Version)</option>
+            </select>
+            <button type="button" id="dg-vcu-run-btn" class="btn btn-primary" style="width:100%;">Unlock ausführen</button>
           </div>
-          <div style="display:flex; flex-direction:column; gap: 10px;">
-            <button type="button" id="dg-vcu-down-btn" class="btn btn-primary" style="width:100%;">Downgrade: von Version – → –</button>
-            <button type="button" id="dg-vcu-up-btn" class="btn btn-secondary" style="width:100%;">Zurück auf neue Version: von Version – → –</button>
-          </div>
-        </div>
 
-        <!-- MCU Downgrade / Restore Karte -->
-        <div class="card" style="margin-bottom: 14px; border-radius: 22px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
-            <strong style="font-size: 18px;">MCU</strong>
-            <span class="pill-dark" id="dg-mcu-status">Unklar</span>
-          </div>
-          <div style="display:flex; flex-direction:column; gap: 10px;">
-            <button type="button" id="dg-mcu-down-btn" class="btn btn-primary" style="width:100%;">Downgrade: von Version – → –</button>
-            <button type="button" id="dg-mcu-up-btn" class="btn btn-secondary" style="width:100%;">Zurück auf neue Version: von Version – → –</button>
+          <!-- MCU Karte (Rechts) -->
+          <div class="card" style="border-radius: 22px; margin: 0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+              <strong style="font-size: 18px;">MCU (Rechts)</strong>
+              <span class="pill-dark" id="dg-mcu-status">Unklar</span>
+            </div>
+            <div id="dg-mcu-down-label" class="muted" style="font-size: 13px; margin-bottom: 4px;">Downgrade: von Version – → –</div>
+            <div id="dg-mcu-up-label" class="muted" style="font-size: 13px; margin-bottom: 12px;">Relock: von Version – → –</div>
+            <select id="dg-mcu-action" class="select-input" style="width:100%; margin-bottom: 10px;">
+              <option value="down">Unlock (Downgrade auf ältere Version)</option>
+              <option value="up">Relock (Zurück auf neue Version)</option>
+            </select>
+            <button type="button" id="dg-mcu-run-btn" class="btn btn-primary" style="width:100%;">Unlock ausführen</button>
           </div>
         </div>
 
@@ -1247,7 +1256,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=49"></script>
+  <script src="app.js?v=50"></script>
   <script src="teaser-visual.js?v=4"></script>
 </body>
 </html>
