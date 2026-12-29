@@ -504,6 +504,9 @@ function showVehicleSelector() {
   document.getElementById("dashboard-screen").classList.add("hidden");
   document.getElementById("settings-screen").classList.add("hidden");
   renderVehicleList("");
+  if (typeof window.maybeShowDiscordPrompt === "function") {
+    window.maybeShowDiscordPrompt();
+  }
 }
 
 function selectVehicle(vehicle) {
@@ -3686,6 +3689,55 @@ if (langToggleBtn) {
       a.click();
       URL.revokeObjectURL(a.href);
       showToast(`⬇ ${pkg.filename} heruntergeladen`, "success");
+    });
+  }
+})();
+
+// ============================================================
+// 20. Discord Invite Prompt & Settings Integration
+// ============================================================
+(function initDiscordPrompt() {
+  const DISCORD_URL = "https://discord.com/invite/PF6wAgTYnj";
+  const STORE_KEY = "murox_discord_joined";
+  const modal = document.getElementById("discord-prompt-modal");
+  const yesBtn = document.getElementById("discord-yes-btn");
+  const joinBtn = document.getElementById("discord-join-btn");
+  const closeBtn = document.getElementById("discord-close-btn");
+  const settingsBtn = document.getElementById("settings-discord-btn");
+
+  function openDiscordModal() {
+    if (modal) modal.classList.remove("hidden");
+  }
+
+  window.maybeShowDiscordPrompt = function maybeShowDiscordPrompt() {
+    try {
+      if (localStorage.getItem(STORE_KEY) === "1") return;
+    } catch {}
+    openDiscordModal();
+  };
+
+  if (settingsBtn) {
+    settingsBtn.addEventListener("click", openDiscordModal);
+  }
+
+  if (yesBtn) {
+    yesBtn.addEventListener("click", () => {
+      try { localStorage.setItem(STORE_KEY, "1"); } catch {}
+      if (modal) modal.classList.add("hidden");
+      showToast("✓ Alles klar, willkommen!", "success");
+    });
+  }
+
+  if (joinBtn) {
+    joinBtn.addEventListener("click", () => {
+      if (modal) modal.classList.add("hidden");
+      window.location.href = DISCORD_URL;
+    });
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener("click", () => {
+      if (modal) modal.classList.add("hidden");
     });
   }
 })();
