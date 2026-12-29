@@ -425,6 +425,24 @@ const VEHICLES = [
     bmsStr: "4.1.5.5",
     region: "DE (20 km/h)",
   },
+  {
+    id: "f2",
+    name: "Ninebot F2 / F2 Pro",
+    sub: "Admin-Freigabe • DRV + BLE + BMS • Demo verfügbar",
+    adminOnlyFlag: "murox_enable_f2",
+    img: "assets/f3.png",
+    hasVcuMcu: false,
+    supportsVcuUnlock: false,
+    bleName: "NBF2_Demo",
+    sn: "N2GF21234C1234",
+    ble: [0x10, 0x01],
+    drv: [0x76, 0x01],
+    bms: [0x61, 0x01],
+    bleStr: "1.1.0",
+    drvStr: "1.7.6",
+    bmsStr: "1.6.1",
+    region: "DE (20 km/h)",
+  },
 ];
 
 const vehicleSearch = document.getElementById("vehicle-search");
@@ -441,7 +459,9 @@ let selectedVehicle = VEHICLES[0];
 function renderVehicleList(filter = "") {
   const q = filter.trim().toLowerCase();
   const filtered = VEHICLES.filter(
-    (v) => v.name.toLowerCase().includes(q) || v.sub.toLowerCase().includes(q)
+    (v) =>
+      (!v.adminOnlyFlag || localStorage.getItem(v.adminOnlyFlag) === "1") &&
+      (v.name.toLowerCase().includes(q) || v.sub.toLowerCase().includes(q))
   );
   vehicleList.innerHTML = "";
   for (const v of filtered) {
@@ -2566,6 +2586,16 @@ if (langToggleBtn) {
   });
 
   document.getElementById("close-dev-admin-btn").addEventListener("click", () => modal.classList.add("hidden"));
+
+  const admF2Toggle = document.getElementById("adm-enable-f2-toggle");
+  if (admF2Toggle) {
+    admF2Toggle.checked = localStorage.getItem("murox_enable_f2") === "1";
+    admF2Toggle.addEventListener("change", () => {
+      localStorage.setItem("murox_enable_f2", admF2Toggle.checked ? "1" : "0");
+      renderVehicleList(vehicleSearch ? vehicleSearch.value : "");
+      showToast(admF2Toggle.checked ? "✓ Ninebot F2 / F2 Pro aktiviert" : "🔒 Ninebot F2 / F2 Pro ausgeblendet", "info");
+    });
+  }
 
   document.getElementById("adm-unlock-all-btn").addEventListener("click", () => {
     isUnlockCompleted = true;
