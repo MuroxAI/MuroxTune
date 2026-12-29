@@ -1,0 +1,17 @@
+name: MuroxTune
+options:
+  bundleIdPrefix: ai.murox
+targets:
+  MuroxTune:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - MuroxTuneApp.swift
+    info:
+      path: Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.murox.muroxtune
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
