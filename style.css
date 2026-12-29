@@ -291,10 +291,14 @@ h1, h2, h3 {
   max-width: 560px;
   max-height: 88vh;
   border-radius: 26px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  animation: glassPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  display: block !important;
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  overflow-y: auto !important;
+  background: #111115 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 @keyframes glassPop {
