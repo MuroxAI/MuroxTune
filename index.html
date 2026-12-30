@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <script>if (location.hostname === 'muroxai.github.io') location.replace('https://muroxtune.pages.dev/');</script>
   <title>MuroxTune — Big Update heute 00:00 Uhr</title>
-  <link rel="stylesheet" href="style.css?v=51" />
+  <link rel="stylesheet" href="style.css?v=52" />
   <link rel="stylesheet" href="teaser.css?v=6" />
 </head>
 <body>
@@ -132,31 +132,27 @@
 
       <div class="queue-cockpit-wrap">
         <img src="assets/queue-cockpit.jpg" class="queue-cockpit-img" alt="MuroxTune Cockpit" />
-        <div class="queue-display-hud" aria-hidden="true">
+        <div class="queue-display-hud queue-display-hud--vertical" aria-hidden="true">
           <div class="queue-hud-icons">
             <span class="queue-hud-bt">ᛒ</span>
-            <span class="queue-hud-light">≡D</span>
+            <span class="queue-hud-mode"><b class="active">S</b> D</span>
           </div>
-          <div class="queue-hud-main">
-            <div class="queue-hud-bracket left"><span>S</span></div>
-            <div class="queue-hud-center">
-              <div class="queue-hud-num" id="queue-ahead-val">0</div>
-              <div class="queue-hud-label">PLATZ</div>
+          <div class="queue-hud-center">
+            <div class="queue-hud-num" id="queue-ahead-val">0</div>
+            <div class="queue-hud-label">PLATZ</div>
+          </div>
+          <div class="queue-hud-redbox">
+            <span>WARTESCHLANGE</span>
+            <div class="queue-hud-bar" id="queue-display-bar">
+              <span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span>
+              <span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span>
             </div>
-            <div class="queue-hud-bracket right"></div>
-          </div>
-          <div class="queue-hud-bar" id="queue-display-bar">
-            <span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span>
-            <span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span>
           </div>
         </div>
       </div>
 
       <h2 class="queue-title">Du bist in der Warteschlange</h2>
       <p class="queue-subtitle" id="queue-status-text">Es sind noch – Leute vor dir</p>
-      <p class="queue-meta-line">
-        Position <strong id="queue-position-val">#–</strong> • Aktive Plätze <strong id="queue-active-val">10 / 10</strong>
-      </p>
     </div>
   </div>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -1374,7 +1370,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=57"></script>
+  <script src="app.js?v=58"></script>
   <script src="teaser-visual.js?v=4"></script>
 </body>
 </html>

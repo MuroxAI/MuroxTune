@@ -3421,8 +3421,6 @@ if (langToggleBtn) {
   const overlay = document.getElementById("queue-overlay");
   const statusEl = document.getElementById("queue-status-text");
   const aheadEl = document.getElementById("queue-ahead-val");
-  const posEl = document.getElementById("queue-position-val");
-  const activeEl = document.getElementById("queue-active-val");
   const barEl = document.getElementById("queue-display-bar");
   if (!overlay) return;
 
@@ -3434,6 +3432,7 @@ if (langToggleBtn) {
   }
 
   let pollTimer = null;
+  let wasBlocked = false;
 
   async function checkQueue(action = "heartbeat") {
     try {
@@ -3450,17 +3449,30 @@ if (langToggleBtn) {
       if (aheadEl) aheadEl.textContent = String(ahead);
       if (statusEl) {
         statusEl.textContent = ahead > 0
-          ? `Es sind noch ${ahead} ${ahead === 1 ? "Person" : "Leute"} vor dir • Noch etwa ${Math.max(1, ahead)} Min.`
-          : `Es dürfen maximal ${data.maxActive} Nutzer gleichzeitig zugreifen.`;
+          ? `Es sind noch ${ahead} ${ahead === 1 ? "Person" : "Leute"} vor dir`
+          : "Du bist gleich dran…";
       }
       if (barEl) {
         const segs = barEl.querySelectorAll(".queue-seg");
         const filled = Math.max(1, Math.min(10, 10 - Math.min(9, ahead)));
         segs.forEach((s, idx) => s.classList.toggle("on", idx < filled));
       }
-      if (posEl) posEl.textContent = `#${data.position}`;
-      if (activeEl) activeEl.textContent = `${data.activeCount} / ${data.maxActive}`;
-      overlay.classList.toggle("hidden", Boolean(data.allowed));
+      if (data.allowed) {
+        if (wasBlocked && !overlay.classList.contains("hidden")) {
+          wasBlocked = false;
+          overlay.classList.add("is-leaving");
+          setTimeout(() => {
+            overlay.classList.add("hidden");
+            overlay.classList.remove("is-leaving");
+          }, 650);
+        } else {
+          overlay.classList.add("hidden");
+        }
+      } else {
+        wasBlocked = true;
+        overlay.classList.remove("is-leaving");
+        overlay.classList.remove("hidden");
+      }
       const nextDelay = data.allowed ? 8000 : 2500;
       clearTimeout(pollTimer);
       pollTimer = setTimeout(() => checkQueue("heartbeat"), nextDelay);
