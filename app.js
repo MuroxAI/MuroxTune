@@ -1953,7 +1953,20 @@ flashBtn.addEventListener("click", async () => {
       }
     }
 
-    if (
+    if (loadedFwInfo && loadedFwInfo.cfbConfig) {
+      const cfg = loadedFwInfo.cfbConfig;
+      flashingStatusText.textContent = "Übernehme CFB-Parameter per BLE-Register...";
+      try {
+        await setRegion("US");
+        await writeRegister(0x20, 0x72, [Math.min(127, cfg.sportMaxKmh || 45)]);
+        await writeRegister(0x20, 0x73, [Math.min(127, cfg.driveMaxKmh || 28)]);
+        await writeRegister(0x20, 0x74, [Math.min(127, cfg.ecoMaxKmh || 18)]);
+        await writeRegister(0x20, 0x75, [cfg.zeroStart ? 0x01 : 0x00]);
+        await writeRegister(0x20, 0x76, [cfg.cruiseControl ? 0x01 : 0x00]);
+      } catch {}
+      configLockedCard.classList.add("hidden");
+      configControlsCard.classList.remove("hidden");
+    } else if (
       loadedFirmware.name.toLowerCase().includes("shfw") ||
       loadedFirmware.name.toLowerCase().includes("shcfw")
     ) {
@@ -3574,11 +3587,22 @@ if (langToggleBtn) {
     return out;
   }
 
-  function createCfwPackage() {
+  async function createCfwPackage() {
     const vid = selectedVehicle ? selectedVehicle.id : "g3";
     const isF3 = vid === "f3pro" || vid === "f3";
     const modelCode = isF3 ? "f3pro" : "g3";
     const board = isF3 ? "f3_VCU_AT32" : "g3_VCU_AT32";
+    const baseZipPath = isF3
+      ? "firmware/f3pro/vcu/stock f3-vcu 1.5.6 (Compat).zip"
+      : "firmware/vcu/stock g3-vcu 1.5.6 (Compat).zip";
+
+    const resp = await fetch(encodeURI(baseZipPath));
+    if (!resp.ok) throw new Error(`Basis-Firmware nicht gefunden (HTTP ${resp.status})`);
+    const baseEntries = await extractZipEntries(await resp.arrayBuffer());
+    const realFirmEnc = baseEntries["FIRM.bin.enc"] || baseEntries["FIRM.bin"];
+    if (!realFirmEnc || realFirmEnc.length < 16384) {
+      throw new Error("Echte Basis-Firmware (FIRM.bin.enc) fehlt im Paket");
+    }
 
     const cfg = {
       stdEcoKmh: Number(stdEcoSlider?.value || 15),
@@ -3604,13 +3628,15 @@ if (langToggleBtn) {
 
     const info = {
       schemaVersion: 1,
-      model: modelCode,
-      type: "VCU",
-      version: cfg.spoofVersion,
-      compatible: [board],
-      encryption: "plain",
-      builder: "MuroxTune v2.0 CFB-Vendor",
-      config: cfg,
+      firmware: {
+        model: modelCode,
+        type: "VCU",
+        version: cfg.spoofVersion,
+        compatible: [board],
+        encryption: "encrypted",
+        builder: "MuroxTune v2.0 CFB-Vendor",
+        cfbConfig: cfg,
+      },
     };
 
     const paramsTxt = [
@@ -3663,19 +3689,11 @@ if (langToggleBtn) {
       "Thanks for using MuroxTune v2.0",
     ].join("\n");
 
-    const headerStr = `MUROX_CFB_V2|${modelCode.toUpperCase()}|${board}|S${cfg.sportMaxKmh}|D${cfg.driveMaxKmh}|E${cfg.ecoMaxKmh}|A${cfg.maxAmps}|FW${cfg.fieldWeakeningAmps}@${cfg.fieldWeakeningStartKmh}|K:${cfg.kers}|Z:${cfg.zeroStart ? 1 : 0}|C:${cfg.cruiseControl ? 1 : 0}|`;
     const enc = new TextEncoder();
-    const headerBytes = enc.encode(headerStr);
-    const firmBin = new Uint8Array(4096);
-    firmBin.set(headerBytes.slice(0, 512), 0);
-    for (let i = headerBytes.length; i < firmBin.length; i++) {
-      firmBin[i] = (i * 31 + cfg.sportMaxKmh + cfg.maxAmps) & 0xff;
-    }
-
     const zipBytes = buildStoreZip([
       { name: "info.json", bytes: enc.encode(JSON.stringify(info, null, 2)) },
       { name: "params.txt", bytes: enc.encode(paramsTxt) },
-      { name: "FIRM.bin", bytes: firmBin },
+      { name: "FIRM.bin.enc", bytes: realFirmEnc },
     ]);
 
     const filename = `muroxtune-${modelCode}-cfb-v2.0-${cfg.sportMaxKmh}kmh.zip`;
@@ -3684,24 +3702,38 @@ if (langToggleBtn) {
 
   if (buildFlashBtn) {
     buildFlashBtn.addEventListener("click", async () => {
-      const pkg = createCfwPackage();
-      await processFirmwareBuffer(pkg.filename, pkg.zipBytes.buffer, false);
-      const flashTabBtn = document.querySelector('.tab-btn[data-tab="flash"]');
-      if (flashTabBtn) flashTabBtn.click();
-      showToast(`✓ CFB-Paket gebaut (${pkg.cfg.sportMaxKmh} km/h, FW ${pkg.cfg.fieldWeakeningAmps}A @ ${pkg.cfg.fieldWeakeningStartKmh} km/h) & in Flash geladen`, "success");
+      try {
+        buildFlashBtn.disabled = true;
+        const pkg = await createCfwPackage();
+        await processFirmwareBuffer(pkg.filename, pkg.zipBytes.buffer, true);
+        const flashTabBtn = document.querySelector('.tab-btn[data-tab="flash"]');
+        if (flashTabBtn) flashTabBtn.click();
+        showToast(`✓ CFB-Paket gebaut (${(pkg.zipBytes.length / 1024).toFixed(1)} KB, ${pkg.cfg.sportMaxKmh} km/h) & in Flash geladen`, "success");
+      } catch (err) {
+        showToast(`Fehler: ${err.message}`, "error");
+      } finally {
+        buildFlashBtn.disabled = false;
+      }
     });
   }
 
   if (buildDownloadBtn) {
-    buildDownloadBtn.addEventListener("click", () => {
-      const pkg = createCfwPackage();
-      const blob = new Blob([pkg.zipBytes], { type: "application/zip" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = pkg.filename;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      showToast(`⬇ ${pkg.filename} heruntergeladen`, "success");
+    buildDownloadBtn.addEventListener("click", async () => {
+      try {
+        buildDownloadBtn.disabled = true;
+        const pkg = await createCfwPackage();
+        const blob = new Blob([pkg.zipBytes], { type: "application/zip" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = pkg.filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast(`⬇ ${pkg.filename} (${(pkg.zipBytes.length / 1024).toFixed(1)} KB) heruntergeladen`, "success");
+      } catch (err) {
+        showToast(`Fehler: ${err.message}`, "error");
+      } finally {
+        buildDownloadBtn.disabled = false;
+      }
     });
   }
 })();
