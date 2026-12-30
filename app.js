@@ -823,6 +823,12 @@ function handleIncomingBytes(chunk) {
     const frame = rxBuffer.splice(0, totalLen);
     log(`RX <- ${toHex(frame)}`);
     if (pendingResolve) {
+      const dst = frame[4];
+      const cmd = frame[5];
+      // Ignore unsolicited scooter-internal traffic (e.g. 0x20 <-> 0x21) while waiting for app reply (dst 0x3e/0x3d)
+      if (isNB && dst !== 0x3e && dst !== 0x3d && cmd !== 0x01 && cmd !== 0x02 && cmd !== 0x07 && cmd !== 0x08 && cmd !== 0x0a) {
+        continue;
+      }
       const resolve = pendingResolve;
       pendingResolve = null;
       resolve(new Uint8Array(frame));
@@ -920,6 +926,7 @@ async function connectToScooter() {
 
     setConnectedUI(true);
     log("BLE-Verbindung aktiv!");
+    await new Promise((r) => setTimeout(r, 250));
     await readScooterInfo();
   } catch (err) {
     log(`Fehler: ${err.message}`);
@@ -993,88 +1000,119 @@ function setConnectedUI(connected) {
 }
 
 async function readScooterInfo() {
+  protoModeEl.textContent = demoMode ? "Demo-Protokoll (5A A5)" : "Ninebot Classic (5A A5)";
+
+  let sn = "";
   try {
-    protoModeEl.textContent = demoMode ? "Demo-Protokoll (5A A5)" : "Ninebot Classic (5A A5)";
     const snBytes = await readRegister(0x20, 0x10, 0x0e);
-    const sn = new TextDecoder().decode(snBytes).replace(/\0/g, "").trim();
+    sn = new TextDecoder().decode(snBytes).replace(/[^\x20-\x7E]/g, "").trim();
     scooterIdEl.textContent = sn || toHex(snBytes);
-
-    const detectedRegion = demoMode
-      ? demoCurrentRegion
-      : sn.includes("D")
-      ? "DE (20 km/h)"
-      : "US 45km/h";
-    regionDisplayEl.textContent = detectedRegion;
-    toolsRegionLabel.textContent = detectedRegion;
-
-    const mainBytes = await readRegister(0x20, 0x1a, 0x02);
-    const regMainVersion = parseVersionBytes(mainBytes[0], mainBytes[1]);
-    if (selectedVehicle.hasVcuMcu) {
-      detectedMainVersion = demoMode
-        ? (demoVersionState.VCU || regMainVersion)
-        : (liveVersionOverrides.VCU || regMainVersion);
-      vcuVersionEl.textContent = detectedMainVersion;
-
-      // Only display a live register response or an explicit app override as the live MCU version.
-      let resolvedMcu = demoMode
-        ? (demoVersionState.MCU || parseVersionBytes(selectedVehicle.mcu[0], selectedVehicle.mcu[1]))
-        : liveVersionOverrides.MCU;
-      if (!demoMode) {
-        try {
-          const mcuBytes = await readRegister(0x23, 0x1a, 0x02);
-          resolvedMcu = liveVersionOverrides.MCU || parseVersionBytes(mcuBytes[0], mcuBytes[1]);
-        } catch {
-          resolvedMcu = liveVersionOverrides.MCU || "n/v";
-        }
-      }
-      mcuVersionEl.textContent = resolvedMcu;
-      detectAndRouteVcu(detectedMainVersion);
-    } else {
-      detectedMainVersion = demoMode
-        ? (demoVersionState.DRV || regMainVersion)
-        : (liveVersionOverrides.DRV || regMainVersion);
-      drvVersionEl.textContent = detectedMainVersion;
-      detectAndRouteVcu(detectedMainVersion);
-    }
-    try {
-      const bleBytes = await readRegister(0x21, 0x68, 0x02);
-      bleVersionEl.textContent = demoMode
-        ? (demoVersionState.BLE || parseVersionBytes(bleBytes[0], bleBytes[1]))
-        : (liveVersionOverrides.BLE || parseVersionBytes(bleBytes[0], bleBytes[1]));
-    } catch {
-      bleVersionEl.textContent = liveVersionOverrides.BLE || "n/v";
-    }
-
-    try {
-      const bmsBytes = await readRegister(0x22, 0x67, 0x02);
-      bmsVersionEl.textContent = demoMode
-        ? (demoVersionState.BMS || parseVersionBytes(bmsBytes[0], bmsBytes[1]))
-        : (liveVersionOverrides.BMS || parseVersionBytes(bmsBytes[0], bmsBytes[1]));
-    } catch {
-      bmsVersionEl.textContent = liveVersionOverrides.BMS || "n/v";
-    }
-    if (demoMode) {
-      mileageDisplayEl.textContent = "0 km";
-      batteryStatusText.textContent = "OK • 41.2 V";
-      batteryPctEl.textContent = "86 %";
-      const batFill = document.getElementById("battery-bar-fill");
-      if (batFill) batFill.style.width = "86%";
-    }
-    updateHeroStatus();
-    if (typeof window.syncBetaState === "function") window.syncBetaState();
-  } catch (err) {
-    protoModeEl.textContent = "Keine Klartext-Antwort";
-    if (!demoMode) {
-      vcuVersionEl.textContent = "n/v";
-      mcuVersionEl.textContent = "n/v";
-      drvVersionEl.textContent = "n/v";
-      bleVersionEl.textContent = "n/v";
-      bmsVersionEl.textContent = "n/v";
-    }
-    log(`Auslesen fehlgeschlagen: ${err.message}`);
-    updateHeroStatus();
-    if (typeof window.syncBetaState === "function") window.syncBetaState();
+  } catch {
+    scooterIdEl.textContent = demoMode ? selectedVehicle.sn : "n/v";
   }
+
+  const detectedRegion = demoMode
+    ? demoCurrentRegion
+    : sn.includes("D")
+    ? "DE (20 km/h)"
+    : sn
+    ? "US / Global"
+    : "–";
+  regionDisplayEl.textContent = detectedRegion;
+  toolsRegionLabel.textContent = detectedRegion;
+
+  let regMainVersion = null;
+  try {
+    const mainBytes = await readRegister(0x20, 0x1a, 0x02);
+    regMainVersion = parseVersionBytes(mainBytes[0], mainBytes[1]);
+  } catch {
+    regMainVersion = null;
+  }
+
+  if (selectedVehicle.hasVcuMcu) {
+    detectedMainVersion = demoMode
+      ? (demoVersionState.VCU || regMainVersion || selectedVehicle.vcuStr || "–")
+      : (liveVersionOverrides.VCU || regMainVersion || "n/v");
+    vcuVersionEl.textContent = detectedMainVersion;
+
+    let resolvedMcu = demoMode
+      ? (demoVersionState.MCU || parseVersionBytes(selectedVehicle.mcu[0], selectedVehicle.mcu[1]))
+      : liveVersionOverrides.MCU;
+    if (!demoMode) {
+      try {
+        const mcuBytes = await readRegister(0x23, 0x1a, 0x02);
+        resolvedMcu = liveVersionOverrides.MCU || parseVersionBytes(mcuBytes[0], mcuBytes[1]);
+      } catch {
+        resolvedMcu = liveVersionOverrides.MCU || "n/v";
+      }
+    }
+    mcuVersionEl.textContent = resolvedMcu || "n/v";
+    detectAndRouteVcu(detectedMainVersion === "n/v" ? "" : detectedMainVersion);
+  } else {
+    detectedMainVersion = demoMode
+      ? (demoVersionState.DRV || regMainVersion || selectedVehicle.drvStr || "–")
+      : (liveVersionOverrides.DRV || regMainVersion || "n/v");
+    drvVersionEl.textContent = detectedMainVersion;
+    detectAndRouteVcu(detectedMainVersion === "n/v" ? "" : detectedMainVersion);
+  }
+
+  try {
+    const bleBytes = await readRegister(0x21, 0x68, 0x02);
+    bleVersionEl.textContent = demoMode
+      ? (demoVersionState.BLE || parseVersionBytes(bleBytes[0], bleBytes[1]))
+      : (liveVersionOverrides.BLE || parseVersionBytes(bleBytes[0], bleBytes[1]));
+  } catch {
+    bleVersionEl.textContent = liveVersionOverrides.BLE || "n/v";
+  }
+
+  try {
+    const bmsBytes = await readRegister(0x22, 0x67, 0x02);
+    bmsVersionEl.textContent = demoMode
+      ? (demoVersionState.BMS || parseVersionBytes(bmsBytes[0], bmsBytes[1]))
+      : (liveVersionOverrides.BMS || parseVersionBytes(bmsBytes[0], bmsBytes[1]));
+  } catch {
+    bmsVersionEl.textContent = liveVersionOverrides.BMS || "n/v";
+  }
+
+  if (demoMode) {
+    mileageDisplayEl.textContent = "0 km";
+    batteryStatusText.textContent = "OK • 41.2 V";
+    batteryPctEl.textContent = "86 %";
+    const batFill = document.getElementById("battery-bar-fill");
+    if (batFill) batFill.style.width = "86%";
+  } else if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+    let pct = null;
+    let volt = null;
+    try {
+      const bmsPct = await readRegister(0x22, 0x32, 0x02);
+      const val = bmsPct[0] | (bmsPct[1] << 8);
+      if (val >= 0 && val <= 100) pct = val;
+    } catch {}
+    try {
+      const bmsVolt = await readRegister(0x22, 0x34, 0x02);
+      const v = (bmsVolt[0] | (bmsVolt[1] << 8)) / 100;
+      if (v > 0 && v < 100) volt = v;
+    } catch {}
+    try {
+      const odoBytes = await readRegister(0x20, 0x29, 0x04);
+      if (odoBytes.length >= 4) {
+        const meters = (odoBytes[0] | (odoBytes[1] << 8) | (odoBytes[2] << 16) | (odoBytes[3] << 24)) >>> 0;
+        const km = meters / 1000;
+        if (km >= 0 && km < 100000) mileageDisplayEl.textContent = `${km.toFixed(1)} km`;
+      }
+    } catch {}
+    if (pct !== null) {
+      batteryPctEl.textContent = `${pct} %`;
+      const batFill = document.getElementById("battery-bar-fill");
+      if (batFill) batFill.style.width = `${pct}%`;
+    }
+    if (volt !== null) {
+      batteryStatusText.textContent = `OK • ${volt.toFixed(1)} V`;
+    }
+  }
+
+  updateHeroStatus();
+  if (typeof window.syncBetaState === "function") window.syncBetaState();
 }
 
 // ============================================================
