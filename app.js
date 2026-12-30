@@ -3419,7 +3419,6 @@ if (langToggleBtn) {
 // ============================================================
 (function initQueueSystem() {
   const overlay = document.getElementById("queue-overlay");
-  const statusEl = document.getElementById("queue-status-text");
   const aheadEl = document.getElementById("queue-ahead-val");
   const barEl = document.getElementById("queue-display-bar");
   if (!overlay) return;
@@ -3447,11 +3446,6 @@ if (langToggleBtn) {
       if (!data.ok) return;
       const ahead = Number(data.queueAhead || 0);
       if (aheadEl) aheadEl.textContent = String(ahead);
-      if (statusEl) {
-        statusEl.textContent = ahead > 0
-          ? `Es sind noch ${ahead} ${ahead === 1 ? "Person" : "Leute"} vor dir`
-          : "Du bist gleich dran…";
-      }
       if (barEl) {
         const segs = barEl.querySelectorAll(".queue-seg");
         const filled = Math.max(1, Math.min(10, 10 - Math.min(9, ahead)));
