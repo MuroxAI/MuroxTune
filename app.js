@@ -3419,6 +3419,8 @@ if (langToggleBtn) {
 // ============================================================
 (function initQueueSystem() {
   const overlay = document.getElementById("queue-overlay");
+  const statusEl = document.getElementById("queue-status-text");
+  const aheadEl = document.getElementById("queue-ahead-val");
   const posEl = document.getElementById("queue-position-val");
   const activeEl = document.getElementById("queue-active-val");
   if (!overlay) return;
@@ -3443,10 +3445,17 @@ if (langToggleBtn) {
       if (!resp.ok) return;
       const data = await resp.json();
       if (!data.ok) return;
+      const ahead = Number(data.queueAhead || 0);
+      if (aheadEl) aheadEl.textContent = ahead === 1 ? "1 Person" : `${ahead} Leute`;
+      if (statusEl) {
+        statusEl.textContent = ahead > 0
+          ? `Es sind noch ${ahead} ${ahead === 1 ? "Person" : "Leute"} vor dir. Maximal ${data.maxActive} Nutzer gleichzeitig.`
+          : `Es dürfen maximal ${data.maxActive} Nutzer gleichzeitig auf MuroxTune zugreifen.`;
+      }
       if (posEl) posEl.textContent = `#${data.position}`;
       if (activeEl) activeEl.textContent = `${data.activeCount} / ${data.maxActive}`;
       overlay.classList.toggle("hidden", Boolean(data.allowed));
-      const nextDelay = data.allowed ? 15000 : 4000;
+      const nextDelay = data.allowed ? 8000 : 2500;
       clearTimeout(pollTimer);
       pollTimer = setTimeout(() => checkQueue("heartbeat"), nextDelay);
     } catch {
@@ -3459,14 +3468,22 @@ if (langToggleBtn) {
     checkQueue("join");
   };
 
-  window.addEventListener("pagehide", () => {
+  function leaveQueue() {
     try {
       navigator.sendBeacon(
         "/api/queue",
         new Blob([JSON.stringify({ action: "leave", sessionId })], { type: "application/json" })
       );
     } catch {}
-  });
+  }
+
+  window.addEventListener("pagehide", leaveQueue);
+  window.addEventListener("beforeunload", leaveQueue);
+
+  const teaserEl = document.getElementById("teaser-gate");
+  if (!teaserEl || teaserEl.classList.contains("hidden")) {
+    window.startQueueHeartbeat();
+  }
 })();
 
 // ============================================================
