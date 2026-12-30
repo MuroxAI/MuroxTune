@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <script>if (location.hostname === 'muroxai.github.io') location.replace('https://muroxtune.pages.dev/');</script>
   <title>MuroxTune — Big Update heute 00:00 Uhr</title>
-  <link rel="stylesheet" href="style.css?v=50" />
+  <link rel="stylesheet" href="style.css?v=51" />
   <link rel="stylesheet" href="teaser.css?v=6" />
 </head>
 <body>
@@ -125,20 +125,38 @@
   </div>
   <canvas id="fireworks-canvas" class="fireworks-canvas" aria-hidden="true"></canvas>
 
-  <!-- 10-User Concurrency Queue Overlay -->
+  <!-- 10-User Concurrency Queue Overlay (1:1 Cockpit Display Design) -->
   <div id="queue-overlay" class="queue-overlay hidden" role="dialog" aria-modal="true">
-    <div class="queue-card">
-      <div class="queue-spinner" aria-hidden="true"></div>
-      <h2 style="margin: 0 0 10px;">Warteschlange aktiv</h2>
-      <p class="muted" id="queue-status-text" style="margin: 0 0 14px;">
-        Es dürfen maximal 10 Nutzer gleichzeitig auf MuroxTune zugreifen, damit das Backend stabil bleibt.
-      </p>
-      <div class="list-card" style="margin-bottom: 14px;">
-        <div class="list-row"><span class="list-key">Noch vor dir</span><strong id="queue-ahead-val">–</strong></div>
-        <div class="list-row"><span class="list-key">Deine Position</span><strong id="queue-position-val">#–</strong></div>
-        <div class="list-row"><span class="list-key">Aktive Plätze</span><strong id="queue-active-val">10 / 10</strong></div>
+    <div class="queue-screen">
+      <div class="queue-brand">MuroxTune</div>
+
+      <div class="queue-cockpit-wrap">
+        <img src="assets/queue-cockpit.jpg" class="queue-cockpit-img" alt="MuroxTune Cockpit" />
+        <div class="queue-display-hud" aria-hidden="true">
+          <div class="queue-hud-icons">
+            <span class="queue-hud-bt">ᛒ</span>
+            <span class="queue-hud-light">≡D</span>
+          </div>
+          <div class="queue-hud-main">
+            <div class="queue-hud-bracket left"><span>S</span></div>
+            <div class="queue-hud-center">
+              <div class="queue-hud-num" id="queue-ahead-val">0</div>
+              <div class="queue-hud-label">PLATZ</div>
+            </div>
+            <div class="queue-hud-bracket right"></div>
+          </div>
+          <div class="queue-hud-bar" id="queue-display-bar">
+            <span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span>
+            <span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span><span class="queue-seg"></span>
+          </div>
+        </div>
       </div>
-      <p class="muted" style="font-size: 12.5px; margin: 0;">Du wirst automatisch weitergeleitet, sobald ein Platz frei wird…</p>
+
+      <h2 class="queue-title">Du bist in der Warteschlange</h2>
+      <p class="queue-subtitle" id="queue-status-text">Es sind noch – Leute vor dir</p>
+      <p class="queue-meta-line">
+        Position <strong id="queue-position-val">#–</strong> • Aktive Plätze <strong id="queue-active-val">10 / 10</strong>
+      </p>
     </div>
   </div>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -1356,7 +1374,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=56"></script>
+  <script src="app.js?v=57"></script>
   <script src="teaser-visual.js?v=4"></script>
 </body>
 </html>

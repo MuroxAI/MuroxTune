@@ -3423,6 +3423,7 @@ if (langToggleBtn) {
   const aheadEl = document.getElementById("queue-ahead-val");
   const posEl = document.getElementById("queue-position-val");
   const activeEl = document.getElementById("queue-active-val");
+  const barEl = document.getElementById("queue-display-bar");
   if (!overlay) return;
 
   let sessionId = null;
@@ -3446,11 +3447,16 @@ if (langToggleBtn) {
       const data = await resp.json();
       if (!data.ok) return;
       const ahead = Number(data.queueAhead || 0);
-      if (aheadEl) aheadEl.textContent = ahead === 1 ? "1 Person" : `${ahead} Leute`;
+      if (aheadEl) aheadEl.textContent = String(ahead);
       if (statusEl) {
         statusEl.textContent = ahead > 0
-          ? `Es sind noch ${ahead} ${ahead === 1 ? "Person" : "Leute"} vor dir. Maximal ${data.maxActive} Nutzer gleichzeitig.`
-          : `Es dürfen maximal ${data.maxActive} Nutzer gleichzeitig auf MuroxTune zugreifen.`;
+          ? `Es sind noch ${ahead} ${ahead === 1 ? "Person" : "Leute"} vor dir • Noch etwa ${Math.max(1, ahead)} Min.`
+          : `Es dürfen maximal ${data.maxActive} Nutzer gleichzeitig zugreifen.`;
+      }
+      if (barEl) {
+        const segs = barEl.querySelectorAll(".queue-seg");
+        const filled = Math.max(1, Math.min(10, 10 - Math.min(9, ahead)));
+        segs.forEach((s, idx) => s.classList.toggle("on", idx < filled));
       }
       if (posEl) posEl.textContent = `#${data.position}`;
       if (activeEl) activeEl.textContent = `${data.activeCount} / ${data.maxActive}`;
