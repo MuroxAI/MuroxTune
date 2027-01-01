@@ -131,6 +131,7 @@ const licenseBadges = document.querySelectorAll(".license-badge");
 let licenseExpiresAt = null;
 let licenseCountdownInterval = null;
 let licenseCheckInterval = null;
+let demoOnlyGuest = false;
 
 function getDeviceId() {
   let id = localStorage.getItem("murox_license_device");
@@ -206,6 +207,11 @@ function lockApp(message) {
   licenseCountdownInterval = null;
   licenseCheckInterval = null;
   licenseExpiresAt = null;
+  demoOnlyGuest = false;
+  if (typeof globalDemoToggle !== "undefined" && globalDemoToggle) {
+    globalDemoToggle.disabled = false;
+    globalDemoToggle.checked = false;
+  }
   authGate.classList.remove("hidden");
   disclaimerModal.classList.add("hidden");
   vehicleScreen.classList.add("hidden");
@@ -219,6 +225,25 @@ function lockApp(message) {
 document.getElementById("lock-btn-1").addEventListener("click", () => lockApp());
 document.getElementById("lock-btn-2").addEventListener("click", () => lockApp());
 
+const demoGuestBtn = document.getElementById("demo-guest-btn");
+if (demoGuestBtn) {
+  demoGuestBtn.addEventListener("click", () => {
+    demoOnlyGuest = true;
+    authError.classList.add("hidden");
+    authGate.classList.add("hidden");
+    if (typeof globalDemoToggle !== "undefined" && globalDemoToggle) {
+      globalDemoToggle.checked = true;
+      globalDemoToggle.disabled = true;
+    }
+    licenseBadges.forEach((badge) => {
+      badge.textContent = "Demo-Modus (ohne Lizenz)";
+      badge.classList.remove("hidden");
+    });
+    startAfterAuth();
+    showToast("⚡ Demo-Modus gestartet (ohne echte Bluetooth-Verbindung)", "info");
+  });
+}
+
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const code = licenseInput.value.trim().toUpperCase();
@@ -228,6 +253,10 @@ authForm.addEventListener("submit", async (event) => {
   submitButton.disabled = true;
   try {
     const result = await licenseRequest("/api/license/activate", { code, deviceId: getDeviceId() });
+    demoOnlyGuest = false;
+    if (typeof globalDemoToggle !== "undefined" && globalDemoToggle) {
+      globalDemoToggle.disabled = false;
+    }
     localStorage.setItem("murox_license_code", code);
     authGate.classList.add("hidden");
     startLicenseTimers(result.expiresAt);
@@ -590,6 +619,9 @@ function selectVehicle(vehicle) {
   updateFlashButtonState();
   if (typeof updateUnlockButtonState === "function") updateUnlockButtonState();
   if (typeof window.syncBetaState === "function") window.syncBetaState();
+  if (demoOnlyGuest) {
+    connectDemoScooter();
+  }
 }
 
 backToVehiclesBtn.addEventListener("click", () => {
@@ -767,10 +799,16 @@ function extractFirmwareVersion(fwInfo, filename) {
 }
 
 function updateDemoUI() {
-  const isDemoWanted = globalDemoToggle.checked;
+  if (demoOnlyGuest) {
+    globalDemoToggle.checked = true;
+    globalDemoToggle.disabled = true;
+  }
+  const isDemoWanted = demoOnlyGuest || globalDemoToggle.checked;
   demoConnectBtn.classList.toggle("hidden", !isDemoWanted);
   connectBtn.classList.toggle("hidden", isDemoWanted);
-  connectHint.textContent = isDemoWanted
+  connectHint.textContent = demoOnlyGuest
+    ? `Demo-Modus (ohne Lizenz): Teste alle Funktionen für ${selectedVehicle.name} – echtes Bluetooth erfordert eine Lizenz.`
+    : isDemoWanted
     ? `Demo-Modus: Klicke auf „Demo verbinden“, um ${selectedVehicle.name} zu testen.`
     : "Schalte deinen Scooter ein und klicke auf Verbinden.";
 }
@@ -896,6 +934,10 @@ async function writeRegister(dst, reg, payload) {
 }
 
 async function connectToScooter() {
+  if (demoOnlyGuest) {
+    showToast("🔒 Im Demo-Modus ohne Lizenz ist kein echtes Bluetooth möglich. Bitte Lizenzcode eingeben.", "error");
+    return;
+  }
   try {
     log("Starte BLE-Gerätesuche...");
     const options = scanAllCheckbox.checked
@@ -952,6 +994,10 @@ async function connectDemoScooter() {
 demoConnectBtn.addEventListener("click", connectDemoScooter);
 
 exitDemoBtn.addEventListener("click", () => {
+  if (demoOnlyGuest) {
+    lockApp("Für echtes Bluetooth bitte einen Lizenzcode eingeben.");
+    return;
+  }
   demoMode = false;
   demoBanner.classList.add("hidden");
   globalDemoToggle.checked = false;
@@ -984,7 +1030,7 @@ function onDisconnected() {
 function setConnectedUI(connected) {
   statusPill.textContent = connected ? (demoMode ? "Demo verbunden" : "Verbunden") : "Getrennt";
   statusPill.className = `status-pill ${connected ? "connected" : "disconnected"}`;
-  connectBtn.disabled = connected || !navigator.bluetooth;
+  connectBtn.disabled = demoOnlyGuest || connected || !navigator.bluetooth;
   demoConnectBtn.disabled = connected;
   disconnectBtn.disabled = !connected;
   refreshBtn.disabled = !connected;
@@ -997,6 +1043,9 @@ function setConnectedUI(connected) {
   updateFlashButtonState();
   if (typeof updateUnlockButtonState === "function") updateUnlockButtonState();
   if (typeof window.syncBetaState === "function") window.syncBetaState();
+  if (demoOnlyGuest) {
+    connectDemoScooter();
+  }
 }
 
 async function readScooterInfo() {
@@ -3318,7 +3367,7 @@ if (langToggleBtn) {
       bleBadge.textContent = connected ? (demoMode ? "Demo verbunden" : "BLE verbunden") : "Getrennt";
       bleBadge.className = connected ? "pill-dark" : "pill-dark";
     }
-    if (connBtn) connBtn.disabled = connected || !navigator.bluetooth;
+    if (connBtn) connBtn.disabled = demoOnlyGuest || connected || !navigator.bluetooth;
     if (demoBtn) demoBtn.disabled = connected;
     if (discBtn) discBtn.disabled = !connected;
     renderCards();
